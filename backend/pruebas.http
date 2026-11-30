@@ -1,28 +1,53 @@
 
-POST http://localhost:2000/api/usuarios
+### 1. Ana da like a Carlos
+POST http://localhost:2000/api/social/likes
 Content-Type: application/json
 
 {
-    "nombre": "Pedro",
-    "edad": 24,
-    "ciudad": "Madrid"
+    "id_emisor": 1,
+    "id_receptor": 2
 }
 
+###
 
-### Obtener todos los usuarios
-GET http://localhost:2000/api/usuarios
-
-
-### Actualizar usuario
-PUT http://localhost:2000/api/usuarios/2
+### 2. Carlos da like a Ana
+POST http://localhost:2000/api/social/likes
 Content-Type: application/json
 
 {
-    "nombre": "Carlos",
-    "edad": 26,
-    "ciudad": "Barcelona"
+    "id_emisor": 2,
+    "id_receptor": 1
 }
 
+###
 
-### Eliminar usuario
-DELETE http://localhost:2000/api/usuarios/3
+### 3. Consultar los matches de Ana
+GET http://localhost:2000/api/social/matches/1
+
+
+
+
+### Ana da like a Carlos
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_emisor": 1,
+    "id_receptor": 2
+}
+
+###
+
+### Carlos da like a Ana
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_emisor": 2,
+    "id_receptor": 1
+}
+
+###
+
+### Consultar matches de Ana
+GET http://localhost:2000/api/social/matches/1
