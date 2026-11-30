@@ -75,7 +75,6 @@ Stack técnico propuesto para el desarrollo de NebriTinder. Las versiones y depe
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
-![Axios](https://img.shields.io/badge/Axios-5A29E4?style=for-the-badge&logo=axios&logoColor=white)
 
 **Backend y base de datos**
 
@@ -231,7 +230,7 @@ DB_PASSWORD=TU_CONTRASENA_LOCAL
 
 El usuario de MySQL debe existir y disponer de permisos sobre la base de datos correspondiente. No se deben utilizar credenciales reales en `.env.example`.
 
-> [!IMPORTANT]
+> [!IMPORTANTE]
 > Nunca subir el archivo `.env`, contraseñas, claves de API o datos personales reales a GitHub. Mantener el archivo `.env.example` únicamente con valores de ejemplo.
 
 ### 6. Ejecutar el proyecto
@@ -289,22 +288,6 @@ Para facilitar el desarrollo colaborativo, se propone utilizar ramas independien
 | `develop` | Integración y pruebas de nuevas funcionalidades. |
 | `feature/...` | Desarrollo de una funcionalidad concreta. |
 | `fix/...` | Corrección de errores. |
-
-Ejemplo de flujo de trabajo para desarrollar una nueva funcionalidad, una vez creada la rama `develop`:
-
-```bash
-git switch develop
-git pull origin develop
-git switch -c feature/login
-
-# Realizar los cambios necesarios
-
-git add .
-git commit -m "feat: implement login"
-git push -u origin feature/login
-```
-
-Después, abrir una **Pull Request** hacia `develop` para revisar e integrar los cambios.
 
 ### Convención de commits
 
