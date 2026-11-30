@@ -1,11 +1,22 @@
+
 const express = require("express");
 const router = express.Router();
 
-// Obtener todos los usuarios
-router.get("/", (req, res) => {
-    res.json({
-        mensaje: "Listado de usuarios de NebriTinder"
-    });
-});
+const usuariosController = require("../controllers/usuariosController");
+
+// Consultar todos los usuarios
+router.get("/", usuariosController.obtenerUsuarios);
+
+// Consultar usuario por ID
+router.get("/:id", usuariosController.obtenerUsuarioPorId);
+
+// Crear usuario
+router.post("/", usuariosController.crearUsuario);
+
+// Actualizar usuario
+router.put("/:id", usuariosController.actualizarUsuario);
+
+// Eliminar usuario
+router.delete("/:id", usuariosController.eliminarUsuario);
 
 module.exports = router;
