@@ -1,0 +1,35 @@
+# Dependencias
+node_modules/
+.pnpm-store/
+
+# Variables de entorno y credenciales
+.env
+.env.*
+!.env.example
+
+# Compilación
+dist/
+build/
+
+# Logs
+logs/
+*.log
+
+# Caché
+.cache/
+.vite/
+
+# Archivos temporales
+*.tmp
+*.temp
+
+# Entornos de desarrollo
+.vscode/
+.idea/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Testing
+coverage/
