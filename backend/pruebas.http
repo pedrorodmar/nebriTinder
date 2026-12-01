@@ -1,53 +1,8 @@
 
-### 1. Ana da like a Carlos
-POST http://localhost:2000/api/social/likes
-Content-Type: application/json
-
-{
-    "id_emisor": 1,
-    "id_receptor": 2
-}
+### Obtener todos los servicios
+GET http://localhost:2000/api/servicios
 
 ###
 
-### 2. Carlos da like a Ana
-POST http://localhost:2000/api/social/likes
-Content-Type: application/json
-
-{
-    "id_emisor": 2,
-    "id_receptor": 1
-}
-
-###
-
-### 3. Consultar los matches de Ana
-GET http://localhost:2000/api/social/matches/1
-
-
-
-
-### Ana da like a Carlos
-POST http://localhost:2000/api/social/likes
-Content-Type: application/json
-
-{
-    "id_emisor": 1,
-    "id_receptor": 2
-}
-
-###
-
-### Carlos da like a Ana
-POST http://localhost:2000/api/social/likes
-Content-Type: application/json
-
-{
-    "id_emisor": 2,
-    "id_receptor": 1
-}
-
-###
-
-### Consultar matches de Ana
-GET http://localhost:2000/api/social/matches/1
+### Obtener Modo Discreto
+GET http://localhost:2000/api/servicios/3

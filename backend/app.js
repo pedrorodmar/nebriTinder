@@ -5,7 +5,9 @@ const usuariosRoutes = require("./routes/usuarios");
 const perfilesRoutes = require("./routes/perfiles");
 const socialRoutes = require("./routes/social");
 const mensajesRoutes = require("./routes/mensajes");
-
+const seguridadRoutes = require("./routes/seguridad");
+const serviciosRoutes = require("./routes/servicios");
+const comprasRoutes = require("./routes/compras");
 
 
 const app = express();
@@ -19,6 +21,9 @@ app.use("/api/usuarios", usuariosRoutes);
 app.use("/api/perfiles", perfilesRoutes);
 app.use("/api/social", socialRoutes);
 app.use("/api/mensajes", mensajesRoutes);
+app.use("/api/seguridad", seguridadRoutes);
+app.use("/api/servicios", serviciosRoutes);
+app.use("/api/compras", comprasRoutes);
 
 // Ruta principal
 app.get("/", (req, res) => {
