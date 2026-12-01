@@ -1,0 +1,36 @@
+const express = require("express");
+
+// Importar las rutas
+const usuariosRoutes = require("./routes/usuarios");
+const perfilesRoutes = require("./routes/perfiles");
+const socialRoutes = require("./routes/social");
+const mensajesRoutes = require("./routes/mensajes");
+const seguridadRoutes = require("./routes/seguridad");
+const serviciosRoutes = require("./routes/servicios");
+const comprasRoutes = require("./routes/compras");
+
+
+const app = express();
+const PORT = 2000;
+
+// Middleware para recibir JSON
+app.use(express.json());
+
+// Registrar las rutas
+app.use("/api/usuarios", usuariosRoutes);
+app.use("/api/perfiles", perfilesRoutes);
+app.use("/api/social", socialRoutes);
+app.use("/api/mensajes", mensajesRoutes);
+app.use("/api/seguridad", seguridadRoutes);
+app.use("/api/servicios", serviciosRoutes);
+app.use("/api/compras", comprasRoutes);
+
+// Ruta principal
+app.get("/", (req, res) => {
+    res.send("Backend de NebriTinder funcionando");
+});
+
+// Iniciar servidor
+app.listen(PORT, () => {
+    console.log(`Servidor iniciado en http://localhost:${PORT}`);
+});

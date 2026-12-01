@@ -1,0 +1,8 @@
+
+### Obtener todos los servicios
+GET http://localhost:2000/api/servicios
+
+###
+
+### Obtener Modo Discreto
+GET http://localhost:2000/api/servicios/3

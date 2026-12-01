@@ -1,0 +1,9 @@
+
+POST http://localhost:2000/api/seguridad/bloqueos
+Content-Type: application/json
+
+{
+    "id_bloqueador": 1,
+    "id_bloqueado": 2
+}
+  
