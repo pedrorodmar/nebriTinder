@@ -2,6 +2,8 @@
 const mensajes = require("../data/mensajes");
 const matches = require("../data/matches");
 const usuarios = require("../data/usuarios");
+const estaBloqueado = require("../utils/estaBloqueado");
+
 
 // Enviar un mensaje
 const enviarMensaje = (req, res) => {
@@ -56,6 +58,16 @@ const enviarMensaje = (req, res) => {
         });
     }
 
+    // Impedir mensajes entre usuarios bloqueados
+    if (estaBloqueado(
+        match.id_usuario1,
+        match.id_usuario2
+    )) {
+        return res.status(403).json({
+            mensaje: "No puedes enviar mensajes: existe un bloqueo"
+        });
+    }
+
     // Crear el mensaje
     const nuevoMensaje = {
         id_mensaje: Math.max(
@@ -107,6 +119,17 @@ const obtenerMensajes = (req, res) => {
             mensaje: "No puedes consultar esta conversación"
         });
     }
+    
+    // Impedir consultar la conversación si existe bloqueo
+    if (estaBloqueado(
+        match.id_usuario1,
+        match.id_usuario2
+    )) {
+        return res.status(403).json({
+            mensaje: "No puedes consultar esta conversación"
+        });
+    }
+
 
     // Obtener los mensajes de la conversación
     const mensajesMatch = mensajes.filter(

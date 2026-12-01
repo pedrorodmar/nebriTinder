@@ -20,3 +20,8 @@ router.put("/:id", usuariosController.actualizarUsuario);
 router.delete("/:id", usuariosController.eliminarUsuario);
 
 module.exports = router;
+
+
+//! falta: (no lo hemos hecho en clase) jwt - json web tokens  
+//?jsonwebtoken  (package)
+//! middleware

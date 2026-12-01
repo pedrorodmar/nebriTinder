@@ -1,0 +1,11 @@
+
+POST http://localhost:2000/api/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciante": 1,
+    "id_denunciado": 2,
+    "motivo": "Comportamiento inapropiado",
+    "descripcion": "El usuario ha enviado mensajes ofensivos."
+}
+  

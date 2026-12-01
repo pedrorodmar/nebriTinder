@@ -1,0 +1,8 @@
+
+POST http://localhost:2000/api/compras
+Content-Type: application/json
+
+{
+    "id_usuario": 1,
+    "id_servicio": 2
+}

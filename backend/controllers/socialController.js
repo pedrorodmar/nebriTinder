@@ -2,6 +2,7 @@
 const usuarios = require("../data/usuarios");
 const interacciones = require("../data/interacciones");
 const matches = require("../data/matches");
+const estaBloqueado = require("../utils/estaBloqueado");
 
 // Dar like a otro usuario
 const darLike = (req, res) => {
@@ -9,12 +10,20 @@ const darLike = (req, res) => {
     const id_emisor = Number(req.body.id_emisor);
     const id_receptor = Number(req.body.id_receptor);
 
+
     // Comprobar los IDs
     if (!Number.isInteger(id_emisor) ||
         !Number.isInteger(id_receptor) ||
         id_emisor <= 0 || id_receptor <= 0) {
         return res.status(400).json({
             mensaje: "IDs de usuario no válidos"
+        });
+    }
+
+    // Comprobar si existe un bloqueo
+    if (estaBloqueado(id_emisor, id_receptor)) {
+        return res.status(403).json({
+            mensaje: "No puedes dar like a este usuario"
         });
     }
 
@@ -124,10 +133,21 @@ const obtenerMatches = (req, res) => {
         });
     }
 
-    const matchesUsuario = matches.filter(
-        m => m.id_usuario1 === id ||
-             m.id_usuario2 === id
-    );
+    
+    const matchesUsuario = matches.filter(m => {
+
+        const perteneceAlMatch =
+            m.id_usuario1 === id ||
+            m.id_usuario2 === id;
+
+        const bloqueado = estaBloqueado(
+            m.id_usuario1,
+            m.id_usuario2
+        );
+
+        return perteneceAlMatch && !bloqueado;
+    });
+
 
     res.json(matchesUsuario);
 };
