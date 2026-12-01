@@ -1,6 +1,5 @@
 require("dotenv").config();
 
-
 const express = require("express");
 
 // Importar las rutas
@@ -11,6 +10,9 @@ const mensajesRoutes = require("./routes/mensajes");
 const seguridadRoutes = require("./routes/seguridad");
 const serviciosRoutes = require("./routes/servicios");
 const comprasRoutes = require("./routes/compras");
+const authRoutes = require("./routes/auth");
+const cookieParser = require("cookie-parser");
+
 
 
 const app = express();
@@ -18,6 +20,8 @@ const PORT = 2000;
 
 // Middleware para recibir JSON
 app.use(express.json());
+app.use("/api/auth", authRoutes);
+app.use(cookieParser());
 
 // Registrar las rutas
 app.use("/api/usuarios", usuariosRoutes);
