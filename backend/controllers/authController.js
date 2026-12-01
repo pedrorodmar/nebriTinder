@@ -126,8 +126,22 @@ const miCuenta = async (req, res) => {
         });
     }
 };
+// Cerrar sesión
+const logout = (req, res) => {
+    res.clearCookie("nebritinder_token", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/"
+    });
+
+    return res.status(200).json({
+        mensaje: "Sesión cerrada correctamente"
+    });
+};
 
 module.exports = {
     login,
-    miCuenta
+    miCuenta,
+    logout
 };
