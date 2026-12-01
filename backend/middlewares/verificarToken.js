@@ -3,30 +3,31 @@ const jwt = require("jsonwebtoken");
 
 const verificarToken = (req, res, next) => {
 
-    const authHeader = req.headers.authorization;
+    // Obtener el token desde la cookie
+    const token = req.cookies?.nebritinder_token;
 
-    if (!authHeader ||
-        !authHeader.startsWith("Bearer ")) {
+    if (!token) {
         return res.status(401).json({
-            mensaje: "Token no proporcionado"
+            mensaje: "No has iniciado sesión"
         });
     }
 
-    const token = authHeader.split(" ")[1];
-
     try {
+        // Verificar la firma y caducidad
         const datos = jwt.verify(
             token,
             process.env.JWT_SECRET,
             { algorithms: ["HS256"] }
         );
 
+        // Guardamos los datos del usuario
         req.usuario = datos;
+
         next();
 
     } catch (error) {
-        res.status(401).json({
-            mensaje: "Token inválido o caducado"
+        return res.status(401).json({
+            mensaje: "Sesión inválida o caducada"
         });
     }
 };
