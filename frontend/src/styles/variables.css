@@ -1,0 +1,12 @@
+
+
+:root {
+  /* Colores principales de NebriTinder */
+  --color-principal: #fc596f;
+  --color-fondo: #f7f8fa;
+  --color-texto: #283044;
+  --color-blanco: #ffffff;
+
+  /* Tipografía */
+  font-family: Arial, Helvetica, sans-serif;
+}
