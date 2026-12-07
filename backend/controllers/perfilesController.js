@@ -1,126 +1,266 @@
-
-const perfiles = require("../data/perfiles");
-const usuarios = require("../data/usuarios");
+const { Perfil, Usuario } = require("../models");
 
 // Obtener todos los perfiles
-const obtenerPerfiles = (req, res) => {
-    res.json(perfiles);
+const obtenerPerfiles = async (req, res) => {
+    try {
+        // Obtener todos los perfiles desde MySQL
+        const perfiles = await Perfil.findAll();
+
+        return res.status(200).json(perfiles);
+
+    } catch (error) {
+        console.error("Error al obtener perfiles:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al obtener los perfiles"
+        });
+    }
 };
+
 
 // Obtener perfil por ID
-const obtenerPerfilPorId = (req, res) => {
-    const id = parseInt(req.params.id);
+const obtenerPerfilPorId = async (req, res) => {
+    try {
+        const id = Number(req.params.id);
 
-    const perfil = perfiles.find(
-        p => p.id_perfil === id
-    );
+        // Validar el identificador
+        if (!Number.isSafeInteger(id) || id <= 0) {
+            return res.status(400).json({
+                mensaje: "ID de perfil no válido"
+            });
+        }
 
-    if (!perfil) {
-        return res.status(404).json({
-            mensaje: "Perfil no encontrado"
+        // Buscar el perfil por su clave primaria
+        const perfil = await Perfil.findByPk(id);
+
+        if (!perfil) {
+            return res.status(404).json({
+                mensaje: "Perfil no encontrado"
+            });
+        }
+
+        return res.status(200).json(perfil);
+
+    } catch (error) {
+        console.error("Error al obtener perfil:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al obtener el perfil"
         });
     }
-
-    res.json(perfil);
 };
 
+
 // Crear perfil
-const crearPerfil = (req, res) => {
-    const { id_usuario, nombre, ciudad, descripcion } = req.body;
+const crearPerfil = async (req, res) => {
+    try {
+        // Obtener el ID del usuario autenticado mediante JWT
+        const id_usuario = req.usuario.id_usuario;
 
-    if (!id_usuario || !nombre || !ciudad) {
-        return res.status(400).json({
-            mensaje: "Faltan datos obligatorios"
+        // Obtener los datos del perfil
+        const {
+            nombre,
+            fecha_nacimiento,
+            genero,
+            descripcion,
+            ciudad,
+            tipo_relacion
+        } = req.body;
+
+        // Comprobar los campos obligatorios
+        if (
+            typeof nombre !== "string" || !nombre.trim() ||
+            typeof fecha_nacimiento !== "string" ||
+            typeof genero !== "string" || !genero.trim() ||
+            typeof ciudad !== "string" || !ciudad.trim() ||
+            typeof tipo_relacion !== "string" || !tipo_relacion.trim() ||
+            (descripcion !== undefined &&
+            typeof descripcion !== "string")
+        ) {
+            return res.status(400).json({
+                mensaje: "Datos del perfil incorrectos o incompletos"
+            });
+        }
+
+        // Comprobar que la fecha es válida
+        const fecha = new Date(fecha_nacimiento);
+
+        if (
+            !/^\d{4}-\d{2}-\d{2}$/.test(fecha_nacimiento) ||
+            Number.isNaN(fecha.getTime()) ||
+            fecha.toISOString().slice(0, 10) !== fecha_nacimiento
+        ) {
+            return res.status(400).json({
+                mensaje: "Fecha de nacimiento no válida"
+            });
+        }
+
+        // Comprobar que el usuario existe y está activo
+        const usuario = await Usuario.findByPk(id_usuario);
+
+        if (!usuario || usuario.estado_cuenta !== "activo") {
+            return res.status(403).json({
+                mensaje: "Cuenta no disponible"
+            });
+        }
+
+        // Comprobar que no tenga ya un perfil
+        const perfilExistente = await Perfil.findOne({
+            where: { id_usuario }
+        });
+
+        if (perfilExistente) {
+            return res.status(409).json({
+                mensaje: "El usuario ya tiene un perfil"
+            });
+        }
+
+        // Crear el perfil en MySQL
+        const nuevoPerfil = await Perfil.create({
+            id_usuario,
+            nombre: nombre.trim(),
+            fecha_nacimiento,
+            genero: genero.trim(),
+            descripcion: descripcion ?? "",
+            ciudad: ciudad.trim(),
+            tipo_relacion: tipo_relacion.trim()
+        });
+
+        return res.status(201).json({
+            mensaje: "Perfil creado correctamente",
+            perfil: nuevoPerfil
+        });
+
+    } catch (error) {
+        if (error.name === "SequelizeUniqueConstraintError") {
+            return res.status(409).json({
+                mensaje: "El usuario ya tiene un perfil"
+            });
+        }
+
+        console.error("Error al crear perfil:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al crear el perfil"
         });
     }
-
-    // Comprobar que el usuario existe
-    const usuario = usuarios.find(
-        u => u.id_usuario === Number(id_usuario)
-    );
-
-    if (!usuario) {
-        return res.status(404).json({
-            mensaje: "El usuario no existe"
-        });
-    }
-
-    // Un usuario solo puede tener un perfil
-    const existePerfil = perfiles.find(
-        p => p.id_usuario === Number(id_usuario)
-    );
-
-    if (existePerfil) {
-        return res.status(409).json({
-            mensaje: "El usuario ya tiene un perfil"
-        });
-    }
-
-    const nuevoPerfil = {
-        id_perfil: Math.max(0, ...perfiles.map(p => p.id_perfil)) + 1,
-        id_usuario: Number(id_usuario),
-        nombre,
-        ciudad,
-        descripcion: descripcion || ""
-    };
-
-    perfiles.push(nuevoPerfil);
-
-    res.status(201).json(nuevoPerfil);
 };
 
 // Actualizar perfil
-const actualizarPerfil = (req, res) => {
-    const id = parseInt(req.params.id);
+const actualizarPerfil = async (req, res) => {
+    try {
+        // ID del perfil que queremos modificar
+        const id = Number(req.params.id);
 
-    const perfil = perfiles.find(
-        p => p.id_perfil === id
-    );
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({
+                mensaje: "ID de perfil no válido"
+            });
+        }
 
-    if (!perfil) {
-        return res.status(404).json({
-            mensaje: "Perfil no encontrado"
+        // Buscar el perfil en MySQL mediante Sequelize
+        const perfil = await Perfil.findByPk(id);
+
+        if (!perfil) {
+            return res.status(404).json({
+                mensaje: "Perfil no encontrado"
+            });
+        }
+
+        // Comprobar que el perfil pertenece al usuario autenticado
+        if (perfil.id_usuario !== req.usuario.id_usuario) {
+            return res.status(403).json({
+                mensaje: "No tienes permiso para modificar este perfil"
+            });
+        }
+
+        const { nombre, ciudad, descripcion } = req.body;
+
+        // Validar los datos
+        if (
+            typeof nombre !== "string" ||
+            typeof ciudad !== "string" ||
+            !nombre.trim() ||
+            !ciudad.trim() ||
+            (descripcion !== undefined && typeof descripcion !== "string")
+        ) {
+            return res.status(400).json({
+                mensaje: "Nombre y ciudad son obligatorios"
+            });
+        }
+
+        // Actualizar los campos permitidos en MySQL
+        await perfil.update({
+            nombre: nombre.trim(),
+            ciudad: ciudad.trim(),
+            descripcion: descripcion ?? ""
+        });
+
+        return res.json({
+            mensaje: "Perfil actualizado correctamente",
+            perfil
+        });
+
+    } catch (error) {
+        console.error("Error al actualizar perfil:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al actualizar perfil"
         });
     }
-
-    const { nombre, ciudad, descripcion } = req.body;
-
-    if (!nombre || !ciudad) {
-        return res.status(400).json({
-            mensaje: "Nombre y ciudad son obligatorios"
-        });
-    }
-
-    perfil.nombre = nombre;
-    perfil.ciudad = ciudad;
-    perfil.descripcion = descripcion || "";
-
-    res.json({
-        mensaje: "Perfil actualizado",
-        perfil
-    });
 };
+
 
 // Eliminar perfil
-const eliminarPerfil = (req, res) => {
-    const id = parseInt(req.params.id);
+const eliminarPerfil = async (req, res) => {
+    try {
+        // Obtener el ID del perfil
+        const id = Number(req.params.id);
 
-    const indice = perfiles.findIndex(
-        p => p.id_perfil === id
-    );
+        if (!Number.isSafeInteger(id) || id <= 0) {
+            return res.status(400).json({
+                mensaje: "ID de perfil no válido"
+            });
+        }
 
-    if (indice === -1) {
-        return res.status(404).json({
-            mensaje: "Perfil no encontrado"
+        // Buscar el perfil en MySQL
+        const perfil = await Perfil.findByPk(id);
+
+        if (!perfil) {
+            return res.status(404).json({
+                mensaje: "Perfil no encontrado"
+            });
+        }
+
+        // Comprobar que pertenece al usuario autenticado
+        if (perfil.id_usuario !== req.usuario.id_usuario) {
+            return res.status(403).json({
+                mensaje: "No puedes eliminar un perfil ajeno"
+            });
+        }
+
+        // Eliminar el perfil de MySQL
+        await perfil.destroy();
+
+        return res.status(200).json({
+            mensaje: "Perfil eliminado correctamente"
+        });
+
+    } catch (error) {
+        console.error("Error al eliminar perfil:", error);
+
+        if (error.name === "SequelizeForeignKeyConstraintError") {
+            return res.status(409).json({
+                mensaje: "No se puede eliminar el perfil porque tiene datos relacionados"
+            });
+        }
+
+        return res.status(500).json({
+            mensaje: "Error al eliminar el perfil"
         });
     }
-
-    perfiles.splice(indice, 1);
-
-    res.json({
-        mensaje: "Perfil eliminado correctamente"
-    });
 };
+
 
 module.exports = {
     obtenerPerfiles,

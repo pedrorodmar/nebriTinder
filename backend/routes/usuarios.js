@@ -3,12 +3,13 @@ const express = require("express");
 const router = express.Router();
 
 const usuariosController = require("../controllers/usuariosController");
+const verificarToken = require("../middlewares/verificarToken");
 
 // Consultar todos los usuarios
-router.get("/", usuariosController.obtenerUsuarios);
+router.get("/", verificarToken, usuariosController.obtenerUsuarios);
 
 // Consultar usuario por ID
-router.get("/:id", usuariosController.obtenerUsuarioPorId);
+router.get("/:id", verificarToken, usuariosController.obtenerUsuarioPorId);
 
 // Crear usuario
 router.post("/", usuariosController.crearUsuario);
@@ -20,7 +21,6 @@ router.put("/:id", usuariosController.actualizarUsuario);
 router.delete("/:id", usuariosController.eliminarUsuario);
 
 module.exports = router;
-
 
 //! falta: (no lo hemos hecho en clase) jwt - json web tokens  
 //?jsonwebtoken  (package)
