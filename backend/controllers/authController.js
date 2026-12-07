@@ -26,7 +26,8 @@ const login = async (req, res) => {
                 email: email.trim().toLowerCase()
             }
         });
-
+        console.log("Usuario encontrado:", Boolean(usuario));
+        console.log("ID encontrado:", usuario?.id_usuario);
         if (!usuario) {
             return res.status(401).json({
                 mensaje: "Credenciales incorrectas"
@@ -38,7 +39,7 @@ const login = async (req, res) => {
             password,
             usuario.password_hash
         );
-
+        console.log("¿Contraseña correcta?:", contraseñaCorrecta);
         if (!contraseñaCorrecta) {
             return res.status(401).json({
                 mensaje: "Credenciales incorrectas"
@@ -131,7 +132,7 @@ const logout = (req, res) => {
     res.clearCookie("nebritinder_token", {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
+        //sameSite: "lax",
         path: "/"
     });
 
