@@ -33,3 +33,8 @@ const verificarToken = (req, res, next) => {
 };
 
 module.exports = verificarToken;
+
+
+//! agregar más atributos a la hora de hacer el jwt
+
+//? agregar al contenido del token el rol cuando se crea y crear función que verifique el rol 
