@@ -20,8 +20,8 @@ const PORT = 2000;
 
 // Middleware para recibir JSON
 app.use(express.json());
-app.use("/api/auth", authRoutes);
 app.use(cookieParser());
+app.use("/api/auth", authRoutes);
 
 // Registrar las rutas
 app.use("/api/usuarios", usuariosRoutes);
