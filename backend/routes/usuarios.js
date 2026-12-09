@@ -15,10 +15,10 @@ router.get("/:id", verificarToken, usuariosController.obtenerUsuarioPorId);
 router.post("/", usuariosController.crearUsuario);
 
 // Actualizar usuario
-router.put("/:id", usuariosController.actualizarUsuario);
+router.put("/:id", verificarToken, usuariosController.actualizarUsuario);
 
 // Eliminar usuario
-router.delete("/:id", usuariosController.eliminarUsuario);
+router.delete("/:id", verificarToken, usuariosController.eliminarUsuario);
 
 module.exports = router;
 

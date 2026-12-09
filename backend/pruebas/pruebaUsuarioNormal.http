@@ -1,0 +1,19 @@
+
+### LOGIN - USUARIO NORMAL
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+
+### USUARIO NORMAL - CONSULTAR TODOS LOS USUARIOS
+GET http://localhost:2000/api/usuarios
+
+### COMPROBAR USUARIO AUTENTICADO
+GET http://localhost:2000/api/usuarios/16
+
+### INTENTAR ELIMINAR OTRO USUARIO
+DELETE http://localhost:2000/api/usuarios/1

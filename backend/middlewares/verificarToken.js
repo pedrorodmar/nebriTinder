@@ -1,9 +1,11 @@
 
+
 const jwt = require("jsonwebtoken");
+const { Usuario } = require("../models");
 
-const verificarToken = (req, res, next) => {
+const verificarToken = async (req, res, next) => {
 
-    // Obtener el token desde la cookie
+    // Recuperar el JWT almacenado en la cookie
     const token = req.cookies?.nebritinder_token;
 
     if (!token) {
@@ -12,27 +14,50 @@ const verificarToken = (req, res, next) => {
         });
     }
 
+    let datos;
+
+    // Comprobar que el token sea válido
     try {
-        // Verificar la firma y caducidad
-        const datos = jwt.verify(
-            token,
-            process.env.JWT_SECRET,
-            { algorithms: ["HS256"] }
-        );
+        datos = jwt.verify(token, process.env.JWT_SECRET, {
+            algorithms: ["HS256"]
+        });
+    } catch (error) {
+        return res.status(401).json({
+            mensaje: "Token inválido o caducado"
+        });
+    }
 
-        // Guardamos los datos del usuario
-        req.usuario = datos;
+    try {
+        // Buscar al usuario del JWT en MySQL
+        const usuario = await Usuario.findByPk(datos.id_usuario);
 
+        if (!usuario || usuario.estado_cuenta !== "activo") {
+            return res.status(401).json({
+                mensaje: "La cuenta no existe o está desactivada"
+            });
+        }
+
+        // Guardar los datos del usuario autenticado
+        req.usuario = {
+            ...datos,
+            id_usuario: usuario.id_usuario,
+            rol: usuario.rol
+        };
+
+        // Permitir continuar a la siguiente función
         next();
 
     } catch (error) {
-        return res.status(401).json({
-            mensaje: "Sesión inválida o caducada"
+        console.error("Error al verificar usuario:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al verificar la sesión"
         });
     }
 };
 
 module.exports = verificarToken;
+
 
 
 //! agregar más atributos a la hora de hacer el jwt
