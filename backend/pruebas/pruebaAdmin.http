@@ -1,0 +1,17 @@
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+
+### INICIAR SESIÓN COMO ADMIN
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin.demo@ejemplo.com",
+    "password": "NebriAdmin2026!"
+}
+
+
+### COMPROBAR QUIÉN SOY
+GET http://localhost:2000/api/auth/me

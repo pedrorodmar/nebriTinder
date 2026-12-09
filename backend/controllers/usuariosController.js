@@ -140,7 +140,7 @@ const crearUsuario = async (req, res) => {
         const passwordHash = await bcrypt.hash(password, 10);
 
         // Crear el usuario en MySQL
-        const nuevoUsuario = await Usuario.create({
+        const nuevoUsuario = await Usuario.create({  //!modular la cantidad de atributos que tenemos al comprobar
             email: emailLimpio,
             password_hash: passwordHash,
             fecha_registro: new Date(),
@@ -178,56 +178,159 @@ const crearUsuario = async (req, res) => {
 
 
 // PUT - Actualizar usuario
-const actualizarUsuario = (req, res) => {
-    const id = parseInt(req.params.id);
+const actualizarUsuario = async (req, res) => {
+    try {
+        // Obtener el ID recibido por la URL
+        const id = Number(req.params.id);
 
-    const usuario = usuarios.find(
-        usuario => usuario.id_usuario === id
-    );
+        // Validar el ID
+        if (!Number.isSafeInteger(id) || id <= 0) {
+            return res.status(400).json({
+                mensaje: "ID de usuario no válido"
+            });
+        }
 
-    if (!usuario) {
-        return res.status(404).json({
-            mensaje: "Usuario no encontrado"
+        // Comprobar que modifica su propia cuenta
+        if (id !== req.usuario.id_usuario) {
+            return res.status(403).json({
+                mensaje: "No puedes modificar otro usuario"
+            });
+        }
+
+        // Buscar al usuario en MySQL
+        const usuario = await Usuario.findByPk(id);
+
+        if (!usuario) {
+            return res.status(404).json({
+                mensaje: "Usuario no encontrado"
+            });
+        }
+
+        if (usuario.estado_cuenta !== "activo") {
+            return res.status(403).json({
+                mensaje: "La cuenta no está activa"
+            });
+        }
+
+        // Obtener y validar el nuevo email
+        const { email } = req.body;
+
+        if (
+            typeof email !== "string" ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+        ) {
+            return res.status(400).json({
+                mensaje: "Introduce un email válido"
+            });
+        }
+
+        const emailLimpio = email.trim().toLowerCase();
+
+        // Comprobar si el email pertenece a otro usuario
+        const usuarioExistente = await Usuario.findOne({
+            where: { email: emailLimpio }
+        });
+
+        if (usuarioExistente && usuarioExistente.id_usuario !== id) {
+            return res.status(409).json({
+                mensaje: "Ese email ya está registrado"
+            });
+        }
+
+        // Actualizar los datos en MySQL
+        if (usuario.email !== emailLimpio) {
+            await usuario.update({
+                email: emailLimpio,
+                email_verificado: false
+            });
+        }
+
+        return res.status(200).json({
+            mensaje: "Usuario actualizado correctamente",
+            usuario: {
+                id_usuario: usuario.id_usuario,
+                email: usuario.email,
+                rol: usuario.rol,
+                estado_cuenta: usuario.estado_cuenta,
+                email_verificado: usuario.email_verificado
+            }
+        });
+
+    } catch (error) {
+        console.error("Error al actualizar usuario:", error);
+
+        if (error.name === "SequelizeUniqueConstraintError") {
+            return res.status(409).json({
+                mensaje: "Ese email ya está registrado"
+            });
+        }
+
+        return res.status(500).json({
+            mensaje: "Error al actualizar el usuario"
         });
     }
-
-    const { nombre, edad, ciudad } = req.body;
-
-    if (!nombre || !edad || !ciudad) {
-        return res.status(400).json({
-            mensaje: "Faltan datos del usuario"
-        });
-    }
-
-    usuario.nombre = nombre;
-    usuario.edad = edad;
-    usuario.ciudad = ciudad;
-
-    res.json({
-        mensaje: "Usuario actualizado correctamente",
-        usuario: usuario
-    });
 };
 
+
 // DELETE - Eliminar usuario
-const eliminarUsuario = (req, res) => {
-    const id = parseInt(req.params.id);
+const eliminarUsuario = async (req, res) => {
+    try {
+        const id = Number(req.params.id);
 
-    const indice = usuarios.findIndex(
-        usuario => usuario.id_usuario === id
-    );
+        // Validar el ID
+        if (!Number.isSafeInteger(id) || id <= 0) {
+            return res.status(400).json({
+                mensaje: "ID de usuario no válido"
+            });
+        }
 
-    if (indice === -1) {
-        return res.status(404).json({
-            mensaje: "Usuario no encontrado"
+        // Comprobar que elimina su propia cuenta
+        if (id !== req.usuario.id_usuario) {
+            return res.status(403).json({
+                mensaje: "No puedes eliminar otro usuario"
+            });
+        }
+
+        // Buscar usuario en MySQL
+        const usuario = await Usuario.findByPk(id);
+
+        if (!usuario) {
+            return res.status(404).json({
+                mensaje: "Usuario no encontrado"
+            });
+        }
+
+        // Comprobar que la cuenta sigue activa
+        if (usuario.estado_cuenta !== "activo") {
+            return res.status(409).json({
+                mensaje: "La cuenta no está activa"
+            });
+        }
+
+        // Baja lógica: no borramos físicamente al usuario
+        await usuario.update({
+            estado_cuenta: "inactivo",
+            fecha_eliminacion: new Date()
+        });
+
+        // Limpiar la cookie de sesión
+        res.clearCookie("nebritinder_token", {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            path: "/"
+        });
+
+        return res.status(200).json({
+            mensaje: "Cuenta desactivada correctamente"
+        });
+
+    } catch (error) {
+        console.error("Error al desactivar usuario:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al desactivar la cuenta"
         });
     }
-
-    usuarios.splice(indice, 1);
-
-    res.json({
-        mensaje: "Usuario eliminado correctamente"
-    });
 };
 
 
@@ -235,7 +338,7 @@ const eliminarUsuario = (req, res) => {
 module.exports = {
     obtenerUsuarios,
     obtenerUsuarioPorId,
-    crearUsuario, 
+    crearUsuario,
     actualizarUsuario,
     eliminarUsuario
 };
