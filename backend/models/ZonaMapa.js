@@ -3,7 +3,7 @@
 const { DataTypes } = require("sequelize");
 
 module.exports = (sequelize) => sequelize.define("ZonaMapa", {
-    id_zona: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, primaryKey: true },
+    id_zona: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, primaryKey: true, autoIncrement: true },
     codigo_zona: { type: DataTypes.STRING(50), allowNull: false },
     nombre_zona: { type: DataTypes.STRING(100), allowNull: false },
     area_aprox: { type: DataTypes.STRING(255), allowNull: false },

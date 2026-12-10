@@ -3,7 +3,7 @@
 const { DataTypes } = require("sequelize");
 
 module.exports = (sequelize) => sequelize.define("ConfiguracionPrivacidad", {
-    id_configuracion_privacidad: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, primaryKey: true },
+    id_configuracion_privacidad: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, primaryKey: true, autoIncrement: true },
     id_usuario: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     solicita_modo_discreto: { type: DataTypes.BOOLEAN, allowNull: false },
     mostrar_en_descubrimiento: { type: DataTypes.BOOLEAN, allowNull: false },

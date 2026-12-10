@@ -3,7 +3,7 @@
 const { DataTypes } = require("sequelize");
 
 module.exports = (sequelize) => sequelize.define("TokenPromocional", {
-    id_token: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false, primaryKey: true },
+    id_token: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false, primaryKey: true, autoIncrement: true },
     id_usuario: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     id_evento: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     codigo_hash: { type: DataTypes.STRING(255), allowNull: false },

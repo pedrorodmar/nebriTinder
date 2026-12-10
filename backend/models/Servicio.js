@@ -3,7 +3,7 @@
 const { DataTypes } = require("sequelize");
 
 module.exports = (sequelize) => sequelize.define("Servicio", {
-    id_servicio: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, primaryKey: true },
+    id_servicio: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, primaryKey: true, autoIncrement: true },
     codigo: { type: DataTypes.STRING(40), allowNull: false },
     nombre: { type: DataTypes.STRING(100), allowNull: false },
     precio: { type: DataTypes.DECIMAL(8,2), allowNull: false },

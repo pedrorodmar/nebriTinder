@@ -3,7 +3,7 @@
 const { DataTypes } = require("sequelize");
 
 module.exports = (sequelize) => sequelize.define("Bloqueo", {
-    id_bloqueo: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false, primaryKey: true },
+    id_bloqueo: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false, primaryKey: true, autoIncrement: true },
     id_bloqueador: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     id_bloqueado: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     fecha_bloqueo: { type: DataTypes.DATE, allowNull: false }
