@@ -1,145 +1,309 @@
 
-const mensajes = require("../data/mensajes");
-const matches = require("../data/matches");
-const usuarios = require("../data/usuarios");
-const estaBloqueado = require("../utils/estaBloqueado");
+const { Usuario, Mensaje, MatchUsuario, Bloqueo } = require("../models");
+const { Op } = require("sequelize");
 
 
 // Enviar un mensaje
-const enviarMensaje = (req, res) => {
+const enviarMensaje = async (req, res) => {
+    try {
+        // Obtener el usuario autenticado
+        const id_emisor = req.usuario.id_usuario;
 
-    const id_match = Number(req.body.id_match);
-    const id_emisor = Number(req.body.id_emisor);
-    const contenido = req.body.contenido;
+        // Obtener los datos del mensaje
+        const id_match = Number(req.body.id_match);
+        const { contenido } = req.body;
 
-    // Comprobar los datos recibidos
-    if (!Number.isInteger(id_match) ||
-        !Number.isInteger(id_emisor) ||
-        typeof contenido !== "string" ||
-        contenido.trim() === "") {
+        // Validar datos
+        if (
+            !Number.isSafeInteger(id_match) ||
+            id_match <= 0 ||
+            typeof contenido !== "string" ||
+            !contenido.trim()
+        ) {
+            return res.status(400).json({
+                mensaje: "Datos del mensaje no válidos"
+            });
+        }
 
-        return res.status(400).json({
-            mensaje: "Datos del mensaje no válidos"
+        // Buscar el match en MySQL
+        const match = await MatchUsuario.findByPk(id_match);
+
+        if (!match) {
+            return res.status(404).json({
+                mensaje: "El match no existe"
+            });
+        }
+
+        // Comprobar que el usuario pertenece al match
+        if (
+            match.id_usuario1 !== id_emisor &&
+            match.id_usuario2 !== id_emisor
+        ) {
+            return res.status(403).json({
+                mensaje: "No puedes enviar mensajes en este match"
+            });
+        }
+
+        // Comprobar que el match está activo
+        if (match.estado !== "Activo") {
+            return res.status(403).json({
+                mensaje: "Este match está desactivado"
+            });
+        }
+
+        // Identificar al receptor
+        const id_receptor =
+            match.id_usuario1 === id_emisor
+                ? match.id_usuario2
+                : match.id_usuario1;
+
+        // Comprobar que el receptor está activo
+        const receptor = await Usuario.findByPk(id_receptor);
+
+        if (!receptor || receptor.estado_cuenta !== "activo") {
+            return res.status(403).json({
+                mensaje: "El destinatario no está disponible"
+            });
+        }
+
+        // Comprobar bloqueos en ambas direcciones
+        const bloqueo = await Bloqueo.findOne({
+            where: {
+                [Op.or]: [
+                    {
+                        id_bloqueador: id_emisor,
+                        id_bloqueado: id_receptor
+                    },
+                    {
+                        id_bloqueador: id_receptor,
+                        id_bloqueado: id_emisor
+                    }
+                ]
+            }
+        });
+
+        if (bloqueo) {
+            return res.status(403).json({
+                mensaje: "No puedes enviar mensajes: existe un bloqueo"
+            });
+        }
+
+        // Guardar el mensaje en MySQL
+        const nuevoMensaje = await Mensaje.create({
+            id_match,
+            id_emisor,
+            contenido: contenido.trim(),
+            fecha_envio: new Date(),
+            fecha_lectura: null
+        });
+
+        return res.status(201).json({
+            mensaje: "Mensaje enviado correctamente",
+            datos: nuevoMensaje
+        });
+
+    } catch (error) {
+        console.error("Error al enviar mensaje:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al enviar el mensaje"
         });
     }
-
-    // Buscar el match
-    const match = matches.find(
-        m => m.id_match === id_match
-    );
-
-    if (!match) {
-        return res.status(404).json({
-            mensaje: "El match no existe"
-        });
-    }
-
-    // Comprobar que el emisor pertenece al match
-    if (match.id_usuario1 !== id_emisor &&
-        match.id_usuario2 !== id_emisor) {
-
-        return res.status(403).json({
-            mensaje: "No puedes enviar mensajes en este match"
-        });
-    }
-
-    // Comprobar que los dos usuarios siguen existiendo
-    const usuario1 = usuarios.find(
-        u => u.id_usuario === match.id_usuario1
-    );
-
-    const usuario2 = usuarios.find(
-        u => u.id_usuario === match.id_usuario2
-    );
-
-    if (!usuario1 || !usuario2) {
-        return res.status(404).json({
-            mensaje: "Uno de los usuarios ya no existe"
-        });
-    }
-
-    // Impedir mensajes entre usuarios bloqueados
-    if (estaBloqueado(
-        match.id_usuario1,
-        match.id_usuario2
-    )) {
-        return res.status(403).json({
-            mensaje: "No puedes enviar mensajes: existe un bloqueo"
-        });
-    }
-
-    // Crear el mensaje
-    const nuevoMensaje = {
-        id_mensaje: Math.max(
-            0, ...mensajes.map(m => m.id_mensaje)
-        ) + 1,
-        id_match,
-        id_emisor,
-        contenido: contenido.trim(),
-        fecha_envio: new Date().toISOString()
-    };
-
-    mensajes.push(nuevoMensaje);
-
-    res.status(201).json({
-        mensaje: "Mensaje enviado correctamente",
-        datos: nuevoMensaje
-    });
 };
+
 
 // Consultar los mensajes de un match
-const obtenerMensajes = (req, res) => {
+const obtenerMensajes = async (req, res) => {
+    try {
+        // Obtener el ID del match de la URL
+        const id_match = Number(req.params.id_match);
 
-    const id_match = Number(req.params.id_match);
-    const id_usuario = Number(req.query.id_usuario);
+        // Obtener el usuario desde el JWT
+        const id_usuario = req.usuario.id_usuario;
 
-    if (!Number.isInteger(id_match) ||
-        !Number.isInteger(id_usuario)) {
-        return res.status(400).json({
-            mensaje: "Identificadores no válidos"
+        // Validar el ID del match
+        if (!Number.isSafeInteger(id_match) || id_match <= 0) {
+            return res.status(400).json({
+                mensaje: "ID del match no válido"
+            });
+        }
+
+        // Buscar el match en MySQL
+        const match = await MatchUsuario.findByPk(id_match);
+
+        if (!match) {
+            return res.status(404).json({
+                mensaje: "El match no existe"
+            });
+        }
+
+        // Comprobar que pertenece a la conversación
+        if (
+            match.id_usuario1 !== id_usuario &&
+            match.id_usuario2 !== id_usuario
+        ) {
+            return res.status(403).json({
+                mensaje: "No puedes consultar esta conversación"
+            });
+        }
+
+        // Comprobar que el match sigue activo
+        if (match.estado !== "Activo") {
+            return res.status(403).json({
+                mensaje: "Esta conversación está desactivada"
+            });
+        }
+
+        // Comprobar bloqueos entre los participantes
+        const bloqueo = await Bloqueo.findOne({
+            where: {
+                [Op.or]: [
+                    {
+                        id_bloqueador: match.id_usuario1,
+                        id_bloqueado: match.id_usuario2
+                    },
+                    {
+                        id_bloqueador: match.id_usuario2,
+                        id_bloqueado: match.id_usuario1
+                    }
+                ]
+            }
+        });
+
+        if (bloqueo) {
+            return res.status(403).json({
+                mensaje: "No puedes consultar esta conversación"
+            });
+        }
+
+        // Consultar los mensajes desde MySQL
+        const mensajes = await Mensaje.findAll({
+            where: { id_match },
+            order: [
+                ["fecha_envio", "ASC"],
+                ["id_mensaje", "ASC"]
+            ]
+        });
+
+        return res.status(200).json(mensajes);
+
+    } catch (error) {
+        console.error("Error al obtener mensajes:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al obtener los mensajes"
         });
     }
-
-    // Comprobar que existe el match
-    const match = matches.find(
-        m => m.id_match === id_match
-    );
-
-    if (!match) {
-        return res.status(404).json({
-            mensaje: "El match no existe"
-        });
-    }
-
-    // Comprobar que el usuario pertenece al match
-    if (match.id_usuario1 !== id_usuario &&
-        match.id_usuario2 !== id_usuario) {
-
-        return res.status(403).json({
-            mensaje: "No puedes consultar esta conversación"
-        });
-    }
-    
-    // Impedir consultar la conversación si existe bloqueo
-    if (estaBloqueado(
-        match.id_usuario1,
-        match.id_usuario2
-    )) {
-        return res.status(403).json({
-            mensaje: "No puedes consultar esta conversación"
-        });
-    }
-
-
-    // Obtener los mensajes de la conversación
-    const mensajesMatch = mensajes.filter(
-        m => m.id_match === id_match
-    );
-
-    res.json(mensajesMatch);
 };
+
+const marcarComoLeido = async (req, res) => {
+    try {
+        const id_mensaje = Number(req.params.id_mensaje);
+        const id_usuario = req.usuario.id_usuario;
+
+        // Validar el ID del mensaje
+        if (!Number.isSafeInteger(id_mensaje) || id_mensaje <= 0) {
+            return res.status(400).json({
+                mensaje: "ID del mensaje no válido"
+            });
+        }
+
+        // Buscar el mensaje
+        const mensaje = await Mensaje.findByPk(id_mensaje);
+
+        if (!mensaje) {
+            return res.status(404).json({
+                mensaje: "Mensaje no encontrado"
+            });
+        }
+
+        // Buscar el match al que pertenece
+        const match = await MatchUsuario.findByPk(
+            mensaje.id_match
+        );
+
+        if (!match) {
+            return res.status(404).json({
+                mensaje: "El match no existe"
+            });
+        }
+
+        // Comprobar que pertenece al match
+        if (
+            match.id_usuario1 !== id_usuario &&
+            match.id_usuario2 !== id_usuario
+        ) {
+            return res.status(403).json({
+                mensaje: "No perteneces a esta conversación"
+            });
+        }
+
+        // Comprobar que el match está activo
+        if (match.estado !== "Activo") {
+            return res.status(403).json({
+                mensaje: "Esta conversación está desactivada"
+            });
+        }
+
+        // Impedir marcar como leído un mensaje propio
+        if (mensaje.id_emisor === id_usuario) {
+            return res.status(403).json({
+                mensaje: "No puedes marcar como leído tu propio mensaje"
+            });
+        }
+
+        // Comprobar bloqueos
+        const bloqueo = await Bloqueo.findOne({
+            where: {
+                [Op.or]: [
+                    {
+                        id_bloqueador: match.id_usuario1,
+                        id_bloqueado: match.id_usuario2
+                    },
+                    {
+                        id_bloqueador: match.id_usuario2,
+                        id_bloqueado: match.id_usuario1
+                    }
+                ]
+            }
+        });
+
+        if (bloqueo) {
+            return res.status(403).json({
+                mensaje: "Existe un bloqueo entre los usuarios"
+            });
+        }
+
+        // Conservar la fecha de la primera lectura
+        if (mensaje.fecha_lectura !== null) {
+            return res.status(200).json({
+                mensaje: "El mensaje ya estaba leído",
+                datos: mensaje
+            });
+        }
+
+        // Registrar la fecha de lectura
+        await mensaje.update({
+            fecha_lectura: new Date()
+        });
+
+        return res.status(200).json({
+            mensaje: "Mensaje marcado como leído",
+            datos: mensaje
+        });
+
+    } catch (error) {
+        console.error("Error al marcar mensaje como leído:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al marcar el mensaje como leído"
+        });
+    }
+};
+
 
 module.exports = {
     enviarMensaje,
-    obtenerMensajes
+    obtenerMensajes,
+    marcarComoLeido
 };

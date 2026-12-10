@@ -1,0 +1,294 @@
+
+### LOGIN USUARIO DE PRUEBA
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+### DAR LIKE CON JWT Y SEQUELIZE
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 4
+}
+
+### PRIMER LIKE
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 18
+}
+
+### LOGIN SEGUNDO USUARIO
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin.demo@ejemplo.com",
+    "password": "NebriAdmin2026!"
+}
+
+### LIKE RECÍPROCO
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 16
+}
+
+### LOGIN USUARIO 16
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+### LOGIN USUARIO 16
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+### CONSULTAR MIS MATCHES
+GET http://localhost:2000/api/social/matches/16
+
+### INTENTAR CONSULTAR MATCHES AJENOS
+GET http://localhost:2000/api/social/matches/1
+
+### ENVIAR MENSAJE CON SEQUELIZE Y JWT
+# Sustituye 1 por el ID real de tu match
+POST http://localhost:2000/api/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 12,
+    "contenido": "Hola, hemos hecho match en NebriTinder!"
+}
+
+### CONSULTAR MENSAJES DE MI CONVERSACIÓN
+# Sustituye 1 por el ID real de tu match
+GET http://localhost:2000/api/mensajes/12
+
+
+### CONSULTAR UNA CONVERSACIÓN AJENA
+# Ejecutar autenticado con un usuario que NO pertenezca al match
+GET http://localhost:2000/api/mensajes/12
+
+### CREAR TERCER USUARIO
+POST http://localhost:2000/api/usuarios
+Content-Type: application/json
+
+{
+    "email": "tercerusuario@ejemplo.com",
+    "password": "NebriTercero2026!"
+}
+
+### LOGIN TERCER USUARIO
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "tercerusuario@ejemplo.com",
+    "password": "NebriTercero2026!"
+}
+
+### COMPROBAR USUARIO AUTENTICADO
+GET http://localhost:2000/api/auth/me
+
+
+### INTENTAR ENVIAR MENSAJE A MATCH AJENO
+POST http://localhost:2000/api/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 1,
+    "contenido": "Intentando enviar un mensaje a una conversación ajena"
+}
+
+### ENVIAR MENSAJE VACÍO
+# Sustituye 1 por el ID real de tu match
+POST http://localhost:2000/api/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 12,
+    "contenido": ""
+}
+
+### ENVIAR MENSAJE SOLO CON ESPACIOS
+POST http://localhost:2000/api/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 12,
+    "contenido": "      "
+}
+
+### ENVIAR MENSAJE A USUARIO BLOQUEADO
+POST http://localhost:2000/api/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 8,
+    "contenido": "Probando bloqueo"
+}
+
+### CONSULTAR CONVERSACIÓN BLOQUEADA
+GET http://localhost:2000/api/mensajes/12
+
+### CONSULTAR MIS MATCHES
+GET http://localhost:2000/api/social/matches/16
+
+### LOGIN DEL DESTINATARIO
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin.demo@ejemplo.com",
+    "password": "NebriAdmin2026!"
+}
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+### MARCAR MENSAJE COMO LEÍDO
+# Sustituye 25 por el id_mensaje real
+PUT http://localhost:2000/api/mensajes/20/leer
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+### LOGIN DEL EMISOR
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+### INTENTAR MARCAR MI PROPIO MENSAJE COMO LEÍDO
+PUT http://localhost:2000/api/mensajes/20/leer
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+### LOGIN TERCER USUARIO
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "tercerusuario@ejemplo.com",
+    "password": "NebriTercero2026!"
+}
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+### MARCAR COMO LEÍDO UN MENSAJE AJENO
+# Sustituye 42 por el id_mensaje real
+PUT http://localhost:2000/api/mensajes/20/leer
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+### LOGIN DESTINATARIO
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin.demo@ejemplo.com",
+    "password": "NebriAdmin2026!"
+}
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+### VOLVER A LEER EL MENSAJE
+PUT http://localhost:2000/api/mensajes/20/leer
+
+### LOGIN USUARIO 16
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+### DAR DISLIKE
+POST http://localhost:2000/api/social/dislikes
+Content-Type: application/json
+
+{
+    "id_receptor": 19
+}
+
+### CAMBIAR DISLIKE POR LIKE
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 19
+}
+
+### QUITAR LIKE
+DELETE /api/social/likes/:id_receptor
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+### LOGIN USUARIO 16
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+### CAMBIAR DISLIKE POR LIKE
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 19
+}
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+### LOGIN USUARIO 16
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+### CAMBIAR LIKE A DISLIKE
+POST http://localhost:2000/api/social/dislikes
+Content-Type: application/json
+
+{
+    "id_receptor": 19
+}
