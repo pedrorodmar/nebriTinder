@@ -1,12 +1,140 @@
 
 
-:root {
-  /* Colores principales de NebriTinder */
-  --color-principal: #fc596f;
-  --color-fondo: #f7f8fa;
-  --color-texto: #283044;
-  --color-blanco: #ffffff;
+/* ============================================
+   TEMA 1: PERLA & CIRUELA
+   Tema principal de NebriTinder
+   ============================================ */
 
-  /* Tipografía */
-  font-family: Arial, Helvetica, sans-serif;
+:root,
+:root[data-theme="perla"] {
+
+  /* Fondo general de la aplicación */
+  --color-fondo: #F9F6F7;
+
+  /* Fondo de tarjetas, Sidebar y ventanas */
+  --color-superficie: #FFFFFF;
+
+  /* Fondo suave para elementos destacados */
+  --color-superficie-suave: #EBDCE9;
+
+  /* Color principal: ciruela */
+  --color-principal: #6A1B5A;
+
+  /* Color del texto principal */
+  --color-texto: #30182B;
+
+  /* Color del texto secundario */
+  --color-texto-secundario: #705D6D;
+
+  /* Color para elementos de acento */
+  --color-acento: #6A1B5A;
+}
+
+/* ============================================
+   TEMA 2: LAVANDA SUAVE
+   Alternativa clara
+   ============================================ */
+
+:root[data-theme="lavanda"] {
+
+  --color-fondo: #FAF8FC;
+
+  --color-superficie: #FFFFFF;
+
+  --color-superficie-suave: #E4D7F8;
+
+  --color-principal: #6D3DC5;
+
+  --color-texto: #302344;
+
+  --color-texto-secundario: #6D627A;
+
+  --color-acento: #6D3DC5;
+}
+
+/* ============================================
+   TEMA 3: OSCURO COMÚN
+   Modo oscuro de NebriTinder
+   ============================================ */
+
+:root[data-theme="oscuro"] {
+
+  --color-fondo: #100E20;
+
+  --color-superficie: #211A38;
+
+  --color-superficie-suave: #35264E;
+
+  --color-principal: #A78BFA;
+
+  --color-texto: #F5F3FF;
+
+  --color-texto-secundario: #C4B5DB;
+
+  --color-acento: #A78BFA;
+}
+
+/* ============================================
+   TEMA 4: DISCRETO
+   Modo de privacidad
+   ============================================ */
+
+:root[data-theme="discreto"] {
+
+  --color-fondo: #0E1120;
+
+  --color-superficie: #1A1F30;
+
+  --color-superficie-suave: #2A2440;
+
+  --color-principal: #D6B97A;
+
+  --color-texto: #F1E2BE;
+
+  --color-texto-secundario: #B9BAC9;
+
+  --color-acento: #D6B97A;
+}
+
+/* ============================================
+   TEMA 5: HOT HOUR
+   Estilo especial rojo / vino
+   ============================================ */
+
+:root[data-theme="hot-hour"] {
+
+  --color-fondo: #241C2D;
+
+  --color-superficie: #302637;
+
+  /* La paleta no incluye otro fondo suave */
+  --color-superficie-suave: #302637;
+
+  /* Rojo vino principal */
+  --color-principal: #CB3C45;
+
+  --color-texto: #FFF3E7;
+
+  --color-texto-secundario: #D4BBC3;
+
+  /* Rojo vivo para elementos destacados */
+  --color-acento: #F64A4A;
+}
+
+/* ============================================
+   VARIABLES COMUNES
+   ============================================ */
+
+:root {
+
+  /* Bordes y compatibilidad con el CSS anterior */
+  --color-borde: var(--color-superficie-suave);
+
+  /* Alias temporal para componentes existentes */
+  --color-blanco: var(--color-superficie);
+
+  
+  --fuente-principal: "Inter", Arial, Helvetica, sans-serif;
+
+  font-family: var(--fuente-principal);
 }

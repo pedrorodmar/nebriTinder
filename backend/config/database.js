@@ -2,7 +2,7 @@
 const { Sequelize } = require("sequelize");
 
 const sequelize = new Sequelize(
-    "nebritinder",
+    process.env.DB_NAME,
     "root",
     process.env.DB_PASSWORD,
     {

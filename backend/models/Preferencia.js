@@ -3,7 +3,7 @@
 const { DataTypes } = require("sequelize");
 
 module.exports = (sequelize) => sequelize.define("Preferencia", {
-    id_preferencia: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, primaryKey: true },
+    id_preferencia: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, primaryKey: true, autoIncrement: true },
     id_usuario: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     edad_minima: { type: DataTypes.TINYINT.UNSIGNED, allowNull: false },
     edad_maxima: { type: DataTypes.TINYINT.UNSIGNED, allowNull: false },

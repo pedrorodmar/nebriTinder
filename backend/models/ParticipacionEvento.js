@@ -3,7 +3,7 @@
 const { DataTypes } = require("sequelize");
 
 module.exports = (sequelize) => sequelize.define("ParticipacionEvento", {
-    id_participacion: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false, primaryKey: true },
+    id_participacion: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false, primaryKey: true, autoIncrement: true },
     id_usuario: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     id_evento: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     fecha_checkin: { type: DataTypes.DATE, allowNull: true },
