@@ -1,0 +1,108 @@
+
+@baseUrl = http://localhost:2000
+@email = p3.pruebas@ejemplo.com
+@password = PruebaP3_2026!
+@idNotificacion = 15
+
+### ========================================
+### P3 - 1. CREAR USUARIO (SOLO UNA VEZ)
+### Ya lo tenemos creado. No repetir.
+### ========================================
+
+POST {{baseUrl}}/api/usuarios
+Content-Type: application/json
+
+{
+    "email": "{{email}}",
+    "password": "{{password}}"
+}
+
+### ========================================
+### P3 - 2. INICIAR SESION
+### Esperado: 200 OK
+### ========================================
+
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{email}}",
+    "password": "{{password}}"
+}
+
+### ========================================
+### P3 - 3. COMPROBAR USUARIO AUTENTICADO
+### Esperado: 200 OK
+### ========================================
+
+GET {{baseUrl}}/api/auth/me
+Accept: application/json
+
+### ========================================
+### P3 - 4. LISTAR MIS NOTIFICACIONES
+### Esperado: 200 OK
+### ========================================
+
+GET {{baseUrl}}/api/notificaciones
+Accept: application/json
+
+### ========================================
+### P3 - 5. MARCAR NOTIFICACION COMO LEIDA
+### Esperado: 200 OK
+### Cambia idNotificacion por un ID tuyo.
+### ========================================
+
+PATCH {{baseUrl}}/api/notificaciones/{{idNotificacion}}/leida
+Accept: application/json
+
+### ========================================
+### P3 - 6. REPETIR LA MISMA PETICION
+### Esperado: 200 OK
+### La notificacion ya estaba leida.
+### ========================================
+
+PATCH {{baseUrl}}/api/notificaciones/{{idNotificacion}}/leida
+Accept: application/json
+
+### ========================================
+### P3 - 7. ID NO VALIDO
+### Esperado: 400 Bad Request
+### ========================================
+
+PATCH {{baseUrl}}/api/notificaciones/abc/leida
+Accept: application/json
+
+### ========================================
+### P3 - 8. NOTIFICACION INEXISTENTE
+### Esperado: 404 Not Found
+### ========================================
+
+PATCH {{baseUrl}}/api/notificaciones/999999999/leida
+Accept: application/json
+
+### ========================================
+### P3 - 9. NOTIFICACION DE OTRO USUARIO
+### Esperado: 403 Forbidden
+### El ID 4 pertenece al usuario 7
+### en los datos importados.
+### ========================================
+
+PATCH {{baseUrl}}/api/notificaciones/4/leida
+Accept: application/json
+
+### ========================================
+### P3 - 10. CERRAR SESION
+### Esperado: 200 OK
+### Ejecutar al final.
+### ========================================
+
+POST {{baseUrl}}/api/auth/logout
+Accept: application/json
+
+### ========================================
+### P3 - 11. CONSULTAR DESPUES DEL LOGOUT
+### Esperado: 401 Unauthorized
+### ========================================
+
+GET {{baseUrl}}/api/notificaciones
+Accept: application/json
