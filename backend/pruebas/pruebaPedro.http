@@ -292,3 +292,219 @@ Content-Type: application/json
 {
     "id_receptor": 19
 }
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+### INICIAR SESIÓN
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+### OBTENER MIS MATCHES ACTIVOS
+GET http://localhost:2000/api/social/matches/16
+
+### INTENTAR DAR DISLIKE CON MATCH ACTIVO
+POST http://localhost:2000/api/social/dislikes
+Content-Type: application/json
+
+{
+    "id_receptor": 18
+}
+
+### DAR LIKE AL USUARIO 19
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 19
+}
+
+### RETIRAR LIKE AL USUARIO 19
+DELETE http://localhost:2000/api/social/likes/19
+
+### INTENTAR RETIRAR EL LIKE NUEVAMENTE
+DELETE http://localhost:2000/api/social/likes/19
+
+### OBTENER MIS MATCHES ANTES DE DESHACER
+GET http://localhost:2000/api/social/matches/16
+
+
+### DESHACER MATCH
+DELETE http://localhost:2000/api/social/matches/12
+
+
+### OBTENER MIS MATCHES DESPUÉS DE DESHACER
+GET http://localhost:2000/api/social/matches/16
+
+
+### INTENTAR DESHACER EL MATCH NUEVAMENTE
+DELETE http://localhost:2000/api/social/matches/12
+
+
+### INTENTAR CONSULTAR LOS MENSAJES
+GET http://localhost:2000/api/mensajes/12
+
+
+### INTENTAR ENVIAR UN MENSAJE
+POST http://localhost:2000/api/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 12,
+    "contenido": "Probando un match desactivado"
+}
+### USUARIO 16 DA LIKE AL 18
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 18
+}
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+### USUARIO 18 DA LIKE AL 16
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 16
+}
+### CONSULTAR CONVERSACIÓN ANTIGUA
+GET http://localhost:2000/api/mensajes/12
+
+
+### CONSULTAR NUEVA CONVERSACIÓN
+GET http://localhost:2000/api/mensajes/13
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+
+### INICIAR SESIÓN USUARIO 16
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+### OBTENER RECOMENDACIONES
+GET http://localhost:2000/api/social/recomendaciones
+
+### COMPROBAR USUARIO AUTENTICADO
+GET http://localhost:2000/api/auth/me
+
+---------------------- Tras Migración de darLike -------------------------------
+### DAR LIKE
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 19
+}
+
+
+### COMPROBAR LIKE DUPLICADO
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 19
+}
+
+### OBTENER MIS MATCHES ACTIVOS
+GET http://localhost:2000/api/social/matches/16
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+
+### INICIAR SESIÓN
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+### DAR LIKE
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 19
+}
+
+
+### RETIRAR LIKE
+DELETE http://localhost:2000/api/social/likes/19
+
+
+### INTENTAR RETIRAR EL MISMO LIKE
+DELETE http://localhost:2000/api/social/likes/19
+
+
+### INTENTAR RETIRAR LIKE CON MATCH ACTIVO
+DELETE http://localhost:2000/api/social/likes/18
+
+
+### INTENTAR RETIRAR LIKE A UNO MISMO
+DELETE http://localhost:2000/api/social/likes/16
+
+
+### INTRODUCIR UN ID NO VÁLIDO
+DELETE http://localhost:2000/api/social/likes/abc
+### RETIRAR LIKE
+DELETE http://localhost:2000/api/social/likes/19
+
+
+
+
+### OBTENER MIS MATCHES ACTIVOS
+GET http://localhost:2000/api/social/matches/16
+
+
+### DESHACER MATCH
+DELETE http://localhost:2000/api/social/matches/13
+
+
+### COMPROBAR MIS MATCHES
+GET http://localhost:2000/api/social/matches/16
+
+
+### INTENTAR DESHACER EL MATCH NUEVAMENTE
+DELETE http://localhost:2000/api/social/matches/13
+
+
+### INTENTAR CONSULTAR LA CONVERSACIÓN
+GET http://localhost:2000/api/mensajes/13
+
+
+### INTENTAR DESHACER UN MATCH AJENO
+DELETE http://localhost:2000/api/social/matches/6
+
+
+### COMPROBAR USUARIO AUTENTICADO
+GET http://localhost:2000/api/auth/me
+
+
+### OBTENER RECOMENDACIONES
+GET http://localhost:2000/api/social/recomendaciones
