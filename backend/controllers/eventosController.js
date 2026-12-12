@@ -10,6 +10,11 @@ const {
     registrarCheckoutEnBD
     } = require("../queries/eventos");
 
+const {
+    validarHorarioEvento
+} = require("../utils/validarHorarioEvento");
+
+
 //Obtener todos los eventos
 const obtenerEventos = async (req, res) =>{
     try{
@@ -273,6 +278,26 @@ const registrarCheckin = async (req, res) => {
                 mensaje: "No estas inscrito en este evento"
             });
         }
+
+
+    // Obtener el evento mediante nuestra query
+    const evento = await buscarEventoPorIdDeBD(id_evento);
+
+        if (!evento) {
+        return res.status(404).json({
+                mensaje: "Evento no encontrado"
+            });
+        }
+
+    // Comprobar si estamos dentro del horario permitido
+    const errorHorario = validarHorarioEvento(evento);
+
+        if (errorHorario) {
+            return res.status(errorHorario.status).json({
+                mensaje: errorHorario.mensaje
+            });
+        }
+
 
         // Registrar la entrada mediante nuestra query
         const actualizados = await registrarCheckinEnBD(

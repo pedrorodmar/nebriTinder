@@ -14,6 +14,8 @@ const {
     obtenerTicketsPorUsuarioEnBD
 } = require("../queries/tickets");
 
+const { validarHorarioEvento } = require("../utils/validarHorarioEvento");
+
 //Consultamos mi entrada de un evento
 const obtenerMiTicket = async (req, res) => {
     try {
@@ -209,6 +211,25 @@ const validarTicketQR = async (req, res) => {
                 mensaje: "Entrada no encontrada"
             });
         }
+
+        // Obtener el evento mediante nuestra query
+        const evento = await buscarEventoPorId(datosQR.id_evento);
+
+        if (!evento) {
+            return res.status(404).json({
+                mensaje: "Evento no encontrado"
+            });
+        }
+
+        // Comprobar que el evento permite registrar entradas
+        const errorHorario = validarHorarioEvento(evento);
+
+        if (errorHorario) {
+            return res.status(errorHorario.status).json({
+                mensaje: errorHorario.mensaje
+            });
+        }
+
 
         // Registramos la entrada mediante nuestra query
         const actualizados = await registrarCheckinEnBD(

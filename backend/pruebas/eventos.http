@@ -451,3 +451,13 @@ Cookie: nebritinder_token=token_invalido
 {
     "codigo": "codigo_de_prueba"
 }
+
+
+
+### ==========================================
+### TEST - CHECK-IN FUERA DEL HORARIO
+### ==========================================
+
+### Evento 14: empieza el 15 de enero de 2027
+### Esperado: 409 Conflict
+POST http://localhost:2000/api/eventos/14/checkin
