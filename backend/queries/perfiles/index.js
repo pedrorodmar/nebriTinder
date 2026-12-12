@@ -1,3 +1,4 @@
 module.exports = {
-    ...require("./perfiles")
+    ...require("./perfiles"),
+    ...require("./intereses")
 };

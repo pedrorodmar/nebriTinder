@@ -591,3 +591,60 @@ Content-Type: application/json
 
 ### ELIMINAR PERFIL
 DELETE http://localhost:2000/api/perfiles/16
+
+
+
+----interes------
+
+@idPerfil = 1
+@idInteres = 3
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+
+### OBTENER CATÁLOGO DE INTERESES
+GET http://localhost:2000/api/intereses
+
+
+### OBTENER INTERESES DE UN PERFIL
+GET http://localhost:2000/api/intereses/perfil/17
+
+
+### AÑADIR INTERÉS
+POST http://localhost:2000/api/intereses
+Content-Type: application/json
+
+{
+    "id_interes": 3
+}
+
+
+### AÑADIR INTERÉS DUPLICADO
+POST http://localhost:2000/api/intereses
+Content-Type: application/json
+
+{
+    "id_interes": 3
+}
+
+
+### AÑADIR INTERÉS INEXISTENTE
+POST http://localhost:2000/api/intereses
+Content-Type: application/json
+
+{
+    "id_interes": 999999
+}
+
+
+### ELIMINAR INTERÉS
+DELETE http://localhost:2000/api/intereses/3
+
+
+### COMPROBAR INTERESES TRAS ELIMINACIÓN
+GET http://localhost:2000/api/intereses/perfil/3
+
+
+### VOLVER A ELIMINAR EL MISMO INTERÉS
+DELETE http://localhost:2000/api/intereses/3
