@@ -11,16 +11,12 @@ const seguridadRoutes = require("./routes/seguridad");
 const serviciosRoutes = require("./routes/servicios");
 const comprasRoutes = require("./routes/compras");
 const authRoutes = require("./routes/auth");
-<<<<<<< HEAD
 const notificacionesRoutes = require("./routes/notificaciones");
 const eventoRouter = require("./routes/eventos");
 const tokensRoutes = require("./routes/tokens");
 
-=======
-const notificacionesRoutes = require("./routes/notificaciones")
 const interesesRoutes = require("./routes/intereses");
 const preferenciasRoutes = require("./routes/preferencias");
->>>>>>> origin/main
 const cookieParser = require("cookie-parser");
 
 
