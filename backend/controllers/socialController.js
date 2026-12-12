@@ -1,10 +1,31 @@
-const { sequelize, Usuario, Interaccion, MatchUsuario, Bloqueo, Perfil, ConfiguracionPrivacidad } = require("../models");
-const { Op, InstanceError } = require("sequelize");
 const socialQueries = require("../queries/social");
-const social = require("../queries/social");
+const perfilesQueries = require("../queries/perfiles");
 
 // Días de ocultación tras retirar un like
 const DIAS_OCULTACION = 7;
+
+// Calcular la edad a partir de la fecha de nacimiento
+const calcularEdad = (fecha_nacimiento) => {
+    const hoy = new Date();
+    const nacimiento = new Date(fecha_nacimiento);
+
+    let edad = hoy.getFullYear() - nacimiento.getUTCFullYear();
+
+    const diferenciaMeses =
+        hoy.getMonth() - nacimiento.getUTCMonth();
+
+    if (
+        diferenciaMeses < 0 ||
+        (
+            diferenciaMeses === 0 &&
+            hoy.getDate() < nacimiento.getUTCDate()
+        )
+    ) {
+        edad--;
+    }
+
+    return edad;
+};
 
 // Dar like a otro usuario
 const darLike = async (req, res) => {
@@ -527,6 +548,12 @@ const obtenerRecomendaciones = async (req, res) => {
         // Obtener el usuario autenticado
         const id_usuario = req.usuario.id_usuario;
 
+        // Obtener las preferencias del usuario autenticado
+        const preferencias =
+            await perfilesQueries.buscarPreferenciasPorUsuario(
+                id_usuario
+            );
+
         // Calcular la fecha límite de ocultación
         const fechaLimite = new Date(
             Date.now() - DIAS_OCULTACION * 24 * 60 * 60 * 1000
@@ -600,11 +627,45 @@ const obtenerRecomendaciones = async (req, res) => {
             idsVisibles
         );
 
-        console.log("Usuario autenticado:", id_usuario);
+        // 7. Aplicar las preferencias del usuario
+        let perfilesRecomendados = perfiles;
+
+        if (preferencias) {
+            perfilesRecomendados = perfiles.filter(perfil => {
+
+                const edad = calcularEdad(perfil.fecha_nacimiento);
+            
+                // Comprobar el rango de edad
+                const cumpleEdad =
+                    edad >= preferencias.edad_minima &&
+                    edad <= preferencias.edad_maxima;
+
+                // Comprobar el género buscado
+                const cumpleGenero =
+                    preferencias.genero_buscado === "todos" ||
+                    perfil.genero === preferencias.genero_buscado;
+
+                return cumpleEdad && cumpleGenero;
+            });
+        }
+
+        console.log("Usuarios recomendados:", perfilesRecomendados.map(p => p.id_usuario));
         console.log("Usuarios excluidos:", [...usuariosExcluidos]);
         console.log("Usuarios recomendados:", perfiles.map(p => p.id_usuario));
         
-        return res.status(200).json(perfiles);
+        // 8. Preparar los datos para el frontend
+        const resultado = perfilesRecomendados.map(perfil => {
+            const datos = perfil.toJSON();
+
+            datos.edad = calcularEdad(datos.fecha_nacimiento);
+
+            // No mostrar la fecha de nacimiento completa
+            delete datos.fecha_nacimiento;
+
+            return datos;
+        });
+
+return res.status(200).json(resultado);
 
     } catch (error) {
         console.error("Error al obtener recomendaciones:", error);

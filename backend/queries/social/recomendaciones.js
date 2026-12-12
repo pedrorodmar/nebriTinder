@@ -63,7 +63,8 @@ const obtenerPerfilesVisibles = async (idsVisibles) => {
             "genero",
             "descripcion",
             "ciudad",
-            "tipo_relacion"
+            "tipo_relacion",
+            "fecha_nacimiento"
         ],
         where: {
             id_usuario: {

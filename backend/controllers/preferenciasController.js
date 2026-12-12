@@ -1,6 +1,6 @@
 const perfilesQueries = require("../queries/perfiles");
 
-const GENEROS_VALIDOS = ["Masculino", "Femenino", "Todos"];
+const GENEROS_VALIDOS = ["masculino", "femenino", "todos"];
 
 // Validar los datos de las preferencias
 const validarPreferencias = (datos) => {

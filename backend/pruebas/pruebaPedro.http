@@ -721,3 +721,68 @@ GET http://localhost:2000/api/preferencias
 
 ### VOLVER A ELIMINAR PREFERENCIAS
 DELETE http://localhost:2000/api/preferencias
+
+
+---------------- edad en preferencias -------------------------
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+
+### OBTENER RECOMENDACIONES SIN PREFERENCIAS
+GET http://localhost:2000/api/social/recomendaciones
+
+
+### CREAR PREFERENCIAS
+POST http://localhost:2000/api/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 18,
+    "edad_maxima": 120,
+    "distancia_maxima_km": null,
+    "genero_buscado": "femenino"
+}
+
+
+### COMPROBAR RECOMENDACIONES FEMENINAS
+GET http://localhost:2000/api/social/recomendaciones
+
+
+### CAMBIAR PREFERENCIAS A MASCULINO
+PUT http://localhost:2000/api/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 18,
+    "edad_maxima": 120,
+    "distancia_maxima_km": null,
+    "genero_buscado": "masculino"
+}
+
+
+### COMPROBAR RECOMENDACIONES MASCULINAS
+GET http://localhost:2000/api/social/recomendaciones
+
+
+### FILTRAR POR EDAD
+PUT http://localhost:2000/api/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 20,
+    "edad_maxima": 25,
+    "distancia_maxima_km": null,
+    "genero_buscado": "todos"
+}
+
+
+### COMPROBAR RECOMENDACIONES POR EDAD
+GET http://localhost:2000/api/social/recomendaciones
+
+
+### ELIMINAR PREFERENCIAS
+DELETE http://localhost:2000/api/preferencias
+
+
+### COMPROBAR RECOMENDACIONES SIN FILTROS ADICIONALES
+GET http://localhost:2000/api/social/recomendaciones
