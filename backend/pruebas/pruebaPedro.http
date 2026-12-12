@@ -508,3 +508,216 @@ GET http://localhost:2000/api/auth/me
 
 ### OBTENER RECOMENDACIONES
 GET http://localhost:2000/api/social/recomendaciones
+
+
+---- Mesajes ----
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+
+### INICIAR SESIÓN
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+
+@idMatch = 14
+
+### ENVIAR MENSAJE
+POST http://localhost:2000/api/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 14,
+    "contenido": "Probando mensajería después de migrar las queries"
+}
+
+
+### CONSULTAR MENSAJES
+GET http://localhost:2000/api/mensajes/{{idMatch}}
+
+
+### ENVIAR MENSAJE VACÍO
+POST http://localhost:2000/api/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 14,
+    "contenido": "   "
+}
+
+
+### CONSULTAR MATCH DESACTIVADO
+GET http://localhost:2000/api/mensajes/14
+
+-----perfiles------
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+
+### OBTENER TODOS LOS PERFILES
+GET http://localhost:2000/api/perfiles
+### ACTUALIZAR PERFIL
+PUT http://localhost:2000/api/perfiles/16
+Content-Type: application/json
+
+{
+    "nombre": "Pedro",
+    "ciudad": "Madrid",
+    "descripcion": "Probando la migración de perfiles a queries"
+}
+### CREAR PERFIL
+POST http://localhost:2000/api/perfiles
+Content-Type: application/json
+
+{
+    "nombre": "Pedro",
+    "fecha_nacimiento": "2003-03-10",
+    "genero": "Hombre",
+    "descripcion": "Perfil de prueba",
+    "ciudad": "Madrid",
+    "tipo_relacion": "Amistad"
+}
+
+### ELIMINAR PERFIL
+DELETE http://localhost:2000/api/perfiles/16
+
+
+
+----interes------
+
+@idPerfil = 1
+@idInteres = 3
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+
+### OBTENER CATÁLOGO DE INTERESES
+GET http://localhost:2000/api/intereses
+
+
+### OBTENER INTERESES DE UN PERFIL
+GET http://localhost:2000/api/intereses/perfil/17
+
+
+### AÑADIR INTERÉS
+POST http://localhost:2000/api/intereses
+Content-Type: application/json
+
+{
+    "id_interes": 3
+}
+
+
+### AÑADIR INTERÉS DUPLICADO
+POST http://localhost:2000/api/intereses
+Content-Type: application/json
+
+{
+    "id_interes": 3
+}
+
+
+### AÑADIR INTERÉS INEXISTENTE
+POST http://localhost:2000/api/intereses
+Content-Type: application/json
+
+{
+    "id_interes": 999999
+}
+
+
+### ELIMINAR INTERÉS
+DELETE http://localhost:2000/api/intereses/3
+
+
+### COMPROBAR INTERESES TRAS ELIMINACIÓN
+GET http://localhost:2000/api/intereses/perfil/3
+
+
+### VOLVER A ELIMINAR EL MISMO INTERÉS
+DELETE http://localhost:2000/api/intereses/3
+
+
+-----prefrencias-------
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+
+### OBTENER PREFERENCIAS
+GET http://localhost:2000/api/preferencias
+
+
+### CREAR PREFERENCIAS
+POST http://localhost:2000/api/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 20,
+    "edad_maxima": 35,
+    "distancia_maxima_km": 50,
+    "genero_buscado": "Todos"
+}
+
+
+### CREAR PREFERENCIAS DUPLICADAS
+POST http://localhost:2000/api/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 20,
+    "edad_maxima": 35,
+    "distancia_maxima_km": 50,
+    "genero_buscado": "Todos"
+}
+
+
+### ACTUALIZAR PREFERENCIAS
+PUT http://localhost:2000/api/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 22,
+    "edad_maxima": 40,
+    "distancia_maxima_km": 100,
+    "genero_buscado": "Femenino"
+}
+
+
+### ACTUALIZAR CON EDADES INCORRECTAS
+PUT http://localhost:2000/api/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 40,
+    "edad_maxima": 20,
+    "distancia_maxima_km": 50,
+    "genero_buscado": "Todos"
+}
+
+
+### COMPROBAR PREFERENCIAS ACTUALIZADAS
+GET http://localhost:2000/api/preferencias
+
+
+### ELIMINAR PREFERENCIAS
+DELETE http://localhost:2000/api/preferencias
+
+
+### COMPROBAR ELIMINACIÓN
+GET http://localhost:2000/api/preferencias
+
+
+### VOLVER A ELIMINAR PREFERENCIAS
+DELETE http://localhost:2000/api/preferencias
