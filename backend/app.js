@@ -13,6 +13,7 @@ const comprasRoutes = require("./routes/compras");
 const authRoutes = require("./routes/auth");
 const notificacionesRoutes = require("./routes/notificaciones")
 const interesesRoutes = require("./routes/intereses");
+const preferenciasRoutes = require("./routes/preferencias");
 const cookieParser = require("cookie-parser");
 
 
@@ -35,6 +36,8 @@ app.use("/api/servicios", serviciosRoutes);
 app.use("/api/compras", comprasRoutes);
 app.use("/api/notificaciones", notificacionesRoutes);
 app.use("/api/intereses", interesesRoutes);
+app.use("/api/preferencias", preferenciasRoutes);
+
 
 // Ruta principal
 app.get("/", (req, res) => {

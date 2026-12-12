@@ -648,3 +648,76 @@ GET http://localhost:2000/api/intereses/perfil/3
 
 ### VOLVER A ELIMINAR EL MISMO INTERÉS
 DELETE http://localhost:2000/api/intereses/3
+
+
+-----prefrencias-------
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+
+### OBTENER PREFERENCIAS
+GET http://localhost:2000/api/preferencias
+
+
+### CREAR PREFERENCIAS
+POST http://localhost:2000/api/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 20,
+    "edad_maxima": 35,
+    "distancia_maxima_km": 50,
+    "genero_buscado": "Todos"
+}
+
+
+### CREAR PREFERENCIAS DUPLICADAS
+POST http://localhost:2000/api/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 20,
+    "edad_maxima": 35,
+    "distancia_maxima_km": 50,
+    "genero_buscado": "Todos"
+}
+
+
+### ACTUALIZAR PREFERENCIAS
+PUT http://localhost:2000/api/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 22,
+    "edad_maxima": 40,
+    "distancia_maxima_km": 100,
+    "genero_buscado": "Femenino"
+}
+
+
+### ACTUALIZAR CON EDADES INCORRECTAS
+PUT http://localhost:2000/api/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 40,
+    "edad_maxima": 20,
+    "distancia_maxima_km": 50,
+    "genero_buscado": "Todos"
+}
+
+
+### COMPROBAR PREFERENCIAS ACTUALIZADAS
+GET http://localhost:2000/api/preferencias
+
+
+### ELIMINAR PREFERENCIAS
+DELETE http://localhost:2000/api/preferencias
+
+
+### COMPROBAR ELIMINACIÓN
+GET http://localhost:2000/api/preferencias
+
+
+### VOLVER A ELIMINAR PREFERENCIAS
+DELETE http://localhost:2000/api/preferencias
