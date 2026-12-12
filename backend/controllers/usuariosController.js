@@ -17,7 +17,7 @@ const obtenerUsuarios = async (req, res) => {
             });
         }
 
-        // Solo los administradores pueden consultar todos los usuarios
+        // Solo los administradores pueden consultar todos los usuarios 
         if (usuarioAutenticado.rol !== "admin") {
             return res.status(403).json({
                 mensaje: "No tienes permisos de administrador"

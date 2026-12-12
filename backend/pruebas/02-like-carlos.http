@@ -1,9 +1,0 @@
-
-POST http://localhost:2000/api/social/likes
-Content-Type: application/json
-
-{
-    "id_emisor": 2,
-    "id_receptor": 1
-}
-  

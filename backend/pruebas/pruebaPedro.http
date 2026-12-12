@@ -1,0 +1,723 @@
+
+### LOGIN USUARIO DE PRUEBA
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+### DAR LIKE CON JWT Y SEQUELIZE
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 4
+}
+
+### PRIMER LIKE
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 18
+}
+
+### LOGIN SEGUNDO USUARIO
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin.demo@ejemplo.com",
+    "password": "NebriAdmin2026!"
+}
+
+### LIKE RECÍPROCO
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 16
+}
+
+### LOGIN USUARIO 16
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+### LOGIN USUARIO 16
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+### CONSULTAR MIS MATCHES
+GET http://localhost:2000/api/social/matches/16
+
+### INTENTAR CONSULTAR MATCHES AJENOS
+GET http://localhost:2000/api/social/matches/1
+
+### ENVIAR MENSAJE CON SEQUELIZE Y JWT
+# Sustituye 1 por el ID real de tu match
+POST http://localhost:2000/api/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 12,
+    "contenido": "Hola, hemos hecho match en NebriTinder!"
+}
+
+### CONSULTAR MENSAJES DE MI CONVERSACIÓN
+# Sustituye 1 por el ID real de tu match
+GET http://localhost:2000/api/mensajes/12
+
+
+### CONSULTAR UNA CONVERSACIÓN AJENA
+# Ejecutar autenticado con un usuario que NO pertenezca al match
+GET http://localhost:2000/api/mensajes/12
+
+### CREAR TERCER USUARIO
+POST http://localhost:2000/api/usuarios
+Content-Type: application/json
+
+{
+    "email": "tercerusuario@ejemplo.com",
+    "password": "NebriTercero2026!"
+}
+
+### LOGIN TERCER USUARIO
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "tercerusuario@ejemplo.com",
+    "password": "NebriTercero2026!"
+}
+
+### COMPROBAR USUARIO AUTENTICADO
+GET http://localhost:2000/api/auth/me
+
+
+### INTENTAR ENVIAR MENSAJE A MATCH AJENO
+POST http://localhost:2000/api/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 1,
+    "contenido": "Intentando enviar un mensaje a una conversación ajena"
+}
+
+### ENVIAR MENSAJE VACÍO
+# Sustituye 1 por el ID real de tu match
+POST http://localhost:2000/api/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 12,
+    "contenido": ""
+}
+
+### ENVIAR MENSAJE SOLO CON ESPACIOS
+POST http://localhost:2000/api/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 12,
+    "contenido": "      "
+}
+
+### ENVIAR MENSAJE A USUARIO BLOQUEADO
+POST http://localhost:2000/api/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 8,
+    "contenido": "Probando bloqueo"
+}
+
+### CONSULTAR CONVERSACIÓN BLOQUEADA
+GET http://localhost:2000/api/mensajes/12
+
+### CONSULTAR MIS MATCHES
+GET http://localhost:2000/api/social/matches/16
+
+### LOGIN DEL DESTINATARIO
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin.demo@ejemplo.com",
+    "password": "NebriAdmin2026!"
+}
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+### MARCAR MENSAJE COMO LEÍDO
+# Sustituye 25 por el id_mensaje real
+PUT http://localhost:2000/api/mensajes/20/leer
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+### LOGIN DEL EMISOR
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+### INTENTAR MARCAR MI PROPIO MENSAJE COMO LEÍDO
+PUT http://localhost:2000/api/mensajes/20/leer
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+### LOGIN TERCER USUARIO
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "tercerusuario@ejemplo.com",
+    "password": "NebriTercero2026!"
+}
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+### MARCAR COMO LEÍDO UN MENSAJE AJENO
+# Sustituye 42 por el id_mensaje real
+PUT http://localhost:2000/api/mensajes/20/leer
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+### LOGIN DESTINATARIO
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin.demo@ejemplo.com",
+    "password": "NebriAdmin2026!"
+}
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+### VOLVER A LEER EL MENSAJE
+PUT http://localhost:2000/api/mensajes/20/leer
+
+### LOGIN USUARIO 16
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+### DAR DISLIKE
+POST http://localhost:2000/api/social/dislikes
+Content-Type: application/json
+
+{
+    "id_receptor": 19
+}
+
+### CAMBIAR DISLIKE POR LIKE
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 19
+}
+
+### QUITAR LIKE
+DELETE /api/social/likes/:id_receptor
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+### LOGIN USUARIO 16
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+### CAMBIAR DISLIKE POR LIKE
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 19
+}
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+### LOGIN USUARIO 16
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+### CAMBIAR LIKE A DISLIKE
+POST http://localhost:2000/api/social/dislikes
+Content-Type: application/json
+
+{
+    "id_receptor": 19
+}
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+### INICIAR SESIÓN
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+### OBTENER MIS MATCHES ACTIVOS
+GET http://localhost:2000/api/social/matches/16
+
+### INTENTAR DAR DISLIKE CON MATCH ACTIVO
+POST http://localhost:2000/api/social/dislikes
+Content-Type: application/json
+
+{
+    "id_receptor": 18
+}
+
+### DAR LIKE AL USUARIO 19
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 19
+}
+
+### RETIRAR LIKE AL USUARIO 19
+DELETE http://localhost:2000/api/social/likes/19
+
+### INTENTAR RETIRAR EL LIKE NUEVAMENTE
+DELETE http://localhost:2000/api/social/likes/19
+
+### OBTENER MIS MATCHES ANTES DE DESHACER
+GET http://localhost:2000/api/social/matches/16
+
+
+### DESHACER MATCH
+DELETE http://localhost:2000/api/social/matches/12
+
+
+### OBTENER MIS MATCHES DESPUÉS DE DESHACER
+GET http://localhost:2000/api/social/matches/16
+
+
+### INTENTAR DESHACER EL MATCH NUEVAMENTE
+DELETE http://localhost:2000/api/social/matches/12
+
+
+### INTENTAR CONSULTAR LOS MENSAJES
+GET http://localhost:2000/api/mensajes/12
+
+
+### INTENTAR ENVIAR UN MENSAJE
+POST http://localhost:2000/api/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 12,
+    "contenido": "Probando un match desactivado"
+}
+### USUARIO 16 DA LIKE AL 18
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 18
+}
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+### USUARIO 18 DA LIKE AL 16
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 16
+}
+### CONSULTAR CONVERSACIÓN ANTIGUA
+GET http://localhost:2000/api/mensajes/12
+
+
+### CONSULTAR NUEVA CONVERSACIÓN
+GET http://localhost:2000/api/mensajes/13
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+
+### INICIAR SESIÓN USUARIO 16
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+### OBTENER RECOMENDACIONES
+GET http://localhost:2000/api/social/recomendaciones
+
+### COMPROBAR USUARIO AUTENTICADO
+GET http://localhost:2000/api/auth/me
+
+---------------------- Tras Migración de darLike -------------------------------
+### DAR LIKE
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 19
+}
+
+
+### COMPROBAR LIKE DUPLICADO
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 19
+}
+
+### OBTENER MIS MATCHES ACTIVOS
+GET http://localhost:2000/api/social/matches/16
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+
+### INICIAR SESIÓN
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+### DAR LIKE
+POST http://localhost:2000/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": 19
+}
+
+
+### RETIRAR LIKE
+DELETE http://localhost:2000/api/social/likes/19
+
+
+### INTENTAR RETIRAR EL MISMO LIKE
+DELETE http://localhost:2000/api/social/likes/19
+
+
+### INTENTAR RETIRAR LIKE CON MATCH ACTIVO
+DELETE http://localhost:2000/api/social/likes/18
+
+
+### INTENTAR RETIRAR LIKE A UNO MISMO
+DELETE http://localhost:2000/api/social/likes/16
+
+
+### INTRODUCIR UN ID NO VÁLIDO
+DELETE http://localhost:2000/api/social/likes/abc
+### RETIRAR LIKE
+DELETE http://localhost:2000/api/social/likes/19
+
+
+
+
+### OBTENER MIS MATCHES ACTIVOS
+GET http://localhost:2000/api/social/matches/16
+
+
+### DESHACER MATCH
+DELETE http://localhost:2000/api/social/matches/13
+
+
+### COMPROBAR MIS MATCHES
+GET http://localhost:2000/api/social/matches/16
+
+
+### INTENTAR DESHACER EL MATCH NUEVAMENTE
+DELETE http://localhost:2000/api/social/matches/13
+
+
+### INTENTAR CONSULTAR LA CONVERSACIÓN
+GET http://localhost:2000/api/mensajes/13
+
+
+### INTENTAR DESHACER UN MATCH AJENO
+DELETE http://localhost:2000/api/social/matches/6
+
+
+### COMPROBAR USUARIO AUTENTICADO
+GET http://localhost:2000/api/auth/me
+
+
+### OBTENER RECOMENDACIONES
+GET http://localhost:2000/api/social/recomendaciones
+
+
+---- Mesajes ----
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+
+### INICIAR SESIÓN
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+
+@idMatch = 14
+
+### ENVIAR MENSAJE
+POST http://localhost:2000/api/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 14,
+    "contenido": "Probando mensajería después de migrar las queries"
+}
+
+
+### CONSULTAR MENSAJES
+GET http://localhost:2000/api/mensajes/{{idMatch}}
+
+
+### ENVIAR MENSAJE VACÍO
+POST http://localhost:2000/api/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 14,
+    "contenido": "   "
+}
+
+
+### CONSULTAR MATCH DESACTIVADO
+GET http://localhost:2000/api/mensajes/14
+
+-----perfiles------
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+
+### OBTENER TODOS LOS PERFILES
+GET http://localhost:2000/api/perfiles
+### ACTUALIZAR PERFIL
+PUT http://localhost:2000/api/perfiles/16
+Content-Type: application/json
+
+{
+    "nombre": "Pedro",
+    "ciudad": "Madrid",
+    "descripcion": "Probando la migración de perfiles a queries"
+}
+### CREAR PERFIL
+POST http://localhost:2000/api/perfiles
+Content-Type: application/json
+
+{
+    "nombre": "Pedro",
+    "fecha_nacimiento": "2003-03-10",
+    "genero": "Hombre",
+    "descripcion": "Perfil de prueba",
+    "ciudad": "Madrid",
+    "tipo_relacion": "Amistad"
+}
+
+### ELIMINAR PERFIL
+DELETE http://localhost:2000/api/perfiles/16
+
+
+
+----interes------
+
+@idPerfil = 1
+@idInteres = 3
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+
+### OBTENER CATÁLOGO DE INTERESES
+GET http://localhost:2000/api/intereses
+
+
+### OBTENER INTERESES DE UN PERFIL
+GET http://localhost:2000/api/intereses/perfil/17
+
+
+### AÑADIR INTERÉS
+POST http://localhost:2000/api/intereses
+Content-Type: application/json
+
+{
+    "id_interes": 3
+}
+
+
+### AÑADIR INTERÉS DUPLICADO
+POST http://localhost:2000/api/intereses
+Content-Type: application/json
+
+{
+    "id_interes": 3
+}
+
+
+### AÑADIR INTERÉS INEXISTENTE
+POST http://localhost:2000/api/intereses
+Content-Type: application/json
+
+{
+    "id_interes": 999999
+}
+
+
+### ELIMINAR INTERÉS
+DELETE http://localhost:2000/api/intereses/3
+
+
+### COMPROBAR INTERESES TRAS ELIMINACIÓN
+GET http://localhost:2000/api/intereses/perfil/3
+
+
+### VOLVER A ELIMINAR EL MISMO INTERÉS
+DELETE http://localhost:2000/api/intereses/3
+
+
+-----prefrencias-------
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+
+### OBTENER PREFERENCIAS
+GET http://localhost:2000/api/preferencias
+
+
+### CREAR PREFERENCIAS
+POST http://localhost:2000/api/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 20,
+    "edad_maxima": 35,
+    "distancia_maxima_km": 50,
+    "genero_buscado": "Todos"
+}
+
+
+### CREAR PREFERENCIAS DUPLICADAS
+POST http://localhost:2000/api/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 20,
+    "edad_maxima": 35,
+    "distancia_maxima_km": 50,
+    "genero_buscado": "Todos"
+}
+
+
+### ACTUALIZAR PREFERENCIAS
+PUT http://localhost:2000/api/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 22,
+    "edad_maxima": 40,
+    "distancia_maxima_km": 100,
+    "genero_buscado": "Femenino"
+}
+
+
+### ACTUALIZAR CON EDADES INCORRECTAS
+PUT http://localhost:2000/api/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 40,
+    "edad_maxima": 20,
+    "distancia_maxima_km": 50,
+    "genero_buscado": "Todos"
+}
+
+
+### COMPROBAR PREFERENCIAS ACTUALIZADAS
+GET http://localhost:2000/api/preferencias
+
+
+### ELIMINAR PREFERENCIAS
+DELETE http://localhost:2000/api/preferencias
+
+
+### COMPROBAR ELIMINACIÓN
+GET http://localhost:2000/api/preferencias
+
+
+### VOLVER A ELIMINAR PREFERENCIAS
+DELETE http://localhost:2000/api/preferencias

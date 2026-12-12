@@ -1,10 +1,11 @@
-const { Perfil, Usuario } = require("../models");
+const perfilesQueries = require("../queries/perfiles");
+const socialQueries = require("../queries/social");
 
 // Obtener todos los perfiles
 const obtenerPerfiles = async (req, res) => {
     try {
         // Obtener todos los perfiles desde MySQL
-        const perfiles = await Perfil.findAll();
+        const perfiles = await perfilesQueries.obtenerPerfiles();
 
         return res.status(200).json(perfiles);
 
@@ -31,7 +32,7 @@ const obtenerPerfilPorId = async (req, res) => {
         }
 
         // Buscar el perfil por su clave primaria
-        const perfil = await Perfil.findByPk(id);
+        const perfil = await perfilesQueries.buscarPerfilPorId(id);
 
         if (!perfil) {
             return res.status(404).json({
@@ -96,7 +97,7 @@ const crearPerfil = async (req, res) => {
         }
 
         // Comprobar que el usuario existe y está activo
-        const usuario = await Usuario.findByPk(id_usuario);
+        const usuario = await socialQueries.buscarUsuario(id_usuario);
 
         if (!usuario || usuario.estado_cuenta !== "activo") {
             return res.status(403).json({
@@ -105,9 +106,9 @@ const crearPerfil = async (req, res) => {
         }
 
         // Comprobar que no tenga ya un perfil
-        const perfilExistente = await Perfil.findOne({
-            where: { id_usuario }
-        });
+        const perfilExistente = await perfilesQueries.buscarPerfilPorUsuario(
+            id_usuario
+        );
 
         if (perfilExistente) {
             return res.status(409).json({
@@ -116,7 +117,7 @@ const crearPerfil = async (req, res) => {
         }
 
         // Crear el perfil en MySQL
-        const nuevoPerfil = await Perfil.create({
+        const nuevoPerfil = await perfilesQueries.crearPerfil({
             id_usuario,
             nombre: nombre.trim(),
             fecha_nacimiento,
@@ -159,7 +160,7 @@ const actualizarPerfil = async (req, res) => {
         }
 
         // Buscar el perfil en MySQL mediante Sequelize
-        const perfil = await Perfil.findByPk(id);
+        const perfil = await perfilesQueries.buscarPerfilPorId(id);
 
         if (!perfil) {
             return res.status(404).json({
@@ -190,11 +191,14 @@ const actualizarPerfil = async (req, res) => {
         }
 
         // Actualizar los campos permitidos en MySQL
-        await perfil.update({
-            nombre: nombre.trim(),
-            ciudad: ciudad.trim(),
-            descripcion: descripcion ?? ""
-        });
+        await perfilesQueries.actualizarPerfil(
+            perfil,
+            {
+                nombre: nombre.trim(),
+                ciudad: ciudad.trim(),
+                descripcion: descripcion ?? ""
+            }
+        );
 
         return res.json({
             mensaje: "Perfil actualizado correctamente",
@@ -224,7 +228,7 @@ const eliminarPerfil = async (req, res) => {
         }
 
         // Buscar el perfil en MySQL
-        const perfil = await Perfil.findByPk(id);
+        const perfil = await perfilesQueries.buscarPerfilPorId(id);
 
         if (!perfil) {
             return res.status(404).json({
@@ -240,7 +244,7 @@ const eliminarPerfil = async (req, res) => {
         }
 
         // Eliminar el perfil de MySQL
-        await perfil.destroy();
+        await perfilesQueries.eliminarPerfil(perfil);
 
         return res.status(200).json({
             mensaje: "Perfil eliminado correctamente"

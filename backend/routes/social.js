@@ -1,13 +1,23 @@
-
 const express = require("express");
 const router = express.Router();
 
 const socialController = require("../controllers/socialController");
+const verificarToken = require("../middlewares/verificarToken");
 
-// Dar like
+// Proteger todas las rutas mediante JWT
+router.use(verificarToken);
+
+// Likes y dislikes retirar like
 router.post("/likes", socialController.darLike);
+router.post("/dislikes", socialController.darDislike);
+router.delete("/likes/:id_receptor", socialController.retirarLike);
 
-// Consultar matches de un usuario
+// Matches
 router.get("/matches/:id_usuario", socialController.obtenerMatches);
+router.delete("/matches/:id_match", socialController.deshacerMatch);
+
+// Recomendaciones
+router.get("/recomendaciones", socialController.obtenerRecomendaciones);
+
 
 module.exports = router;

@@ -11,10 +11,16 @@ const seguridadRoutes = require("./routes/seguridad");
 const serviciosRoutes = require("./routes/servicios");
 const comprasRoutes = require("./routes/compras");
 const authRoutes = require("./routes/auth");
+<<<<<<< HEAD
 const notificacionesRoutes = require("./routes/notificaciones");
 const eventoRouter = require("./routes/eventos");
 const tokensRoutes = require("./routes/tokens");
 
+=======
+const notificacionesRoutes = require("./routes/notificaciones")
+const interesesRoutes = require("./routes/intereses");
+const preferenciasRoutes = require("./routes/preferencias");
+>>>>>>> origin/main
 const cookieParser = require("cookie-parser");
 
 
@@ -38,6 +44,9 @@ app.use("/api/compras", comprasRoutes);
 app.use("/api/notificaciones", notificacionesRoutes);
 app.use("/api/eventos",eventoRouter)
 app.use("/api/tokens", tokensRoutes);
+app.use("/api/intereses", interesesRoutes);
+app.use("/api/preferencias", preferenciasRoutes);
+
 
 // Ruta principal
 app.get("/", (req, res) => {
