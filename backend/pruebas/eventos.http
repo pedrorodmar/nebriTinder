@@ -361,3 +361,93 @@ Cookie: nebritinder_token=token_invalido
 ### Esperado: 401 Unauthorized
 POST {{baseCheck}}/api/eventos/{{eventoCheck}}/checkout
 Cookie: nebritinder_token=token_invalido
+
+
+
+### ==========================================
+### PRUEBAS P3 - TICKETS DIGITALES
+### ==========================================
+
+### TEST 1 - Consultar mi entrada
+### Esperado: 200 OK
+GET http://localhost:2000/api/eventos/3/ticket
+
+
+
+
+### ==========================================
+### PRUEBAS DE ERRORES - TICKETS
+### ==========================================
+
+### TEST 2 - ID de evento invalido
+### Esperado: 400 Bad Request
+GET http://localhost:2000/api/eventos/abc/ticket
+
+
+### TEST 3 - Evento inexistente
+### Esperado: 404 Not Found
+GET http://localhost:2000/api/eventos/999999/ticket
+
+
+### TEST 4 - Evento existente sin inscripcion
+### Esperado: 404 Not Found
+GET http://localhost:2000/api/eventos/11/ticket
+
+
+### TEST 5 - Token invalido
+### Esperado: 401 Unauthorized
+GET http://localhost:2000/api/eventos/3/ticket
+Cookie: nebritinder_token=token_invalido
+
+
+### Consultar todas mis entradas
+GET http://localhost:2000/api/eventos/mis-tickets
+
+
+
+
+
+### ==========================================
+### PRUEBAS P3 - QR DE TICKETS
+### ==========================================
+
+### TEST QR 1 - Obtener QR de mi entrada
+### Esperado: 200 OK + imagen PNG
+GET http://localhost:2000/api/eventos/11/ticket/qr
+
+
+### Inscripcion para probar QR
+### Esperado: 201 Created
+POST http://localhost:2000/api/eventos/14/participar
+
+
+### Generar QR del evento 14
+### Esperado: 200 OK + imagen PNG
+GET http://localhost:2000/api/eventos/14/ticket/qr
+
+
+
+
+### ==========================================
+### PRUEBAS P3 - VALIDACION DE QR
+### ==========================================
+
+### TEST QR 2 - Usuario normal intenta validar
+### Esperado: 403 Forbidden
+POST http://localhost:2000/api/eventos/tickets/validar-qr
+Content-Type: application/json
+
+{
+    "codigo": "codigo_de_prueba"
+}
+
+
+### TEST QR 3 - Token invalido
+### Esperado: 401 Unauthorized
+POST http://localhost:2000/api/eventos/tickets/validar-qr
+Content-Type: application/json
+Cookie: nebritinder_token=token_invalido
+
+{
+    "codigo": "codigo_de_prueba"
+}

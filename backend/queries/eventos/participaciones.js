@@ -69,11 +69,18 @@ const registrarCheckoutEnBD= async(idParticipacion, fecha)=>{
     return filasActualizadas
 }
 
+ // Buscar una participacion por su identificador
+const buscarParticipacionPorId = async (idParticipacion) => {
+    return await ParticipacionEvento.findByPk(idParticipacion);
+};
+
+
 module.exports = {
     buscarParticipacion,
     crearParticipacionEnBD,
     eliminarParticipacionEnBD,
     obtenerParticipacionesPorUsuario,
     registrarCheckinEnBD,
-    registrarCheckoutEnBD
+    registrarCheckoutEnBD,
+    buscarParticipacionPorId
 };
