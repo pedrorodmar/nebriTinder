@@ -1,0 +1,277 @@
+
+### P3 - Obtener todos los eventos
+GET http://localhost:2000/api/eventos
+
+
+### ==========================================
+### P3 - PRUEBAS: OBTENER EVENTO POR ID
+### ==========================================
+
+### TEST 1 - Evento existente (200 OK si existe el ID 1)
+GET http://localhost:2000/api/eventos/1
+
+
+### TEST 2 - Evento inexistente (404 Not Found)
+GET http://localhost:2000/api/eventos/999999
+
+
+### TEST 3 - ID no numérico (400 Bad Request)
+GET http://localhost:2000/api/eventos/abc
+
+
+### TEST 4 - ID igual a cero (400 Bad Request)
+GET http://localhost:2000/api/eventos/0
+
+
+### TEST 5 - ID negativo (400 Bad Request)
+GET http://localhost:2000/api/eventos/-5
+
+
+### TEST 6 - ID decimal (400 Bad Request)
+GET http://localhost:2000/api/eventos/1.5
+
+
+### TEST 7 - ID demasiado grande (400 Bad Request)
+GET http://localhost:2000/api/eventos/999999999999999999999
+
+
+### TEST 8 - Obtener todos los eventos (200 OK)
+GET http://localhost:2000/api/eventos
+    
+
+
+
+### ==========================================
+### P3 - PRUEBAS POST /api/eventos
+### ==========================================
+
+@baseUrl = http://localhost:2000
+
+### TEST 1 - Crear evento correctamente (201 Created)
+POST {{baseUrl}}/api/eventos
+Content-Type: application/json
+
+{
+    "id_zona": 1,
+    "nombre": "Quedada NebriTinder P3",
+    "ciudad": "Madrid",
+    "inicio": "2027-01-15T18:00:00Z",
+    "fin": "2027-01-15T21:00:00Z",
+    "organizador": "Equipo NebriTinder"
+}
+
+
+### TEST 2 - Faltan datos obligatorios (400)
+POST {{baseUrl}}/api/eventos
+Content-Type: application/json
+
+{
+    "id_zona": 1,
+    "nombre": "Evento incompleto",
+    "ciudad": "Madrid"
+}
+
+
+### TEST 3 - ID de zona negativo (400)
+POST {{baseUrl}}/api/eventos
+Content-Type: application/json
+
+{
+    "id_zona": -5,
+    "nombre": "Evento de prueba",
+    "ciudad": "Madrid",
+    "inicio": "2027-01-15T18:00:00Z",
+    "fin": "2027-01-15T21:00:00Z",
+    "organizador": "Equipo NebriTinder"
+}
+
+
+### TEST 4 - ID de zona no numérico (400)
+POST {{baseUrl}}/api/eventos
+Content-Type: application/json
+
+{
+    "id_zona": "abc",
+    "nombre": "Evento de prueba",
+    "ciudad": "Madrid",
+    "inicio": "2027-01-15T18:00:00Z",
+    "fin": "2027-01-15T21:00:00Z",
+    "organizador": "Equipo NebriTinder"
+}
+
+
+### TEST 5 - Fecha de inicio inválida (400)
+POST {{baseUrl}}/api/eventos
+Content-Type: application/json
+
+{
+    "id_zona": 1,
+    "nombre": "Evento de prueba",
+    "ciudad": "Madrid",
+    "inicio": "fecha-invalida",
+    "fin": "2027-01-15T21:00:00Z",
+    "organizador": "Equipo NebriTinder"
+}
+
+
+### TEST 6 - La fecha de fin es anterior al inicio (400)
+POST {{baseUrl}}/api/eventos
+Content-Type: application/json
+
+{
+    "id_zona": 1,
+    "nombre": "Evento de prueba",
+    "ciudad": "Madrid",
+    "inicio": "2027-01-15T21:00:00Z",
+    "fin": "2027-01-15T18:00:00Z",
+    "organizador": "Equipo NebriTinder"
+}
+
+
+### TEST 7 - Inicio y fin iguales (400)
+POST {{baseUrl}}/api/eventos
+Content-Type: application/json
+
+{
+    "id_zona": 1,
+    "nombre": "Evento de prueba",
+    "ciudad": "Madrid",
+    "inicio": "2027-01-15T18:00:00Z",
+    "fin": "2027-01-15T18:00:00Z",
+    "organizador": "Equipo NebriTinder"
+}
+
+
+### TEST 8 - Token inválido (401 Unauthorized)
+POST {{baseUrl}}/api/eventos
+Content-Type: application/json
+Cookie: nebritinder_token=token_invalido
+
+{
+    "id_zona": 1,
+    "nombre": "Evento sin autenticacion",
+    "ciudad": "Madrid",
+    "inicio": "2027-01-15T18:00:00Z",
+    "fin": "2027-01-15T21:00:00Z",
+    "organizador": "Equipo NebriTinder"
+}
+
+
+### TEST 9 - Consultar eventos después de crearlo (200)
+GET {{baseUrl}}/api/eventos
+
+
+
+
+### ==========================================
+### P3 - PRUEBAS DE PARTICIPACION EN EVENTOS
+### ==========================================
+
+@idEventoParticipacion = 13
+
+### TEST 1 - Apuntarse correctamente (201 Created)
+POST http://localhost:2000/api/eventos/{{idEventoParticipacion}}/participar
+
+
+### TEST 2 - Intentar apuntarse otra vez (409 Conflict)
+POST http://localhost:2000/api/eventos/{{idEventoParticipacion}}/participar
+
+
+### TEST 3 - Evento inexistente (404 Not Found)
+POST http://localhost:2000/api/eventos/999999/participar
+
+
+### TEST 4 - ID no numerico (400 Bad Request)
+POST http://localhost:2000/api/eventos/abc/participar
+
+
+### TEST 5 - ID igual a cero (400 Bad Request)
+POST http://localhost:2000/api/eventos/0/participar
+
+
+### TEST 6 - ID negativo (400 Bad Request)
+POST http://localhost:2000/api/eventos/-5/participar
+
+
+### TEST 7 - Sin iniciar sesion (401 Unauthorized)
+POST http://localhost:2000/api/eventos/{{idEventoParticipacion}}/participar
+
+
+### TEST 8 - Token invalido (401 Unauthorized)
+POST http://localhost:2000/api/eventos/{{idEventoParticipacion}}/participar
+Cookie: nebritinder_token=token_invalido
+
+
+### TEST 9 - Consultar el evento (200 OK)
+GET http://localhost:2000/api/eventos/{{idEventoParticipacion}}
+
+
+
+
+### ==========================================
+### P3 - PRUEBAS PARA DESAPUNTARSE DE EVENTOS
+### ==========================================
+
+@idEventoSalir = 13
+
+### TEST 1 - Desapuntarse correctamente (200 OK)
+DELETE http://localhost:2000/api/eventos/{{idEventoSalir}}/participar
+
+
+### TEST 2 - Intentar desapuntarse otra vez (404 Not Found)
+DELETE http://localhost:2000/api/eventos/{{idEventoSalir}}/participar
+
+
+### TEST 3 - Evento inexistente (404 Not Found)
+DELETE http://localhost:2000/api/eventos/999999/participar
+
+
+### TEST 4 - ID no numerico (400 Bad Request)
+DELETE http://localhost:2000/api/eventos/abc/participar
+
+
+### TEST 5 - ID igual a cero (400 Bad Request)
+DELETE http://localhost:2000/api/eventos/0/participar
+
+
+### TEST 6 - ID negativo (400 Bad Request)
+DELETE http://localhost:2000/api/eventos/-5/participar
+
+
+### TEST 7 - Sin iniciar sesion (401 Unauthorized)
+DELETE http://localhost:2000/api/eventos/{{idEventoSalir}}/participar
+
+
+### TEST 8 - Token invalido (401 Unauthorized)
+DELETE http://localhost:2000/api/eventos/{{idEventoSalir}}/participar
+Cookie: nebritinder_token=token_invalido
+
+
+### TEST 9 - Volver a apuntarse despues de salir (201 Created)
+POST http://localhost:2000/api/eventos/{{idEventoSalir}}/participar
+
+
+### TEST 10 - Comprobar participacion duplicada (409 Conflict)
+POST http://localhost:2000/api/eventos/{{idEventoSalir}}/participar
+
+
+
+
+### ==========================================
+### P3 - PRUEBAS DE MIS PARTICIPACIONES
+### ==========================================
+
+### TEST 1 - Consultar mis participaciones (200 OK)
+### Requiere haber iniciado sesion
+GET http://localhost:2000/api/eventos/mis-participaciones
+
+
+### TEST 2 - Consultar sin iniciar sesion (401 Unauthorized)
+### Ejecutar despues de cerrar sesion
+GET http://localhost:2000/api/eventos/mis-participaciones
+
+
+### TEST 3 - Consultar con token invalido (401 Unauthorized)
+### Ejecutar despues de cerrar sesion
+GET http://localhost:2000/api/eventos/mis-participaciones
+Cookie: nebritinder_token=token_invalido

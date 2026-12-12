@@ -1,9 +1,17 @@
-const { Evento, ParticipacionEvento }= require("../models")
+const {
+    obtenerEventos: obtenerEventosDeBD,
+    buscarEventoPorId: buscarEventoPorIdDeBD,
+    crearEventoEnBD,
+    buscarParticipacion,
+    crearParticipacionEnBD,
+    eliminarParticipacionEnBD,
+    obtenerParticipacionesPorUsuario
+    } = require("../queries/eventos");
 
 //Obtener todos los eventos
 const obtenerEventos = async (req, res) =>{
     try{
-        const eventos = await Evento.findAll();
+        const eventos = await obtenerEventosDeBD();
 
         return res.status(200).json(eventos);
     }catch(error){
@@ -25,7 +33,7 @@ const obtenerEventoPorId = async (req, res) =>{
             });
         }
 
-        const evento = await Evento.findByPk(id_evento);
+        const evento = await buscarEventoPorIdDeBD(id_evento);
 
         if(!evento){
             return res.status(404).json({
@@ -90,7 +98,7 @@ const crearEvento= async (req, res) => {
 
         // Crear el evento en MySQL
 
-        const evento = await Evento.create({
+        const evento = await crearEventoEnBD({
             id_zona: idZona,
             nombre,
             tipo: "social",
@@ -125,7 +133,7 @@ const participarEnEvento= async (req, res)=>{
         }
 
         //Comprobamos que el evento existe
-        const evento= await Evento.findByPk(id_evento)
+       const evento = await buscarEventoPorIdDeBD(id_evento);
 
         if(!evento){
             res.status(400).json({
@@ -142,12 +150,11 @@ const participarEnEvento= async (req, res)=>{
         }
 
         // Comprobar si el usuario ya participa
-        const participacionExistente = await ParticipacionEvento.findOne({
-            where: {
-                id_usuario: id_usuario,
-                id_evento: id_evento
-            }
-        });
+
+        const participacionExistente = await buscarParticipacion(
+            id_usuario,
+            id_evento
+        );
 
         if(participacionExistente){
             return res.status(409).json({
@@ -156,7 +163,7 @@ const participarEnEvento= async (req, res)=>{
         }
 
         // Guardar la participación
-        const participacion = await ParticipacionEvento.create({
+        const participacion = await crearParticipacionEnBD({
             id_usuario: id_usuario,
             id_evento: id_evento,
             visible_en_evento: true
@@ -186,7 +193,7 @@ const salirDeEvento = async (req, res) => {
         }
 
         // Comprobamos que el evento existe
-        const evento = await Evento.findByPk(id_evento);
+        const evento = await buscarEventoPorIdDeBD(id_evento);
 
         if (!evento) {
             return res.status(404).json({
@@ -195,12 +202,10 @@ const salirDeEvento = async (req, res) => {
         }
 
         // Eliminamos la participación del usuario autenticado
-        const eliminadas = await ParticipacionEvento.destroy({
-            where: {
-                id_usuario: id_usuario,
-                id_evento: id_evento
-            }
-        });
+        const eliminadas = await eliminarParticipacionEnBD(
+            id_usuario,
+            id_evento
+        );
 
         if (eliminadas === 0) {
             return res.status(404).json({
@@ -227,11 +232,9 @@ const obtenerMisParticipaciones = async (req, res) => {
         const id_usuario = req.usuario.id_usuario;
 
         // Buscar las participaciones del usuario autenticado
-        const participaciones = await ParticipacionEvento.findAll({
-            where: {
-                id_usuario: id_usuario
-            }
-        });
+        const participaciones = await obtenerParticipacionesPorUsuario(
+            id_usuario
+        );
 
         return res.status(200).json(participaciones);
 

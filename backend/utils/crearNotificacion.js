@@ -1,4 +1,4 @@
-const { Notificacion } = require("../models");
+const { crearNotificacionEnBD } = require("../queries/notificaciones");
 
 const crearNotificacion= async (idUsuario, tipo, datos) =>{
 
@@ -32,16 +32,15 @@ const crearNotificacion= async (idUsuario, tipo, datos) =>{
         throw new Error("Contenido de notificacion no valido");
     }
 
-    // Guardamos la notificacion en MySQL mediante Sequelize
-    const notificacion = await Notificacion.create({
+   // Guardamos la notificacion en MySQL mediante Sequelize
+   return await crearNotificacionEnBD({
         id_usuario: id,
         tipo: tipo.trim(),
         contenido: contenido.trim(),
         fecha_creacion: new Date(),
         leida: false
     });
+}
 
-    return notificacion;
-};
 
 module.exports = { crearNotificacion };

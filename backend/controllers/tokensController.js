@@ -1,6 +1,10 @@
-const { TokenPromocional, Usuario, Evento}= require("../models");
 
-const{generarCodigoPromocional, hashCodigoPromocional, canjeTokens}= require("../utils/codigosPromocionales")
+const { Usuario, Evento } = require("../models");
+
+const {generarCodigoPromocional, hashCodigoPromocional } = require("../utils/codigosPromocionales");
+
+const { crearTokenPromocional, buscarTokenPorHash, actualizarTokenPromocional, buscarCanjePorToken, crearCanjeToken } = require("../queries/tokens");
+
 
 const sequelize = require("../config/database");
 
@@ -69,7 +73,7 @@ const crearToken = async (req, res) => {
         const codigoHash = hashCodigoPromocional(codigo);
 
         // Guardar el token
-        const token = await TokenPromocional.create({
+        const token = await crearTokenPromocional({
             id_usuario: idUsuario,
             id_evento: idEvento,
             codigo_hash: codigoHash,
@@ -77,6 +81,7 @@ const crearToken = async (req, res) => {
             fecha_expiracion: fechaExpiracion,
             estado: "emitido"
         });
+
 
         // Mostrar el codigo original solo al crearlo
         return res.status(201).json({
@@ -120,11 +125,7 @@ const canjearToken = async (req, res) => {
         const resultado = await sequelize.transaction(async (transaccion) => {
 
             
-            const token = await TokenPromocional.findOne({
-                where: { codigo_hash: codigoHash },
-                transaction: transaccion,
-                lock: transaccion.LOCK.UPDATE
-            });
+            const token = await buscarTokenPorHash(codigoHash, transaccion);
 
             if (!token) {
                 return {
@@ -142,10 +143,10 @@ const canjearToken = async (req, res) => {
             }
 
             
-            const canjeExistente = await CanjeToken.findOne({
-                where: { id_token: token.id_token },
-                transaction: transaccion
-            });
+            const canjeExistente = await buscarCanjePorToken(
+                token.id_token,
+                transaccion
+            );
 
             if (token.estado === "canjeado" || canjeExistente) {
                 return {
@@ -174,21 +175,19 @@ const canjearToken = async (req, res) => {
             }
 
             
-            const canje = await CanjeToken.create({
+            const canje = await crearCanjeToken({
                 id_token: token.id_token,
                 id_operador: null,
                 fecha_canje: new Date(),
                 punto_canje: "Canje online"
-            }, {
-                transaction: transaccion
-            });
+            }, transaccion);
 
             
-            await token.update({
-                estado: "canjeado"
-            }, {
-                transaction: transaccion
-            });
+            await actualizarTokenPromocional(
+                token,
+                { estado: "canjeado" },
+                transaccion
+            );
 
             return {
                 status: 201,
