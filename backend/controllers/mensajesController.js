@@ -1,6 +1,5 @@
-
-const { Usuario, Mensaje, MatchUsuario, Bloqueo } = require("../models");
-const { Op } = require("sequelize");
+const socialQueries = require("../queries/social");
+const mensajesQueries = require("../queries/mensajes");
 
 
 // Enviar un mensaje
@@ -26,7 +25,7 @@ const enviarMensaje = async (req, res) => {
         }
 
         // Buscar el match en MySQL
-        const match = await MatchUsuario.findByPk(id_match);
+        const match = await socialQueries.buscarMatchPorId(id_match);
 
         if (!match) {
             return res.status(404).json({
@@ -58,7 +57,7 @@ const enviarMensaje = async (req, res) => {
                 : match.id_usuario1;
 
         // Comprobar que el receptor está activo
-        const receptor = await Usuario.findByPk(id_receptor);
+        const receptor = await socialQueries.buscarUsuario(id_receptor);
 
         if (!receptor || receptor.estado_cuenta !== "activo") {
             return res.status(403).json({
@@ -67,20 +66,10 @@ const enviarMensaje = async (req, res) => {
         }
 
         // Comprobar bloqueos en ambas direcciones
-        const bloqueo = await Bloqueo.findOne({
-            where: {
-                [Op.or]: [
-                    {
-                        id_bloqueador: id_emisor,
-                        id_bloqueado: id_receptor
-                    },
-                    {
-                        id_bloqueador: id_receptor,
-                        id_bloqueado: id_emisor
-                    }
-                ]
-            }
-        });
+        const bloqueo = await socialQueries.buscarBloqueo(
+            id_emisor,
+            id_receptor
+        );
 
         if (bloqueo) {
             return res.status(403).json({
@@ -89,7 +78,7 @@ const enviarMensaje = async (req, res) => {
         }
 
         // Guardar el mensaje en MySQL
-        const nuevoMensaje = await Mensaje.create({
+        const nuevoMensaje = await mensajesQueries.crearMensaje({
             id_match,
             id_emisor,
             contenido: contenido.trim(),
@@ -129,7 +118,7 @@ const obtenerMensajes = async (req, res) => {
         }
 
         // Buscar el match en MySQL
-        const match = await MatchUsuario.findByPk(id_match);
+        const match = await socialQueries.buscarMatchPorId(id_match);
 
         if (!match) {
             return res.status(404).json({
@@ -155,20 +144,10 @@ const obtenerMensajes = async (req, res) => {
         }
 
         // Comprobar bloqueos entre los participantes
-        const bloqueo = await Bloqueo.findOne({
-            where: {
-                [Op.or]: [
-                    {
-                        id_bloqueador: match.id_usuario1,
-                        id_bloqueado: match.id_usuario2
-                    },
-                    {
-                        id_bloqueador: match.id_usuario2,
-                        id_bloqueado: match.id_usuario1
-                    }
-                ]
-            }
-        });
+        const bloqueo = await socialQueries.buscarBloqueo(
+            match.id_usuario1,
+            match.id_usuario2
+        );
 
         if (bloqueo) {
             return res.status(403).json({
@@ -177,13 +156,7 @@ const obtenerMensajes = async (req, res) => {
         }
 
         // Consultar los mensajes desde MySQL
-        const mensajes = await Mensaje.findAll({
-            where: { id_match },
-            order: [
-                ["fecha_envio", "ASC"],
-                ["id_mensaje", "ASC"]
-            ]
-        });
+        const mensajes = await mensajesQueries.obtenerMensajes(id_match);
 
         return res.status(200).json(mensajes);
 
@@ -208,8 +181,8 @@ const marcarComoLeido = async (req, res) => {
             });
         }
 
-        // Buscar el mensaje
-        const mensaje = await Mensaje.findByPk(id_mensaje);
+        // Buscar el mensaje por su ID
+        const mensaje = await mensajesQueries.buscarMensaje(id_mensaje);
 
         if (!mensaje) {
             return res.status(404).json({
@@ -218,7 +191,7 @@ const marcarComoLeido = async (req, res) => {
         }
 
         // Buscar el match al que pertenece
-        const match = await MatchUsuario.findByPk(
+        const match = await socialQueries.buscarMatchPorId(
             mensaje.id_match
         );
 
@@ -253,20 +226,10 @@ const marcarComoLeido = async (req, res) => {
         }
 
         // Comprobar bloqueos
-        const bloqueo = await Bloqueo.findOne({
-            where: {
-                [Op.or]: [
-                    {
-                        id_bloqueador: match.id_usuario1,
-                        id_bloqueado: match.id_usuario2
-                    },
-                    {
-                        id_bloqueador: match.id_usuario2,
-                        id_bloqueado: match.id_usuario1
-                    }
-                ]
-            }
-        });
+        const bloqueo = await socialQueries.buscarBloqueo(
+            match.id_usuario1,
+            match.id_usuario2
+        );
 
         if (bloqueo) {
             return res.status(403).json({
@@ -283,9 +246,12 @@ const marcarComoLeido = async (req, res) => {
         }
 
         // Registrar la fecha de lectura
-        await mensaje.update({
-            fecha_lectura: new Date()
-        });
+        await mensajesQueries.actualizarMensaje(
+            mensaje,
+            {
+                fecha_lectura: new Date()
+            }
+        );
 
         return res.status(200).json({
             mensaje: "Mensaje marcado como leído",

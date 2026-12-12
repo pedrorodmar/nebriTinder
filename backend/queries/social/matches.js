@@ -56,11 +56,18 @@ const actualizarMatch = async (match, datos, transaction) => {
     });
 };
 
+// Buscar un match por su identificador
+const buscarMatchPorId = async (id_match) => {
+    return await MatchUsuario.findByPk(id_match);
+};
+
+
 module.exports = {
     obtenerMatchesActivos,
     buscarMatchActivo,
     crearMatch,
     ejecutarTransaccion,
     buscarMatchParaActualizar,
-    actualizarMatch
+    actualizarMatch,
+    buscarMatchPorId
 };

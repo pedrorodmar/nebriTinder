@@ -508,3 +508,86 @@ GET http://localhost:2000/api/auth/me
 
 ### OBTENER RECOMENDACIONES
 GET http://localhost:2000/api/social/recomendaciones
+
+
+---- Mesajes ----
+
+### CERRAR SESIÓN
+POST http://localhost:2000/api/auth/logout
+
+
+### INICIAR SESIÓN
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+
+@idMatch = 14
+
+### ENVIAR MENSAJE
+POST http://localhost:2000/api/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 14,
+    "contenido": "Probando mensajería después de migrar las queries"
+}
+
+
+### CONSULTAR MENSAJES
+GET http://localhost:2000/api/mensajes/{{idMatch}}
+
+
+### ENVIAR MENSAJE VACÍO
+POST http://localhost:2000/api/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 14,
+    "contenido": "   "
+}
+
+
+### CONSULTAR MATCH DESACTIVADO
+GET http://localhost:2000/api/mensajes/14
+
+-----perfiles------
+
+### COMPROBAR SESIÓN
+GET http://localhost:2000/api/auth/me
+
+
+### OBTENER TODOS LOS PERFILES
+GET http://localhost:2000/api/perfiles
+### ACTUALIZAR PERFIL
+PUT http://localhost:2000/api/perfiles/16
+Content-Type: application/json
+
+{
+    "nombre": "Pedro",
+    "ciudad": "Madrid",
+    "descripcion": "Probando la migración de perfiles a queries"
+}
+### CREAR PERFIL
+POST http://localhost:2000/api/perfiles
+Content-Type: application/json
+
+{
+    "nombre": "Pedro",
+    "fecha_nacimiento": "2003-03-10",
+    "genero": "Hombre",
+    "descripcion": "Perfil de prueba",
+    "ciudad": "Madrid",
+    "tipo_relacion": "Amistad"
+}
+
+### ELIMINAR PERFIL
+DELETE http://localhost:2000/api/perfiles/16
