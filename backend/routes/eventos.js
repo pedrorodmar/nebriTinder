@@ -2,7 +2,16 @@ const express= require("express");
 const router= express.Router();
 
 const verificarToken = require("../middlewares/verificarToken")
-const {obtenerEventos, obtenerEventoPorId, crearEvento, participarEnEvento, salirDeEvento, obtenerMisParticipaciones}= require("../controllers/eventosController");
+const {
+    obtenerEventos,
+    obtenerEventoPorId,
+    crearEvento,
+    participarEnEvento,
+    salirDeEvento,
+    obtenerMisParticipaciones,
+    registrarCheckin,
+    registrarCheckout
+}= require("../controllers/eventosController");
 
 //Obtenemos todos los eventos
 router.get("/", obtenerEventos);
@@ -21,6 +30,13 @@ router.post("/:id/participar", verificarToken, participarEnEvento)
 
 //Salimos de un evento
 router.delete("/:id/participar", verificarToken, salirDeEvento)
+
+ // Registrar entrada a un evento
+router.post("/:id/checkin", verificarToken, registrarCheckin);
+
+// Registrar salida de un evento
+router.post("/:id/checkout", verificarToken, registrarCheckout);
+
 
 
 

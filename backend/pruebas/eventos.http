@@ -275,3 +275,89 @@ GET http://localhost:2000/api/eventos/mis-participaciones
 ### Ejecutar despues de cerrar sesion
 GET http://localhost:2000/api/eventos/mis-participaciones
 Cookie: nebritinder_token=token_invalido
+
+
+
+
+### ==========================================
+### PRUEBAS P3 - CHECK-IN Y CHECK-OUT
+### ==========================================
+
+@baseCheck = http://localhost:2000
+@eventoCheck = 3
+@eventoNoInscrito = 999999
+
+
+### 1. INSCRIBIRSE EN EL EVENTO
+### Esperado: 201 Created
+POST {{baseCheck}}/api/eventos/{{eventoCheck}}/participar
+
+
+### 2. CHECK-OUT SIN CHECK-IN PREVIO
+### Esperado: 409 Conflict
+POST {{baseCheck}}/api/eventos/{{eventoCheck}}/checkout
+
+
+### 3. CHECK-IN CORRECTO
+### Esperado: 200 OK
+POST {{baseCheck}}/api/eventos/{{eventoCheck}}/checkin
+
+
+### 4. REPETIR CHECK-IN
+### Esperado: 409 Conflict
+POST {{baseCheck}}/api/eventos/{{eventoCheck}}/checkin
+
+
+### 5. CHECK-OUT CORRECTO
+### Esperado: 200 OK
+POST {{baseCheck}}/api/eventos/{{eventoCheck}}/checkout
+
+
+### 6. REPETIR CHECK-OUT
+### Esperado: 409 Conflict
+POST {{baseCheck}}/api/eventos/{{eventoCheck}}/checkout
+
+
+### 7. CONSULTAR MIS PARTICIPACIONES
+### Esperado: 200 OK
+GET {{baseCheck}}/api/eventos/mis-participaciones
+
+
+### ==========================================
+### PRUEBAS DE ERRORES
+### ==========================================
+
+### 8. CHECK-IN CON ID NO VALIDO
+### Esperado: 400 Bad Request
+POST {{baseCheck}}/api/eventos/abc/checkin
+
+
+### 9. CHECK-OUT CON ID NO VALIDO
+### Esperado: 400 Bad Request
+POST {{baseCheck}}/api/eventos/abc/checkout
+
+
+### 10. CHECK-IN SIN INSCRIPCION
+### Esperado: 404 Not Found
+POST {{baseCheck}}/api/eventos/{{eventoNoInscrito}}/checkin
+
+
+### 11. CHECK-OUT SIN INSCRIPCION
+### Esperado: 404 Not Found
+POST {{baseCheck}}/api/eventos/{{eventoNoInscrito}}/checkout
+
+
+### ==========================================
+### PRUEBAS DE SEGURIDAD
+### ==========================================
+
+### 12. CHECK-IN CON TOKEN INVALIDO
+### Esperado: 401 Unauthorized
+POST {{baseCheck}}/api/eventos/{{eventoCheck}}/checkin
+Cookie: nebritinder_token=token_invalido
+
+
+### 13. CHECK-OUT CON TOKEN INVALIDO
+### Esperado: 401 Unauthorized
+POST {{baseCheck}}/api/eventos/{{eventoCheck}}/checkout
+Cookie: nebritinder_token=token_invalido

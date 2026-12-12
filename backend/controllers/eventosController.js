@@ -5,7 +5,9 @@ const {
     buscarParticipacion,
     crearParticipacionEnBD,
     eliminarParticipacionEnBD,
-    obtenerParticipacionesPorUsuario
+    obtenerParticipacionesPorUsuario,
+    registrarCheckinEnBD,
+    registrarCheckoutEnBD
     } = require("../queries/eventos");
 
 //Obtener todos los eventos
@@ -248,6 +250,121 @@ const obtenerMisParticipaciones = async (req, res) => {
 };
 
 
+const registrarCheckin = async (req, res) => {
+    try {
+        const id_evento = Number(req.params.id);
+        const id_usuario = req.usuario.id_usuario;
+
+        // Validar el identificador del evento
+        if (!Number.isSafeInteger(id_evento) || id_evento <= 0) {
+            return res.status(400).json({
+                mensaje: "Identificador de evento no valido"
+            });
+        }
+
+        // Comprobar que el usuario participa en el evento
+        const participacion = await buscarParticipacion(
+            id_usuario,
+            id_evento
+        );
+
+        if (!participacion) {
+            return res.status(404).json({
+                mensaje: "No estas inscrito en este evento"
+            });
+        }
+
+        // Registrar la entrada mediante nuestra query
+        const actualizados = await registrarCheckinEnBD(
+            participacion.id_participacion,
+            new Date()
+        );
+
+        if (actualizados === 0) {
+            return res.status(409).json({
+                mensaje: "El check-in ya esta registrado"
+            });
+        }
+
+        return res.status(200).json({
+            mensaje: "Check-in registrado correctamente"
+        });
+
+    } catch (error) {
+        console.error("Error al registrar check-in:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al registrar el check-in"
+        });
+    }
+};
+
+
+const registrarCheckout = async (req, res) => {
+    try {
+        const id_evento = Number(req.params.id);
+        const id_usuario = req.usuario.id_usuario;
+
+        // Validar el identificador del evento
+        if (!Number.isSafeInteger(id_evento) || id_evento <= 0) {
+            return res.status(400).json({
+                mensaje: "Identificador de evento no valido"
+            });
+        }
+
+        // Comprobar que el usuario participa en el evento
+        const participacion = await buscarParticipacion(
+            id_usuario,
+            id_evento
+        );
+
+        if (!participacion) {
+            return res.status(404).json({
+                mensaje: "No estas inscrito en este evento"
+            });
+        }
+
+        // No se puede salir sin haber registrado la entrada
+        if (!participacion.fecha_checkin) {
+            return res.status(409).json({
+                mensaje: "Debes realizar el check-in antes del check-out"
+            });
+        }
+
+        // Comprobar si ya se registro la salida
+        if (participacion.fecha_checkout) {
+            return res.status(409).json({
+                mensaje: "El check-out ya esta registrado"
+            });
+        }
+
+        // Registrar la salida mediante nuestra query
+        const actualizados = await registrarCheckoutEnBD(
+            participacion.id_participacion,
+            new Date()
+        );
+
+        if (actualizados === 0) {
+            return res.status(409).json({
+                mensaje: "No se puede registrar el check-out"
+            });
+        }
+
+        return res.status(200).json({
+            mensaje: "Check-out registrado correctamente"
+        });
+
+    } catch (error) {
+        console.error("Error al registrar check-out:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al registrar el check-out"
+        });
+    }
+};
+
+
+
 
 module.exports = {
     obtenerEventos,
@@ -255,5 +372,7 @@ module.exports = {
     crearEvento,
     participarEnEvento,
     salirDeEvento, 
-    obtenerMisParticipaciones
+    obtenerMisParticipaciones,
+    registrarCheckin,
+    registrarCheckout
 }

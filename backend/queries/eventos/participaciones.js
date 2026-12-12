@@ -1,4 +1,4 @@
-
+const { Op } = require("sequelize");
 const { ParticipacionEvento } = require("../../models");
 
 // Buscar si un usuario ya participa en un evento
@@ -35,9 +35,45 @@ const obtenerParticipacionesPorUsuario = async (idUsuario) => {
     });
 };
 
+//Registramos la entrada de un usuario a un evento
+const registrarCheckinEnBD= async (idParticipacion, fecha)=>{
+    const[filasActualizadas]= await ParticipacionEvento.update(
+        {
+            fecha_checkin: fecha
+        },
+        {
+            where:{
+                id_participacion:idParticipacion,
+                fecha_checkin: null
+            }
+        }
+    );
+    return filasActualizadas;
+}
+//Registramos la salida de un usuario de un evento
+const registrarCheckoutEnBD= async(idParticipacion, fecha)=>{
+      const [filasActualizadas] = await ParticipacionEvento.update(
+        {
+            fecha_checkout: fecha
+        },
+        {
+            where:{
+                id_participacion:idParticipacion,
+                fecha_checkin: {
+                    [Op.ne]: null
+                },
+                fecha_checkout: null
+            }
+        }
+    );
+    return filasActualizadas
+}
+
 module.exports = {
     buscarParticipacion,
     crearParticipacionEnBD,
     eliminarParticipacionEnBD,
-    obtenerParticipacionesPorUsuario
+    obtenerParticipacionesPorUsuario,
+    registrarCheckinEnBD,
+    registrarCheckoutEnBD
 };
