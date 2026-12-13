@@ -3,6 +3,7 @@ require("dotenv").config();
 const express = require("express");
 
 // Importar las rutas
+const adminRoutes = require("./routes/admin");
 const usuariosRoutes = require("./routes/usuarios");
 const perfilesRoutes = require("./routes/perfiles");
 const socialRoutes = require("./routes/social");
@@ -14,6 +15,7 @@ const authRoutes = require("./routes/auth");
 const notificacionesRoutes = require("./routes/notificaciones")
 const interesesRoutes = require("./routes/intereses");
 const preferenciasRoutes = require("./routes/preferencias");
+const ciegasRoutes = require("./routes/ciegas");
 const cookieParser = require("cookie-parser");
 
 
@@ -27,6 +29,7 @@ app.use(cookieParser());
 app.use("/api/auth", authRoutes);
 
 // Registrar las rutas
+app.use("/api/admin", adminRoutes);
 app.use("/api/usuarios", usuariosRoutes);
 app.use("/api/perfiles", perfilesRoutes);
 app.use("/api/social", socialRoutes);
@@ -37,6 +40,7 @@ app.use("/api/compras", comprasRoutes);
 app.use("/api/notificaciones", notificacionesRoutes);
 app.use("/api/intereses", interesesRoutes);
 app.use("/api/preferencias", preferenciasRoutes);
+app.use("/api/ciegas", ciegasRoutes);
 
 
 // Ruta principal

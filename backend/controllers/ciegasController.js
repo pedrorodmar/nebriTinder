@@ -1,0 +1,713 @@
+const ciegasQueries = require("../queries/ciegas");
+const socialQueries = require("../queries/social");
+const perfilesQueries = require("../queries/perfiles");
+
+// Usuarios esperando una conexión a ciegas
+const colaEspera = new Map();
+
+// Tiempo máximo de espera: 5 minutos
+const TIEMPO_ESPERA = 5 * 60 * 1000;
+
+// Evitar emparejamientos simultáneos en el servidor local
+let procesando = false;
+
+// Obtener las preguntas activas
+const obtenerPreguntas = async (req, res) => {
+    try {
+        const preguntas =
+            await ciegasQueries.obtenerPreguntasActivas();
+
+        return res.status(200).json(preguntas);
+
+    } catch (error) {
+        console.error("Error al obtener preguntas:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al obtener las preguntas"
+        });
+    }
+};
+
+const calcularEdad = (fecha_nacimiento) => {
+
+    const nacimiento = new Date(fecha_nacimiento);
+    const hoy = new Date();
+
+    let edad = hoy.getFullYear() - nacimiento.getUTCFullYear();
+
+    const mes = hoy.getMonth() - nacimiento.getUTCMonth();
+
+    if (
+        mes < 0 ||
+        (mes === 0 && hoy.getDate() < nacimiento.getUTCDate())
+    ) {
+        edad--;
+    }
+
+    return edad;
+};
+
+const cumplePreferencias = (perfil, preferencias) => {
+
+    const edad = calcularEdad(perfil.fecha_nacimiento);
+
+    if (!Number.isFinite(edad) || edad < 18) {
+        return false;
+    }
+
+    if (!preferencias) {
+        return true;
+    }
+
+    if (
+        edad < preferencias.edad_minima ||
+        edad > preferencias.edad_maxima
+    ) {
+        return false;
+    }
+
+    if (
+        preferencias.genero_buscado !== "todos" &&
+        preferencias.genero_buscado !== perfil.genero
+    ) {
+        return false;
+    }
+
+    // Pendiente de implementar el cálculo de distancia
+    if (preferencias.distancia_maxima_km != null) {
+        return false;
+    }
+
+    return true;
+};
+
+const obtenerDatosParticipante = async (id_usuario) => {
+
+    const usuario = await socialQueries.buscarUsuario(id_usuario);
+
+    if (!usuario || usuario.estado_cuenta !== "activo") {
+        return null;
+    }
+
+    const perfil = await perfilesQueries.buscarPerfilPorUsuario(
+        id_usuario
+    );
+
+    if (!perfil) {
+        return null;
+    }
+
+    const configuraciones =
+        await socialQueries.obtenerConfiguracionesVisibles(
+            [id_usuario]
+        );
+
+    if (configuraciones.length === 0) {
+        return null;
+    }
+
+    const preferencias =
+        await perfilesQueries.buscarPreferenciasPorUsuario(
+            id_usuario
+        );
+
+    return {
+        perfil,
+        preferencias
+    };
+};
+
+const comprobarAccesoSesion = async (sesion, id_usuario) => {
+
+    if (!sesion) {
+        return {
+            status: 404,
+            mensaje: "La sesión no existe"
+        };
+    }
+
+    if (
+        sesion.id_usuario1 !== id_usuario &&
+        sesion.id_usuario2 !== id_usuario
+    ) {
+        return {
+            status: 403,
+            mensaje: "No perteneces a esta sesión"
+        };
+    }
+
+    if (sesion.estado !== "En proceso") {
+        return {
+            status: 409,
+            mensaje: "La sesión ya no está activa"
+        };
+    }
+
+    const bloqueo = await socialQueries.buscarBloqueo(
+        sesion.id_usuario1,
+        sesion.id_usuario2
+    );
+
+    if (bloqueo) {
+        return {
+            status: 403,
+            mensaje: "No puedes participar en esta sesión"
+        };
+    }
+
+    return null;
+};
+
+// Obtener la sesión activa del usuario autenticado
+const obtenerSesionActiva = async (req, res) => {
+    try {
+        const id_usuario = req.usuario.id_usuario;
+
+        const sesion =
+            await ciegasQueries.buscarSesionActivaPorUsuario(
+                id_usuario
+            );
+
+        if (!sesion) {
+            return res.status(200).json({
+                sesionActiva: false
+            });
+        }
+
+        return res.status(200).json({
+            sesionActiva: true,
+            datos: {
+                id_sesion: sesion.id_sesion,
+                estado: sesion.estado,
+                fecha_inicio: sesion.fecha_inicio
+            }
+        });
+
+    } catch (error) {
+        console.error("Error al obtener sesión activa:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al obtener la sesión activa"
+        });
+    }
+};
+
+const crearSesion = async (req, res) => {
+
+    if (procesando) {
+        return res.status(409).json({
+            mensaje: "Hay un emparejamiento en proceso. Inténtalo nuevamente"
+        });
+    }
+
+    procesando = true;
+
+    try {
+
+        const id_usuario = Number(req.usuario.id_usuario);
+
+        // Comprobar si ya tiene una sesión activa
+        const sesionActiva =
+            await ciegasQueries.buscarSesionActivaPorUsuario(
+                id_usuario
+            );
+
+        if (sesionActiva) {
+            colaEspera.delete(id_usuario);
+
+            return res.status(409).json({
+                mensaje: "Ya tienes una sesión activa",
+                id_sesion: sesionActiva.id_sesion
+            });
+        }
+
+        // Comprobar que tiene créditos disponibles
+        const activacion =
+            await ciegasQueries.buscarActivacionDisponible(
+                id_usuario
+            );
+
+        if (!activacion) {
+            return res.status(403).json({
+                mensaje: "No tienes créditos de conexión a ciegas disponibles"
+            });
+        }
+
+        // Obtener perfil y preferencias
+        const datosUsuario =
+            await obtenerDatosParticipante(id_usuario);
+
+        if (!datosUsuario) {
+            return res.status(403).json({
+                mensaje: "No tienes un perfil disponible para conexión a ciegas"
+            });
+        }
+
+        // Comprobar edad mínima y distancia pendiente
+        if (!cumplePreferencias(datosUsuario.perfil, null)) {
+            return res.status(403).json({
+                mensaje: "No cumples los requisitos de edad"
+            });
+        }
+
+        if (
+            datosUsuario.preferencias &&
+            datosUsuario.preferencias.distancia_maxima_km != null
+        ) {
+            return res.status(409).json({
+                mensaje: "El filtro de distancia todavía no está disponible"
+            });
+        }
+
+        // Eliminar usuarios cuyo tiempo de espera haya expirado
+        for (const [id, fecha] of colaEspera) {
+
+            if (Date.now() - fecha >= TIEMPO_ESPERA) {
+                colaEspera.delete(id);
+            }
+        }
+
+        // Si ya está esperando, no duplicarlo
+        if (colaEspera.has(id_usuario)) {
+            return res.status(202).json({
+                mensaje: "Sigues esperando una conexión",
+                enEspera: true
+            });
+        }
+
+        // Buscar un participante compatible
+        for (const [id_candidato] of colaEspera) {
+
+            if (id_candidato === id_usuario) {
+                continue;
+            }
+
+            // Comprobar si el candidato ya tiene sesión
+            const sesionCandidato =
+                await ciegasQueries.buscarSesionActivaPorUsuario(
+                    id_candidato
+                );
+
+            if (sesionCandidato) {
+                colaEspera.delete(id_candidato);
+                continue;
+            }
+
+            // Comprobar bloqueos
+            const bloqueo = await socialQueries.buscarBloqueo(
+                id_usuario,
+                id_candidato
+            );
+
+            if (bloqueo) {
+                continue;
+            }
+
+            // Evitar emparejar usuarios que ya tienen match
+            const match = await socialQueries.buscarMatchActivo(
+                id_usuario,
+                id_candidato
+            );
+
+            if (match) {
+                continue;
+            }
+
+            // Obtener los datos del candidato
+            const datosCandidato =
+                await obtenerDatosParticipante(id_candidato);
+
+            if (!datosCandidato) {
+                colaEspera.delete(id_candidato);
+                continue;
+            }
+
+            // Comprobar compatibilidad mutua
+            const compatible1 = cumplePreferencias(
+                datosCandidato.perfil,
+                datosUsuario.preferencias
+            );
+
+            const compatible2 = cumplePreferencias(
+                datosUsuario.perfil,
+                datosCandidato.preferencias
+            );
+
+            if (!compatible1 || !compatible2) {
+                continue;
+            }
+
+            // Crear sesión y consumir crédito
+            const sesion =
+                await socialQueries.ejecutarTransaccion(
+                    async (transaction) => {
+
+                        // Volver a comprobar las sesiones
+                        const sesion1 =
+                            await ciegasQueries.buscarSesionActivaPorUsuario(
+                                id_candidato,
+                                transaction
+                            );
+
+                        const sesion2 =
+                            await ciegasQueries.buscarSesionActivaPorUsuario(
+                                id_usuario,
+                                transaction
+                            );
+
+                        if (sesion1 || sesion2) {
+                            return null;
+                        }
+
+                        // Comprobar los créditos de ambos
+                        const activacionCandidato =
+                            await ciegasQueries.buscarActivacionDisponible(
+                                id_candidato,
+                                transaction
+                            );
+
+                        const activacionUsuario =
+                            await ciegasQueries.buscarActivacionDisponible(
+                                id_usuario,
+                                transaction
+                            );
+
+                        if (!activacionCandidato || !activacionUsuario) {
+                            return null;
+                        }
+
+                        // Crear la sesión
+                        const nuevaSesion =
+                            await ciegasQueries.crearSesion({
+                                id_usuario1: id_candidato,
+                                id_usuario2: id_usuario,
+                                fecha_inicio: new Date(),
+                                fecha_fin: null,
+                                estado: "En proceso",
+                                aceptar_revelar1: false,
+                                aceptar_revelar2: false,
+                                id_activacion_consumida:
+                                    activacionCandidato.id_activacion
+                            }, transaction);
+
+                        // Consumir un crédito al primer participante
+                        const creditosUsados =
+                            activacionCandidato.creditos_usados + 1;
+
+                        const estado =
+                            creditosUsados >= activacionCandidato.creditos_total
+                                ? "consumida"
+                                : "activa";
+
+                        await ciegasQueries.actualizarActivacion(
+                            activacionCandidato,
+                            {
+                                creditos_usados: creditosUsados,
+                                estado
+                            },
+                            transaction
+                        );
+
+                        return nuevaSesion;
+                    }
+                );
+
+            if (!sesion) {
+                continue;
+            }
+
+            // Eliminar de la cola a ambos usuarios
+            colaEspera.delete(id_candidato);
+            colaEspera.delete(id_usuario);
+
+            return res.status(201).json({
+                mensaje: "¡Conexión a ciegas encontrada!",
+                enEspera: false,
+                datos: {
+                    id_sesion: sesion.id_sesion,
+                    fecha_inicio: sesion.fecha_inicio,
+                    estado: sesion.estado
+                }
+            });
+        }
+
+        // Si no hay candidatos, añadir al usuario a la cola
+        colaEspera.set(id_usuario, Date.now());
+
+        return res.status(202).json({
+            mensaje: "Buscando una conexión compatible",
+            enEspera: true
+        });
+
+    } catch (error) {
+
+        console.error("Error al crear sesión a ciegas:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al crear la sesión a ciegas"
+        });
+
+    } finally {
+        procesando = false;
+    }
+};
+
+const cancelarEspera = async (req, res) => {
+
+    if (procesando) {
+        return res.status(409).json({
+            mensaje: "Hay un emparejamiento en proceso. Inténtalo nuevamente"
+        });
+    }
+
+    const id_usuario = Number(req.usuario.id_usuario);
+
+    if (!colaEspera.has(id_usuario)) {
+        return res.status(404).json({
+            mensaje: "No estás en la cola de espera"
+        });
+    }
+
+    colaEspera.delete(id_usuario);
+
+    return res.status(200).json({
+        mensaje: "Has abandonado la cola de espera"
+    });
+};
+
+const registrarRespuesta = async (req, res) => {
+
+    try {
+
+        const id_usuario = Number(req.usuario.id_usuario);
+        const id_sesion = Number(req.params.id_sesion);
+
+        const {
+            id_pregunta,
+            respuesta
+        } = req.body || {};
+
+        // Validar el identificador de sesión
+        if (!Number.isSafeInteger(id_sesion) || id_sesion <= 0) {
+            return res.status(400).json({
+                mensaje: "Identificador de sesión incorrecto"
+            });
+        }
+
+        // Validar el identificador de pregunta
+        if (
+            !Number.isSafeInteger(id_pregunta) ||
+            id_pregunta <= 0
+        ) {
+            return res.status(400).json({
+                mensaje: "Identificador de pregunta incorrecto"
+            });
+        }
+
+        // Validar la respuesta
+        if (
+            typeof respuesta !== "string" ||
+            respuesta.trim().length === 0 ||
+            respuesta.trim().length > 1000
+        ) {
+            return res.status(400).json({
+                mensaje: "La respuesta debe tener entre 1 y 1000 caracteres"
+            });
+        }
+
+        const resultado =
+            await socialQueries.ejecutarTransaccion(
+                async (transaction) => {
+
+                    // Buscar y bloquear la sesión
+                    const sesion =
+                        await ciegasQueries.buscarSesionParaActualizar(
+                            id_sesion,
+                            transaction
+                        );
+
+                    // Comprobar acceso
+                    const errorAcceso =
+                        await comprobarAccesoSesion(
+                            sesion,
+                            id_usuario
+                        );
+
+                    if (errorAcceso) {
+                        return errorAcceso;
+                    }
+
+                    // Buscar la pregunta
+                    const pregunta =
+                        await ciegasQueries.buscarPreguntaPorId(
+                            id_pregunta
+                        );
+
+                    if (!pregunta || !pregunta.activa) {
+                        return {
+                            status: 404,
+                            mensaje: "La pregunta no está disponible"
+                        };
+                    }
+
+                    // Comprobar si ya ha respondido
+                    const respuestaExistente =
+                        await ciegasQueries.buscarRespuesta(
+                            id_sesion,
+                            id_pregunta,
+                            id_usuario,
+                            transaction
+                        );
+
+                    if (respuestaExistente) {
+                        return {
+                            status: 409,
+                            mensaje: "Ya has respondido a esta pregunta"
+                        };
+                    }
+
+                    // Registrar la respuesta
+                    const nuevaRespuesta =
+                        await ciegasQueries.crearRespuesta({
+                            id_sesion,
+                            id_pregunta,
+                            id_usuario,
+                            respuesta: respuesta.trim(),
+                            fecha_respuesta: new Date()
+                        }, transaction);
+
+                    return {
+                        status: 201,
+                        mensaje: "Respuesta registrada correctamente",
+                        datos: {
+                            id_respuesta: nuevaRespuesta.id_respuesta,
+                            id_pregunta: nuevaRespuesta.id_pregunta,
+                            respuesta: nuevaRespuesta.respuesta,
+                            fecha_respuesta:
+                                nuevaRespuesta.fecha_respuesta
+                        }
+                    };
+                }
+            );
+
+        return res.status(resultado.status).json(resultado);
+
+    } catch (error) {
+
+        if (error.name === "SequelizeUniqueConstraintError") {
+            return res.status(409).json({
+                mensaje: "Ya has respondido a esta pregunta"
+            });
+        }
+
+        console.error("Error al registrar respuesta:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al registrar la respuesta"
+        });
+    }
+};
+
+const obtenerRespuestas = async (req, res) => {
+
+    try {
+
+        const id_usuario = Number(req.usuario.id_usuario);
+        const id_sesion = Number(req.params.id_sesion);
+
+        // Validar el identificador de sesión
+        if (!Number.isSafeInteger(id_sesion) || id_sesion <= 0) {
+            return res.status(400).json({
+                mensaje: "Identificador de sesión incorrecto"
+            });
+        }
+
+        // Buscar la sesión
+        const sesion = await ciegasQueries.buscarSesionPorId(
+            id_sesion
+        );
+
+        // Comprobar acceso
+        const errorAcceso = await comprobarAccesoSesion(
+            sesion,
+            id_usuario
+        );
+
+        if (errorAcceso) {
+            return res.status(errorAcceso.status).json({
+                mensaje: errorAcceso.mensaje
+            });
+        }
+
+        // Obtener todas las respuestas
+        const respuestas =
+            await ciegasQueries.obtenerRespuestasSesion(
+                id_sesion
+            );
+
+        // Obtener el identificador del otro participante
+        const id_pareja =
+            sesion.id_usuario1 === id_usuario
+                ? sesion.id_usuario2
+                : sesion.id_usuario1;
+
+        // Separar las respuestas
+        const misRespuestas = respuestas.filter(
+            respuesta => respuesta.id_usuario === id_usuario
+        );
+
+        const respuestasPareja = respuestas.filter(
+            respuesta => respuesta.id_usuario === id_pareja
+        );
+
+        // Preguntas que ya he respondido
+        const preguntasRespondidas = new Set(
+            misRespuestas.map(
+                respuesta => respuesta.id_pregunta
+            )
+        );
+
+        // Mostrar únicamente las respuestas de la pareja
+        // a preguntas que también he respondido
+        const respuestasVisibles = respuestasPareja.filter(
+            respuesta => preguntasRespondidas.has(
+                respuesta.id_pregunta
+            )
+        );
+
+        // Eliminar datos que puedan identificar al usuario
+        const formatearRespuesta = respuesta => ({
+            id_pregunta: respuesta.id_pregunta,
+            respuesta: respuesta.respuesta,
+            fecha_respuesta: respuesta.fecha_respuesta
+        });
+
+        return res.status(200).json({
+            id_sesion,
+            misRespuestas: misRespuestas.map(
+                formatearRespuesta
+            ),
+            respuestasPareja: respuestasVisibles.map(
+                formatearRespuesta
+            )
+        });
+
+    } catch (error) {
+
+        console.error("Error al obtener respuestas:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al obtener las respuestas"
+        });
+    }
+};
+
+module.exports = {
+    obtenerPreguntas,
+    obtenerSesionActiva,
+    comprobarAccesoSesion,
+    crearSesion,
+    cancelarEspera,
+    registrarRespuesta,
+    obtenerRespuestas
+};

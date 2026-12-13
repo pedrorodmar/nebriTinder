@@ -1,0 +1,523 @@
+const adminQueries = require("../queries/admin");
+
+const LIMITE = 50;
+
+const obtenerPaginacion = (req) => {
+
+    const pagina = Number(req.query.pagina || 1);
+
+    if (
+        !Number.isSafeInteger(pagina) ||
+        pagina < 1 ||
+        pagina > 10000
+    ) {
+        return null;
+    }
+
+    return {
+        pagina,
+        limit: LIMITE,
+        offset: (pagina - 1) * LIMITE
+    };
+};
+
+const consultarRecurso = async (req, res) => {
+
+    try {
+
+        const recurso = req.params.recurso;
+
+        const paginacion = obtenerPaginacion(req);
+
+        if (!paginacion) {
+            return res.status(400).json({
+                mensaje: "Página incorrecta"
+            });
+        }
+
+        const resultado = await adminQueries.consultarRecurso(
+            recurso,
+            paginacion.limit,
+            paginacion.offset
+        );
+
+        if (!resultado) {
+            return res.status(404).json({
+                mensaje: "Recurso administrativo no disponible"
+            });
+        }
+
+        return res.status(200).json({
+            recurso,
+            pagina: paginacion.pagina,
+            total: resultado.count,
+            totalPaginas: Math.ceil(resultado.count / LIMITE),
+            datos: resultado.rows
+        });
+
+    } catch (error) {
+
+        console.error("Error en consulta administrativa:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al consultar el recurso"
+        });
+    }
+};
+
+const obtenerEstadisticas = async (req, res) => {
+
+    try {
+
+        const estadisticas =
+            await adminQueries.obtenerEstadisticas();
+
+        return res.status(200).json(estadisticas);
+
+    } catch (error) {
+
+        console.error("Error al obtener estadísticas:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al obtener las estadísticas"
+        });
+    }
+};
+
+const obtenerMensajesAdmin = async (req, res) => {
+
+    try {
+
+        const id_match = Number(req.params.id_match);
+
+        const paginacion = obtenerPaginacion(req);
+
+        const motivo = req.query.motivo;
+
+        if (
+            !Number.isSafeInteger(id_match) ||
+            id_match <= 0 ||
+            !paginacion
+        ) {
+            return res.status(400).json({
+                mensaje: "Datos incorrectos"
+            });
+        }
+
+        if (!["denuncia", "incidencia"].includes(motivo)) {
+            return res.status(400).json({
+                mensaje: "Debes indicar un motivo de moderación"
+            });
+        }
+
+        const resultado =
+            await adminQueries.obtenerMensajesAdmin(
+                id_match,
+                paginacion.limit,
+                paginacion.offset
+            );
+
+        console.info("Acceso administrativo a mensajes", {
+            administrador: req.usuario.id_usuario,
+            id_match,
+            motivo,
+            fecha: new Date()
+        });
+
+        return res.status(200).json({
+            id_match,
+            pagina: paginacion.pagina,
+            total: resultado.count,
+            mensajes: resultado.rows
+        });
+
+    } catch (error) {
+
+        console.error("Error al consultar mensajes:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al consultar los mensajes"
+        });
+    }
+};
+
+const obtenerRespuestasAdmin = async (req, res) => {
+
+    try {
+
+        const id_sesion = Number(req.params.id_sesion);
+
+        const paginacion = obtenerPaginacion(req);
+
+        const motivo = req.query.motivo;
+
+        if (
+            !Number.isSafeInteger(id_sesion) ||
+            id_sesion <= 0 ||
+            !paginacion
+        ) {
+            return res.status(400).json({
+                mensaje: "Datos incorrectos"
+            });
+        }
+
+        if (!["denuncia", "incidencia"].includes(motivo)) {
+            return res.status(400).json({
+                mensaje: "Debes indicar un motivo de moderación"
+            });
+        }
+
+        const resultado =
+            await adminQueries.obtenerRespuestasAdmin(
+                id_sesion,
+                paginacion.limit,
+                paginacion.offset
+            );
+
+        console.info("Acceso administrativo a respuestas", {
+            administrador: req.usuario.id_usuario,
+            id_sesion,
+            motivo,
+            fecha: new Date()
+        });
+
+        return res.status(200).json({
+            id_sesion,
+            pagina: paginacion.pagina,
+            total: resultado.count,
+            respuestas: resultado.rows
+        });
+
+    } catch (error) {
+
+        console.error("Error al consultar respuestas:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al consultar las respuestas"
+        });
+    }
+};
+
+const suspenderUsuario = async (req, res) => {
+
+    try {
+
+        const id_usuario = Number(req.params.id_usuario);
+        const id_admin = Number(req.usuario.id_usuario);
+
+        // Validar el identificador
+        if (
+            !Number.isSafeInteger(id_usuario) ||
+            id_usuario <= 0
+        ) {
+            return res.status(400).json({
+                mensaje: "ID de usuario incorrecto"
+            });
+        }
+
+        // Evitar que se suspenda a sí mismo
+        if (id_usuario === id_admin) {
+            return res.status(403).json({
+                mensaje: "No puedes suspender tu propia cuenta"
+            });
+        }
+
+        const resultado =
+            await adminQueries.ejecutarTransaccionAdmin(
+                async (transaction) => {
+
+                    // Buscar usuario
+                    const usuario =
+                        await adminQueries.buscarUsuarioAdmin(
+                            id_usuario,
+                            transaction
+                        );
+
+                    if (!usuario) {
+                        return {
+                            status: 404,
+                            mensaje: "Usuario no encontrado"
+                        };
+                    }
+
+                    // Proteger otras cuentas administrativas
+                    if (usuario.rol === "administrador") {
+                        return {
+                            status: 403,
+                            mensaje: "No puedes suspender a un administrador"
+                        };
+                    }
+
+                    // Comprobar el estado actual
+                    if (usuario.estado_cuenta !== "activo") {
+                        return {
+                            status: 409,
+                            mensaje: "Solo se pueden suspender cuentas activas"
+                        };
+                    }
+
+                    // Suspender la cuenta
+                    await adminQueries.actualizarEstadoCuenta(
+                        usuario,
+                        "suspendido",
+                        transaction
+                    );
+
+                    // Cancelar sesiones a ciegas
+                    await adminQueries.cancelarSesionesUsuario(
+                        id_usuario,
+                        transaction
+                    );
+
+                    // Retirar del minimapa
+                    await adminQueries.retirarPresenciaMapa(
+                        id_usuario,
+                        transaction
+                    );
+
+                    return {
+                        status: 200,
+                        mensaje: "Usuario suspendido correctamente",
+                        usuario: {
+                            id_usuario: usuario.id_usuario,
+                            estado_cuenta: usuario.estado_cuenta
+                        }
+                    };
+                }
+            );
+
+        if (resultado.status === 200) {
+            console.info("Usuario suspendido", {
+                id_administrador: id_admin,
+                id_usuario,
+                fecha: new Date()
+            });
+        }
+
+        return res.status(resultado.status).json(resultado);
+
+    } catch (error) {
+
+        console.error("Error al suspender usuario:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al suspender el usuario"
+        });
+    }
+};
+
+const reactivarUsuario = async (req, res) => {
+
+    try {
+
+        const id_usuario = Number(req.params.id_usuario);
+
+        // Validar el identificador
+        if (
+            !Number.isSafeInteger(id_usuario) ||
+            id_usuario <= 0
+        ) {
+            return res.status(400).json({
+                mensaje: "ID de usuario incorrecto"
+            });
+        }
+
+        const resultado =
+            await adminQueries.ejecutarTransaccionAdmin(
+                async (transaction) => {
+
+                    const usuario =
+                        await adminQueries.buscarUsuarioAdmin(
+                            id_usuario,
+                            transaction
+                        );
+
+                    if (!usuario) {
+                        return {
+                            status: 404,
+                            mensaje: "Usuario no encontrado"
+                        };
+                    }
+
+                    if (usuario.rol === "administrador") {
+                        return {
+                            status: 403,
+                            mensaje: "No puedes modificar cuentas administrativas"
+                        };
+                    }
+
+                    // Solo reactivar usuarios suspendidos
+                    if (
+                        usuario.estado_cuenta !== "suspendido"
+                    ) {
+                        return {
+                            status: 409,
+                            mensaje: "El usuario no está suspendido"
+                        };
+                    }
+
+                    await adminQueries.actualizarEstadoCuenta(
+                        usuario,
+                        "activo",
+                        transaction
+                    );
+
+                    return {
+                        status: 200,
+                        mensaje: "Usuario reactivado correctamente",
+                        usuario: {
+                            id_usuario: usuario.id_usuario,
+                            estado_cuenta: usuario.estado_cuenta
+                        }
+                    };
+                }
+            );
+
+        if (resultado.status === 200) {
+            console.info("Usuario reactivado", {
+                id_administrador: req.usuario.id_usuario,
+                id_usuario,
+                fecha: new Date()
+            });
+        }
+
+        return res.status(resultado.status).json(resultado);
+
+    } catch (error) {
+
+        console.error("Error al reactivar usuario:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al reactivar el usuario"
+        });
+    }
+};
+
+const gestionarDenuncia = async (req, res) => {
+
+    try {
+
+        const id_denuncia = Number(req.params.id_denuncia);
+        const id_admin = Number(req.usuario.id_usuario);
+
+        const { estado } = req.body || {};
+
+        // Validar identificador
+        if (
+            !Number.isSafeInteger(id_denuncia) ||
+            id_denuncia <= 0
+        ) {
+            return res.status(400).json({
+                mensaje: "ID de denuncia incorrecto"
+            });
+        }
+
+        // Estados permitidos
+        const estadosValidos = [
+            "en_revision",
+            "aceptada",
+            "rechazada"
+        ];
+
+        if (!estadosValidos.includes(estado)) {
+            return res.status(400).json({
+                mensaje: "Estado de denuncia incorrecto"
+            });
+        }
+
+        const resultado =
+            await adminQueries.ejecutarTransaccionAdmin(
+                async (transaction) => {
+
+                    // Buscar denuncia
+                    const denuncia =
+                        await adminQueries.buscarDenunciaAdmin(
+                            id_denuncia,
+                            transaction
+                        );
+
+                    if (!denuncia) {
+                        return {
+                            status: 404,
+                            mensaje: "Denuncia no encontrada"
+                        };
+                    }
+
+                    // Evitar modificar denuncias resueltas
+                    if (
+                        denuncia.estado === "aceptada" ||
+                        denuncia.estado === "rechazada"
+                    ) {
+                        return {
+                            status: 409,
+                            mensaje: "La denuncia ya ha sido resuelta"
+                        };
+                    }
+
+                    // Evitar revisar sus propias denuncias
+                    if (
+                        denuncia.id_denunciante === id_admin ||
+                        denuncia.id_denunciado === id_admin
+                    ) {
+                        return {
+                            status: 403,
+                            mensaje: "No puedes gestionar una denuncia en la que participas"
+                        };
+                    }
+
+                    // Evitar repetir el mismo estado
+                    if (denuncia.estado === estado) {
+                        return {
+                            status: 409,
+                            mensaje: "La denuncia ya tiene ese estado"
+                        };
+                    }
+
+                    // Actualizar denuncia
+                    await adminQueries.actualizarDenunciaAdmin(
+                        denuncia,
+                        {
+                            estado,
+                            id_administrador: id_admin
+                        },
+                        transaction
+                    );
+
+                    return {
+                        status: 200,
+                        mensaje: "Denuncia actualizada correctamente",
+                        denuncia
+                    };
+                }
+            );
+
+        if (resultado.status === 200) {
+            console.info("Denuncia gestionada", {
+                id_administrador: id_admin,
+                id_denuncia,
+                estado,
+                fecha: new Date()
+            });
+        }
+
+        return res.status(resultado.status).json(resultado);
+
+    } catch (error) {
+
+        console.error("Error al gestionar denuncia:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al gestionar la denuncia"
+        });
+    }
+};
+
+module.exports = {
+    consultarRecurso,
+    obtenerEstadisticas,
+    obtenerMensajesAdmin,
+    obtenerRespuestasAdmin,
+    suspenderUsuario,
+    reactivarUsuario,
+    gestionarDenuncia
+};

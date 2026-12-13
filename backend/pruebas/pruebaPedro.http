@@ -786,3 +786,554 @@ DELETE http://localhost:2000/api/preferencias
 
 ### COMPROBAR RECOMENDACIONES SIN FILTROS ADICIONALES
 GET http://localhost:2000/api/social/recomendaciones
+
+---------- inicios de sesión tras muerte de la antigua bbdd --------------
+
+### ==========================================
+### REGISTRAR USUARIO 15
+### ==========================================
+
+POST http://localhost:2000/api/usuarios
+Content-Type: application/json
+
+{
+    "email": "prueba15@ejemplo.com",
+    "password": "NebriPrueba15!"
+}
+
+
+### ==========================================
+### REGISTRAR USUARIO 16
+### ==========================================
+
+POST http://localhost:2000/api/usuarios
+Content-Type: application/json
+
+{
+    "email": "prueba16@ejemplo.com",
+    "password": "NebriPrueba16!"
+}
+
+
+### ==========================================
+### INICIAR SESION - USUARIO 15
+### ==========================================
+
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba15@ejemplo.com",
+    "password": "NebriPrueba15!"
+}
+
+
+### ==========================================
+### INICIAR SESION - USUARIO 16
+### ==========================================
+
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba16@ejemplo.com",
+    "password": "NebriPrueba16!"
+}
+
+
+### ==========================================
+### COMPROBAR USUARIO AUTENTICADO
+### ==========================================
+
+GET http://localhost:2000/api/auth/me
+
+
+### ==========================================
+### CERRAR SESION
+### ==========================================
+
+POST http://localhost:2000/api/auth/logout
+
+### CREAR PREFERENCIAS USUARIO 15
+# Iniciar sesión previamente con el usuario 15
+
+### CREAR PREFERENCIAS USUARIO 15
+
+POST http://localhost:2000/api/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 18,
+    "edad_maxima": 60,
+    "distancia_maxima_km": null,
+    "genero_buscado": "todos"
+}
+
+###
+
+### CREAR PREFERENCIAS USUARIO 16
+
+POST http://localhost:2000/api/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 18,
+    "edad_maxima": 60,
+    "distancia_maxima_km": null,
+    "genero_buscado": "todos"
+}
+
+###
+
+
+
+-------- cita a ciegas ----------------
+
+### COMPROBAR SESIÓN JWT
+GET http://localhost:2000/api/auth/me
+
+
+### OBTENER PREGUNTAS ACTIVAS
+GET http://localhost:2000/api/ciegas/preguntas
+
+
+### COMPROBAR SI TENEMOS UNA SESIÓN ACTIVA
+GET http://localhost:2000/api/ciegas/sesion/activa
+
+### BUSCAR CONEXION A CIEGAS
+POST http://localhost:2000/api/ciegas/sesiones
+
+
+------------ cambio de bbdd -----------------
+### LOGIN USUARIO 15
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba15@ejemplo.com",
+    "password": "NebriPrueba15!"
+}
+
+### BUSCAR CONEXION USUARIO 15
+POST http://localhost:2000/api/ciegas/sesiones
+
+### CONSULTAR SESION ACTIVA USUARIO 15
+GET http://localhost:2000/api/ciegas/sesion/activa
+
+### ==========================================
+### CERRAR SESION
+### ==========================================
+
+POST http://localhost:2000/api/auth/logout
+
+### LOGIN USUARIO 16
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba16@ejemplo.com",
+    "password": "NebriPrueba16!"
+}
+
+### BUSCAR CONEXION USUARIO 16
+POST http://localhost:2000/api/ciegas/sesiones
+
+### CONSULTAR SESION ACTIVA USUARIO 16
+GET http://localhost:2000/api/ciegas/sesion/activa
+
+@idSesionCiegas = 8
+
+
+### LOGIN USUARIO 15
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba15@ejemplo.com",
+    "password": "NebriPrueba15!"
+}
+
+### CONSULTAR SESION ACTIVA USUARIO 15
+GET http://localhost:2000/api/ciegas/sesion/activa
+
+
+### LOGIN USUARIO 15
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba15@ejemplo.com",
+    "password": "NebriPrueba15!"
+}
+
+### CONSULTAR PREGUNTAS ACTIVAS
+GET http://localhost:2000/api/ciegas/preguntas
+
+### REGISTRAR RESPUESTA USUARIO 15
+POST http://localhost:2000/api/ciegas/sesiones/{{idSesionCiegas}}/respuestas
+Content-Type: application/json
+
+{
+    "id_pregunta": 4,
+    "respuesta": "Ir a la montaña y comer fuera."
+}
+
+### CONSULTAR RESPUESTAS USUARIO 15
+GET http://localhost:2000/api/ciegas/sesiones/{{idSesionCiegas}}/respuestas
+
+### INTENTAR RESPONDER DOS VECES
+POST http://localhost:2000/api/ciegas/sesiones/{{idSesionCiegas}}/respuestas
+Content-Type: application/json
+
+{
+    "id_pregunta": 4,
+    "respuesta": "Esta respuesta no debería registrarse."
+}
+
+### LOGIN USUARIO 16
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba16@ejemplo.com",
+    "password": "NebriPrueba16!"
+}
+
+### CONSULTAR RESPUESTAS ANTES DE RESPONDER
+GET http://localhost:2000/api/ciegas/sesiones/{{idSesionCiegas}}/respuestas
+
+### REGISTRAR RESPUESTA USUARIO 16
+POST http://localhost:2000/api/ciegas/sesiones/{{idSesionCiegas}}/respuestas
+Content-Type: application/json
+
+{
+    "id_pregunta": 4,
+    "respuesta": "Ver una película y cocinar algo rico."
+}
+
+### CONSULTAR RESPUESTAS USUARIO 16
+GET http://localhost:2000/api/ciegas/sesiones/{{idSesionCiegas}}/respuestas
+
+### LOGIN USUARIO 15
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba15@ejemplo.com",
+    "password": "NebriPrueba15!"
+}
+
+### CONSULTAR RESPUESTAS USUARIO 15
+GET http://localhost:2000/api/ciegas/sesiones/{{idSesionCiegas}}/respuestas
+
+### INTENTAR RESPONDER PREGUNTA INEXISTENTE
+POST http://localhost:2000/api/ciegas/sesiones/{{idSesionCiegas}}/respuestas
+Content-Type: application/json
+
+{
+    "id_pregunta": 99999,
+    "respuesta": "Respuesta de prueba."
+}
+
+### INTENTAR REGISTRAR RESPUESTA VACIA
+POST http://localhost:2000/api/ciegas/sesiones/{{idSesionCiegas}}/respuestas
+Content-Type: application/json
+
+{
+    "id_pregunta": 5,
+    "respuesta": ""
+}
+
+### LOGIN ADMINISTRADOR
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin@ejemplo.com",
+    "password": "NebriAdmin17!"
+}
+
+### INTENTAR CONSULTAR UNA SESION AJENA
+GET http://localhost:2000/api/ciegas/sesiones/{{idSesionCiegas}}/respuestas
+
+------- admin -------
+
+
+@baseUrl = http://localhost:2000
+@idMatch = 1
+@idSesionCiegas = 8
+
+### LOGIN ADMINISTRADOR
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin@ejemplo.com",
+    "password": "NebriAdmin17!"
+}
+
+### ESTADISTICAS
+GET {{baseUrl}}/api/admin/estadisticas
+
+### CONSULTAR TODOS LOS USUARIOS
+GET {{baseUrl}}/api/admin/usuarios
+
+### CONSULTAR TODOS LOS PERFILES
+GET {{baseUrl}}/api/admin/perfiles
+
+### CONSULTAR TODAS LAS PREFERENCIAS
+GET {{baseUrl}}/api/admin/preferencias
+
+### CONSULTAR TODOS LOS INTERESES
+GET {{baseUrl}}/api/admin/intereses
+
+### CONSULTAR TODAS LAS FOTOGRAFIAS
+GET {{baseUrl}}/api/admin/fotografias
+
+### CONSULTAR TODAS LAS INTERACCIONES
+GET {{baseUrl}}/api/admin/interacciones
+
+### CONSULTAR TODOS LOS MATCHES
+GET {{baseUrl}}/api/admin/matches
+
+### CONSULTAR MENSAJES DE UN MATCH
+GET {{baseUrl}}/api/admin/mensajes/{{idMatch}}?motivo=denuncia
+
+### CONSULTAR TODOS LOS BLOQUEOS
+GET {{baseUrl}}/api/admin/bloqueos
+
+### CONSULTAR TODAS LAS DENUNCIAS
+GET {{baseUrl}}/api/admin/denuncias
+
+### CONSULTAR TODAS LAS SESIONES A CIEGAS
+GET {{baseUrl}}/api/admin/sesiones-ciegas
+
+### CONSULTAR TODAS LAS PREGUNTAS
+GET {{baseUrl}}/api/admin/preguntas-ciegas
+
+### CONSULTAR RESPUESTAS Y AUTORES DE UNA SESION
+GET {{baseUrl}}/api/admin/respuestas-ciegas/{{idSesionCiegas}}?motivo=incidencia
+
+### CONSULTAR PRIVACIDAD
+GET {{baseUrl}}/api/admin/privacidad
+
+### CONSULTAR CONFIGURACIONES DEL MAPA
+GET {{baseUrl}}/api/admin/configuraciones-mapa
+
+### CONSULTAR PRESENCIAS EN EL MAPA
+GET {{baseUrl}}/api/admin/presencias-mapa
+
+### CONSULTAR PLANES
+GET {{baseUrl}}/api/admin/planes
+
+### CONSULTAR SERVICIOS
+GET {{baseUrl}}/api/admin/servicios
+
+### CONSULTAR SUSCRIPCIONES
+GET {{baseUrl}}/api/admin/suscripciones
+
+### CONSULTAR COMPRAS
+GET {{baseUrl}}/api/admin/compras
+
+### CONSULTAR ACTIVACIONES
+GET {{baseUrl}}/api/admin/activaciones
+
+### CONSULTAR VERIFICACIONES
+GET {{baseUrl}}/api/admin/verificaciones
+
+### CONSULTAR EVENTOS
+GET {{baseUrl}}/api/admin/eventos
+
+### CONSULTAR TOKENS
+GET {{baseUrl}}/api/admin/tokens
+
+### CONSULTAR CANJES
+GET {{baseUrl}}/api/admin/canjes
+
+### CONSULTAR NOTIFICACIONES
+GET {{baseUrl}}/api/admin/notificaciones
+
+### PROBAR PAGINACION
+GET {{baseUrl}}/api/admin/usuarios?pagina=2
+
+### PROBAR RECURSO INEXISTENTE
+GET {{baseUrl}}/api/admin/recurso-inexistente
+
+### LOGIN USUARIO NORMAL
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba15@ejemplo.com",
+    "password": "NebriPrueba15!"
+}
+
+### USUARIO NORMAL INTENTA ACCEDER A ADMINISTRACION
+GET {{baseUrl}}/api/admin/usuarios
+
+### USUARIO NORMAL INTENTA CONSULTAR DENUNCIAS
+GET {{baseUrl}}/api/admin/denuncias
+
+### USUARIO NORMAL INTENTA CONSULTAR ESTADISTICAS
+GET {{baseUrl}}/api/admin/estadisticas
+
+### USUARIO NORMAL INTENTA CONSULTAR RESPUESTAS AJENAS
+GET {{baseUrl}}/api/admin/respuestas-ciegas/{{idSesionCiegas}}?motivo=incidencia
+
+### LOGOUT
+POST {{baseUrl}}/api/auth/logout
+
+### ACCEDER SIN AUTENTICACION
+GET {{baseUrl}}/api/admin/usuarios
+
+
+### CREAR USUARIO PARA PROBAR SUSPENSIONES
+POST {{baseUrl}}/api/usuarios
+Content-Type: application/json
+
+{
+    "email": "prueba-suspension@ejemplo.com",
+    "password": "NebriSuspension18!"
+}
+
+### LOGIN USUARIO DE PRUEBA
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba-suspension@ejemplo.com",
+    "password": "NebriSuspension18!"
+}
+
+### COMPROBAR CUENTA
+GET {{baseUrl}}/api/auth/me
+
+### CERRAR SESION
+POST {{baseUrl}}/api/auth/logout
+
+@idUsuarioSuspension = 18
+
+### SUSPENDER USUARIO
+PUT {{baseUrl}}/api/admin/usuarios/{{idUsuarioSuspension}}/suspender
+
+### INTENTAR SUSPENDERLO DE NUEVO
+PUT {{baseUrl}}/api/admin/usuarios/{{idUsuarioSuspension}}/suspender
+
+### ADMIN INTENTA SUSPENDERSE A SI MISMO
+PUT {{baseUrl}}/api/admin/usuarios/17/suspender
+
+### CONSULTAR USUARIOS
+GET {{baseUrl}}/api/admin/usuarios
+
+### LOGOUT ADMINISTRADOR
+POST {{baseUrl}}/api/auth/logout
+
+### INTENTAR LOGIN USUARIO SUSPENDIDO
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba-suspension@ejemplo.com",
+    "password": "NebriSuspension18!"
+}
+
+
+### LOGIN ADMINISTRADOR
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin@ejemplo.com",
+    "password": "NebriAdmin17!"
+}
+
+### REACTIVAR USUARIO
+PUT {{baseUrl}}/api/admin/usuarios/{{idUsuarioSuspension}}/reactivar
+
+### INTENTAR REACTIVAR USUARIO ACTIVO
+PUT {{baseUrl}}/api/admin/usuarios/{{idUsuarioSuspension}}/reactivar
+
+### LOGOUT ADMINISTRADOR
+POST {{baseUrl}}/api/auth/logout
+
+### LOGIN USUARIO REACTIVADO
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba-suspension@ejemplo.com",
+    "password": "NebriSuspension18!"
+}
+
+### INTENTAR SUSPENDER USUARIO SIN SER ADMIN
+PUT {{baseUrl}}/api/admin/usuarios/15/suspender
+
+---------- denuncia --------
+
+### LOGIN ADMINISTRADOR
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin@ejemplo.com",
+    "password": "NebriAdmin17!"
+}
+
+### CONSULTAR DENUNCIAS
+GET {{baseUrl}}/api/admin/denuncias
+
+@idDenuncia = 5
+
+### PONER DENUNCIA EN REVISION
+PUT {{baseUrl}}/api/admin/denuncias/{{idDenuncia}}
+Content-Type: application/json
+
+{
+    "estado": "en_revision"
+}
+
+### ACEPTAR DENUNCIA
+PUT {{baseUrl}}/api/admin/denuncias/{{idDenuncia}}
+Content-Type: application/json
+
+{
+    "estado": "aceptada"
+}
+
+### INTENTAR MODIFICAR DENUNCIA RESUELTA
+PUT {{baseUrl}}/api/admin/denuncias/{{idDenuncia}}
+Content-Type: application/json
+
+{
+    "estado": "rechazada"
+}
+
+### RECHAZAR OTRA DENUNCIA
+PUT {{baseUrl}}/api/admin/denuncias/2
+Content-Type: application/json
+
+{
+    "estado": "rechazada"
+}
+
+### ESTADO NO VALIDO
+PUT {{baseUrl}}/api/admin/denuncias/4
+Content-Type: application/json
+
+{
+    "estado": "eliminada"
+}
+
+### DENUNCIA INEXISTENTE
+PUT {{baseUrl}}/api/admin/denuncias/99999
+Content-Type: application/json
+
+{
+    "estado": "aceptada"
+}
+
+### CONSULTAR RESULTADOS
+GET {{baseUrl}}/api/admin/denuncias
+
+### CONSULTAR ESTADISTICAS ACTUALIZADAS
+GET {{baseUrl}}/api/admin/estadisticas
