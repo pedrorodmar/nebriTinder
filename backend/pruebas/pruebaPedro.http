@@ -1560,3 +1560,272 @@ Content-Type: application/json
 }
 
 ###
+
+
+
+#####
+
+@idPlanNuevo = 4
+@idServicioNuevo = 4
+@idSuscripcionCancelar = 2
+@idCompraConfirmar = 20
+@idCompraCancelar = 21
+@idActivacionCancelar = 20
+
+### LOGIN ADMINISTRADOR
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin@ejemplo.com",
+    "password": "NebriAdmin17!"
+}
+
+### CONSULTAR PLANES
+GET {{baseUrl}}/api/admin/planes
+
+### CREAR PLAN
+POST {{baseUrl}}/api/admin/planes
+Content-Type: application/json
+
+{
+    "nombre": "NebriPrueba",
+    "precio_mensual": 9.99,
+    "likes_diarios": 50,
+    "sesiones_ciegas_mes": 2,
+    "minimapa_incluido": true,
+    "modo_discreto_incluido": false,
+    "filtros_avanzados": true,
+    "prioridad_descubrimiento": false,
+    "activo": true
+}
+
+### INTENTAR CREAR PLAN DUPLICADO
+POST {{baseUrl}}/api/admin/planes
+Content-Type: application/json
+
+{
+    "nombre": "NebriPrueba",
+    "precio_mensual": 9.99,
+    "likes_diarios": 50,
+    "sesiones_ciegas_mes": 2,
+    "minimapa_incluido": true,
+    "modo_discreto_incluido": false,
+    "filtros_avanzados": true,
+    "prioridad_descubrimiento": false
+}
+
+### MODIFICAR PLAN
+PUT {{baseUrl}}/api/admin/planes/{{idPlanNuevo}}
+Content-Type: application/json
+
+{
+    "nombre": "NebriPrueba",
+    "precio_mensual": 11.99,
+    "likes_diarios": 60,
+    "sesiones_ciegas_mes": 3,
+    "minimapa_incluido": true,
+    "modo_discreto_incluido": true,
+    "filtros_avanzados": true,
+    "prioridad_descubrimiento": false,
+    "activo": true
+}
+
+### DESACTIVAR PLAN
+PUT {{baseUrl}}/api/admin/planes/{{idPlanNuevo}}
+Content-Type: application/json
+
+{
+    "nombre": "NebriPrueba",
+    "precio_mensual": 11.99,
+    "likes_diarios": 60,
+    "sesiones_ciegas_mes": 3,
+    "minimapa_incluido": true,
+    "modo_discreto_incluido": true,
+    "filtros_avanzados": true,
+    "prioridad_descubrimiento": false,
+    "activo": false
+}
+
+### INTENTAR CREAR PLAN CON PRECIO NEGATIVO
+POST {{baseUrl}}/api/admin/planes
+Content-Type: application/json
+
+{
+    "nombre": "PlanIncorrecto",
+    "precio_mensual": -5,
+    "likes_diarios": 20,
+    "sesiones_ciegas_mes": 1,
+    "minimapa_incluido": false,
+    "modo_discreto_incluido": false,
+    "filtros_avanzados": false,
+    "prioridad_descubrimiento": false
+}
+
+########
+
+### CONSULTAR SERVICIOS
+GET {{baseUrl}}/api/admin/servicios
+
+### CREAR SERVICIO
+POST {{baseUrl}}/api/admin/servicios
+Content-Type: application/json
+
+{
+    "codigo": "SERVICIO_PRUEBA",
+    "nombre": "Servicio de prueba",
+    "precio": 1.99,
+    "duracion_horas": 24,
+    "creditos": 0
+}
+
+### INTENTAR CREAR SERVICIO DUPLICADO
+POST {{baseUrl}}/api/admin/servicios
+Content-Type: application/json
+
+{
+    "codigo": "SERVICIO_PRUEBA",
+    "nombre": "Servicio duplicado",
+    "precio": 1.99,
+    "duracion_horas": 24,
+    "creditos": 0
+}
+
+### MODIFICAR SERVICIO
+PUT {{baseUrl}}/api/admin/servicios/{{idServicioNuevo}}
+Content-Type: application/json
+
+{
+    "nombre": "Servicio de prueba modificado",
+    "precio": 2.99,
+    "activo": true
+}
+
+### DESACTIVAR SERVICIO
+PUT {{baseUrl}}/api/admin/servicios/{{idServicioNuevo}}
+Content-Type: application/json
+
+{
+    "nombre": "Servicio de prueba modificado",
+    "precio": 2.99,
+    "activo": false
+}
+
+### CREAR SERVICIO SIN DURACION NI CREDITOS
+POST {{baseUrl}}/api/admin/servicios
+Content-Type: application/json
+
+{
+    "codigo": "SERVICIO_INCORRECTO",
+    "nombre": "Servicio incorrecto",
+    "precio": 1.99,
+    "duracion_horas": 0,
+    "creditos": 0
+}
+
+############
+
+### CONSULTAR SUSCRIPCIONES
+GET {{baseUrl}}/api/admin/suscripciones
+
+### CANCELAR SUSCRIPCION
+PUT {{baseUrl}}/api/admin/suscripciones/{{idSuscripcionCancelar}}/cancelar
+
+### INTENTAR CANCELARLA DE NUEVO
+PUT {{baseUrl}}/api/admin/suscripciones/{{idSuscripcionCancelar}}/cancelar
+
+### CANCELAR SUSCRIPCION INEXISTENTE
+PUT {{baseUrl}}/api/admin/suscripciones/99999/cancelar
+
+### COMPROBAR SUSCRIPCIONES
+GET {{baseUrl}}/api/admin/suscripciones
+
+########
+
+### CONSULTAR COMPRAS
+GET {{baseUrl}}/api/admin/compras
+
+### CONFIRMAR COMPRA
+PUT {{baseUrl}}/api/admin/compras/{{idCompraConfirmar}}/confirmar
+
+### INTENTAR CONFIRMAR COMPRA OTRA VEZ
+PUT {{baseUrl}}/api/admin/compras/{{idCompraConfirmar}}/confirmar
+
+### CONSULTAR ACTIVACIONES
+GET {{baseUrl}}/api/admin/activaciones
+
+### CANCELAR COMPRA PENDIENTE
+PUT {{baseUrl}}/api/admin/compras/{{idCompraCancelar}}/cancelar
+
+### INTENTAR CANCELARLA NUEVAMENTE
+PUT {{baseUrl}}/api/admin/compras/{{idCompraCancelar}}/cancelar
+
+### INTENTAR CANCELAR COMPRA CONFIRMADA
+PUT {{baseUrl}}/api/admin/compras/{{idCompraConfirmar}}/cancelar
+
+### INTENTAR CONFIRMAR COMPRA CANCELADA
+PUT {{baseUrl}}/api/admin/compras/{{idCompraCancelar}}/confirmar
+
+### CONFIRMAR COMPRA INEXISTENTE
+PUT {{baseUrl}}/api/admin/compras/99999/confirmar
+
+########
+
+### CONSULTAR ACTIVACIONES
+GET {{baseUrl}}/api/admin/activaciones
+
+### CANCELAR ACTIVACION
+PUT {{baseUrl}}/api/admin/activaciones/{{idActivacionCancelar}}/cancelar
+
+### INTENTAR CANCELARLA OTRA VEZ
+PUT {{baseUrl}}/api/admin/activaciones/{{idActivacionCancelar}}/cancelar
+
+### CANCELAR ACTIVACION INEXISTENTE
+PUT {{baseUrl}}/api/admin/activaciones/99999/cancelar
+
+### CONSULTAR ACTIVACIONES ACTUALIZADAS
+GET {{baseUrl}}/api/admin/activaciones
+
+###########
+
+### LOGOUT ADMINISTRADOR
+POST {{baseUrl}}/api/auth/logout
+
+### LOGIN USUARIO NORMAL
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba15@ejemplo.com",
+    "password": "NebriPrueba15!"
+}
+
+### INTENTAR CREAR PLAN
+POST {{baseUrl}}/api/admin/planes
+Content-Type: application/json
+
+{
+    "nombre": "Plan no autorizado"
+}
+
+### INTENTAR CREAR SERVICIO
+POST {{baseUrl}}/api/admin/servicios
+Content-Type: application/json
+
+{
+    "codigo": "NO_AUTORIZADO"
+}
+
+### INTENTAR CANCELAR SUSCRIPCION
+PUT {{baseUrl}}/api/admin/suscripciones/{{idSuscripcionCancelar}}/cancelar
+
+### INTENTAR CONFIRMAR COMPRA
+PUT {{baseUrl}}/api/admin/compras/{{idCompraConfirmar}}/confirmar
+
+### INTENTAR CANCELAR COMPRA
+PUT {{baseUrl}}/api/admin/compras/{{idCompraCancelar}}/cancelar
+
+### INTENTAR CANCELAR ACTIVACION
+PUT {{baseUrl}}/api/admin/activaciones/{{idActivacionCancelar}}/cancelar
+
+###

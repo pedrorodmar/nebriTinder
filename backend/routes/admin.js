@@ -64,4 +64,28 @@ router.put("/intereses/:id_interes", adminController.modificarInteresAdmin);
 // Eliminar un interés sin perfiles asociados
 router.delete("/intereses/:id_interes", adminController.eliminarInteresAdmin);
 
+// Crear un plan de suscripción
+router.post("/planes", adminController.crearPlanAdmin);
+
+// Modificar un plan de suscripción
+router.put("/planes/:id_plan", adminController.modificarPlanAdmin);
+
+// Crear un servicio adicional
+router.post("/servicios", adminController.crearServicioAdmin);
+
+// Modificar un servicio adicional
+router.put("/servicios/:id_servicio", adminController.modificarServicioAdmin);
+
+// Cancelar una suscripción
+router.put("/suscripciones/:id_suscripcion/cancelar", adminController.cancelarSuscripcionAdmin);
+
+// Confirmar una compra demo y generar su activación
+router.put("/compras/:id_compra/confirmar", adminController.confirmarCompraAdmin);
+
+// Cancelar una compra demo pendiente
+router.put("/compras/:id_compra/cancelar", adminController.cancelarCompraAdmin);
+
+// Cancelar una activación de servicio
+router.put("/activaciones/:id_activacion/cancelar", adminController.cancelarActivacionAdmin);
+
 module.exports = router;
