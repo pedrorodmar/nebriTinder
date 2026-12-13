@@ -1735,6 +1735,230 @@ const cancelarActivacionAdmin = async (req, res) => {
     );
 };
 
+// Devolver una verificación sin información confidencial
+const formatearVerificacion = (verificacion) => {
+
+    return {
+        id_verificacion: verificacion.id_verificacion,
+        id_usuario: verificacion.id_usuario,
+        tipo: verificacion.tipo,
+        estado: verificacion.estado,
+        fecha_emision: verificacion.fecha_emision,
+        fecha_expiracion: verificacion.fecha_expiracion,
+        fecha_validacion: verificacion.fecha_validacion
+    };
+};
+
+// Aprobar una verificación de correo ficticia
+const aprobarVerificacionAdmin = async (req, res) => {
+
+    if (process.env.NODE_ENV !== "development") {
+        return res.status(403).json({
+            mensaje: "La aprobación manual solo está disponible en desarrollo"
+        });
+    }
+
+    return gestionarRegistro(
+        req,
+        res,
+        "id_verificacion",
+        async (id_verificacion, transaction) => {
+
+            // Buscar la verificación
+            const verificacion =
+                await adminQueries.buscarVerificacionAdmin(
+                    id_verificacion,
+                    transaction
+                );
+
+            if (!verificacion) {
+                return {
+                    status: 404,
+                    mensaje: "Verificación no encontrada"
+                };
+            }
+
+            // Comprobar que no es su propia verificación
+            if (
+                Number(verificacion.id_usuario) ===
+                Number(req.usuario.id_usuario)
+            ) {
+                return {
+                    status: 403,
+                    mensaje: "No puedes aprobar tu propia verificación"
+                };
+            }
+
+            // Comprobar el estado
+            if (verificacion.estado !== "pendiente") {
+                return {
+                    status: 409,
+                    mensaje: "La verificación ya ha sido resuelta"
+                };
+            }
+
+            // Comprobar la fecha de expiración
+            if (new Date(verificacion.fecha_expiracion) <= new Date()) {
+                return {
+                    status: 409,
+                    mensaje: "La verificación ha caducado"
+                };
+            }
+
+            // Solo verificaciones ficticias
+            if (
+                verificacion.tipo !== "email" ||
+                !verificacion.codigo_hash.startsWith("DEMO-ADMIN-VERIF-")
+            ) {
+                return {
+                    status: 403,
+                    mensaje: "Solo se pueden aprobar verificaciones demo de correo"
+                };
+            }
+
+            // Buscar el usuario
+            const usuario =
+                await adminQueries.buscarUsuarioAdmin(
+                    verificacion.id_usuario,
+                    transaction
+                );
+
+            if (!usuario) {
+                return {
+                    status: 404,
+                    mensaje: "Usuario no encontrado"
+                };
+            }
+
+            // Proteger cuentas reales y administrativas
+            if (
+                usuario.rol !== "usuario" ||
+                !usuario.email.startsWith("prueba-verificacion-") ||
+                !usuario.email.endsWith("@ejemplo.com")
+            ) {
+                return {
+                    status: 403,
+                    mensaje: "La cuenta no es una cuenta de prueba"
+                };
+            }
+
+            if (
+                !["activo", "pendiente"].includes(usuario.estado_cuenta)
+            ) {
+                return {
+                    status: 409,
+                    mensaje: "La cuenta no está disponible"
+                };
+            }
+
+            if (usuario.email_verificado) {
+                return {
+                    status: 409,
+                    mensaje: "El usuario ya tiene el correo verificado"
+                };
+            }
+
+            // Actualizar la verificación
+            await adminQueries.actualizarVerificacionAdmin(
+                verificacion,
+                {
+                    estado: "validada",
+                    fecha_validacion: new Date()
+                },
+                transaction
+            );
+
+            // Actualizar el usuario
+            await adminQueries.actualizarContenidoAdmin(
+                usuario,
+                {
+                    email_verificado: true
+                },
+                transaction
+            );
+
+            return {
+                status: 200,
+                mensaje: "Verificación aprobada correctamente",
+                verificacion: formatearVerificacion(verificacion),
+                usuario: {
+                    id_usuario: usuario.id_usuario,
+                    email_verificado: usuario.email_verificado,
+                    estado_cuenta: usuario.estado_cuenta
+                }
+            };
+        }
+    );
+};
+
+// Rechazar una solicitud de verificación
+const rechazarVerificacionAdmin = async (req, res) => {
+
+    return gestionarRegistro(
+        req,
+        res,
+        "id_verificacion",
+        async (id_verificacion, transaction) => {
+
+            // Buscar la verificación
+            const verificacion =
+                await adminQueries.buscarVerificacionAdmin(
+                    id_verificacion,
+                    transaction
+                );
+
+            if (!verificacion) {
+                return {
+                    status: 404,
+                    mensaje: "Verificación no encontrada"
+                };
+            }
+
+            // Evitar gestionar su propia verificación
+            if (
+                Number(verificacion.id_usuario) ===
+                Number(req.usuario.id_usuario)
+            ) {
+                return {
+                    status: 403,
+                    mensaje: "No puedes rechazar tu propia verificación"
+                };
+            }
+
+            // Comprobar que sigue pendiente
+            if (verificacion.estado !== "pendiente") {
+                return {
+                    status: 409,
+                    mensaje: "La verificación ya ha sido resuelta"
+                };
+            }
+
+            const datos = {
+                estado: "rechazada",
+                fecha_validacion: null
+            };
+
+            // Invalidar el código si todavía no ha caducado
+            if (new Date(verificacion.fecha_expiracion) > new Date()) {
+                datos.fecha_expiracion = new Date();
+            }
+
+            // Actualizar la verificación
+            await adminQueries.actualizarVerificacionAdmin(
+                verificacion,
+                datos,
+                transaction
+            );
+
+            return {
+                status: 200,
+                mensaje: "Verificación rechazada correctamente",
+                verificacion: formatearVerificacion(verificacion)
+            };
+        }
+    );
+};
+
 module.exports = {
 
     // Bloque 1 - Consultas generales
@@ -1780,5 +2004,9 @@ module.exports = {
     cancelarCompraAdmin,
 
     // Bloque 10 - Activaciones
-    cancelarActivacionAdmin
+    cancelarActivacionAdmin,
+
+    // Bloque 11 - Verificaciones
+    aprobarVerificacionAdmin,
+    rechazarVerificacionAdmin
 };

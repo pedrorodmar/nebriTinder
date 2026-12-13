@@ -20,4 +20,13 @@ router.post("/sesiones/:id_sesion/respuestas", ciegasController.registrarRespues
 
 router.get("/sesiones/:id_sesion/respuestas", ciegasController.obtenerRespuestas);
 
+// Aceptar revelar la identidad del participante
+router.put("/sesiones/:id_sesion/revelar", ciegasController.revelarIdentidad);
+
+// Consultar el estado de una sesión a ciegas
+router.get("/sesiones/:id_sesion/estado", ciegasController.obtenerEstadoSesion);
+
+// Cancelar una sesión a ciegas
+router.put("/sesiones/:id_sesion/cancelar", ciegasController.cancelarSesion);
+
 module.exports = router;
