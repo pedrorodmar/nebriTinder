@@ -1,20 +1,19 @@
-// Modelo Sequelize: tabla `bloqueo` (conversión fiel del SQL).
-// SQL original: sin AUTO_INCREMENT en la clave primaria.
+// Modelo Sequelize: tabla configuracion_mapa.
 const { DataTypes } = require("sequelize");
 
-module.exports = (sequelize) => sequelize.define("Bloqueo", {
-    id_bloqueo: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false, primaryKey: true, autoIncrement: true },
-    id_bloqueador: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
-    id_bloqueado: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
-    fecha_bloqueo: { type: DataTypes.DATE, allowNull: false }
+module.exports = (sequelize) => sequelize.define("ConfiguracionMapa", {
+    id_configuracion: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, primaryKey: true, autoIncrement: true },
+    id_usuario: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    consentimiento: { type: DataTypes.BOOLEAN, allowNull: false },
+    visible_mapa: { type: DataTypes.BOOLEAN, allowNull: false },
+    fecha_consentimiento: { type: DataTypes.DATE, allowNull: false }
 }, {
-    tableName: "bloqueo",
+    tableName: "configuracion_mapa",
     timestamps: false,
     freezeTableName: true,
     charset: "utf8mb4",
     collate: "utf8mb4_unicode_ci",
     indexes: [
-            { name: "fk_bloqueo_id_bloqueador", unique: false, fields: ["id_bloqueador"] },
-            { name: "fk_bloqueo_id_bloqueado", unique: false, fields: ["id_bloqueado"] }
+        { name: "uq_configuracion_mapa_id_usuario", unique: true, fields: ["id_usuario"] }
     ]
 });
