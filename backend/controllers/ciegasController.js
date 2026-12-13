@@ -8,6 +8,8 @@ const colaEspera = new Map();
 // Tiempo máximo de espera: 5 minutos
 const TIEMPO_ESPERA = 5 * 60 * 1000;
 
+const MINIMO_PREGUNTAS_REVELACION = 1;
+
 // Evitar emparejamientos simultáneos en el servidor local
 let procesando = false;
 
@@ -702,6 +704,382 @@ const obtenerRespuestas = async (req, res) => {
     }
 };
 
+// Obtener el número de preguntas respondidas por ambos usuarios
+const contarPreguntasCompartidas = async (
+    sesion,
+    transaction
+) => {
+
+    const respuestas =
+        await ciegasQueries.obtenerPreguntasRespondidas(
+            sesion.id_sesion,
+            transaction
+        );
+
+    const preguntasUsuario1 = respuestas
+        .filter(respuesta =>
+            Number(respuesta.id_usuario) ===
+            Number(sesion.id_usuario1)
+        )
+        .map(respuesta => Number(respuesta.id_pregunta));
+
+    const preguntasUsuario2 = respuestas
+        .filter(respuesta =>
+            Number(respuesta.id_usuario) ===
+            Number(sesion.id_usuario2)
+        )
+        .map(respuesta => Number(respuesta.id_pregunta));
+
+    const preguntasCompartidas = preguntasUsuario1.filter(
+        pregunta => preguntasUsuario2.includes(pregunta)
+    );
+
+    return new Set(preguntasCompartidas).size;
+};
+
+// Comprobar que ambos participantes pueden continuar
+const participantesDisponibles = async (
+    sesion,
+    transaction
+) => {
+
+    const participantes =
+        await ciegasQueries.obtenerParticipantesSesion(
+            sesion.id_usuario1,
+            sesion.id_usuario2,
+            transaction
+        );
+
+    if (
+        participantes.length !== 2 ||
+        participantes.some(
+            usuario => usuario.estado_cuenta !== "activo"
+        )
+    ) {
+        return false;
+    }
+
+    const bloqueo =
+        await ciegasQueries.buscarBloqueoSesion(
+            sesion.id_usuario1,
+            sesion.id_usuario2,
+            transaction
+        );
+
+    return !bloqueo;
+};
+
+// Gestionar una operación sobre una sesión a ciegas
+const gestionarSesionCiegas = async (
+    req,
+    res,
+    operacion
+) => {
+
+    const id_sesion = Number(req.params.id_sesion);
+    const id_usuario = Number(req.usuario.id_usuario);
+
+    if (
+        !Number.isSafeInteger(id_sesion) ||
+        id_sesion <= 0
+    ) {
+        return res.status(400).json({
+            mensaje: "Identificador de sesión incorrecto"
+        });
+    }
+
+    try {
+
+        const resultado =
+            await socialQueries.ejecutarTransaccion(
+                async transaction => {
+
+                    const sesion =
+                        await ciegasQueries.buscarSesionParaActualizar(
+                            id_sesion,
+                            transaction
+                        );
+
+                    if (!sesion) {
+                        return {
+                            status: 404,
+                            mensaje: "Sesión no encontrada"
+                        };
+                    }
+
+                    const esUsuario1 =
+                        Number(sesion.id_usuario1) === id_usuario;
+
+                    const esUsuario2 =
+                        Number(sesion.id_usuario2) === id_usuario;
+
+                    if (!esUsuario1 && !esUsuario2) {
+                        return {
+                            status: 403,
+                            mensaje: "No perteneces a esta sesión"
+                        };
+                    }
+
+                    return await operacion(
+                        sesion,
+                        esUsuario1,
+                        transaction
+                    );
+                }
+            );
+
+        return res.status(resultado.status).json(resultado);
+
+    } catch (error) {
+
+        console.error("Error en sesión a ciegas:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al gestionar la sesión"
+        });
+    }
+};
+
+// Aceptar la revelación de identidades
+const revelarIdentidad = async (req, res) => {
+
+    if (!req.body || req.body.aceptar !== true) {
+
+        return res.status(400).json({
+            mensaje: "Debes aceptar expresamente la revelación"
+        });
+    }
+
+    return gestionarSesionCiegas(
+        req,
+        res,
+        async (sesion, esUsuario1, transaction) => {
+
+            if (sesion.estado !== "En proceso") {
+                return {
+                    status: 409,
+                    mensaje: "La sesión ya ha finalizado"
+                };
+            }
+
+            const disponibles =
+                await participantesDisponibles(
+                    sesion,
+                    transaction
+                );
+
+            if (!disponibles) {
+                return {
+                    status: 403,
+                    mensaje: "La sesión no está disponible"
+                };
+            }
+
+            const preguntasCompartidas =
+                await contarPreguntasCompartidas(
+                    sesion,
+                    transaction
+                );
+
+            if (
+                preguntasCompartidas <
+                MINIMO_PREGUNTAS_REVELACION
+            ) {
+                return {
+                    status: 409,
+                    mensaje: "No habéis respondido suficientes preguntas en común"
+                };
+            }
+
+            // Registrar la aceptación del participante
+            if (esUsuario1) {
+
+                await ciegasQueries.actualizarSesion(
+                    sesion,
+                    {
+                        aceptar_revelar1: true
+                    },
+                    transaction
+                );
+
+            } else {
+
+                await ciegasQueries.actualizarSesion(
+                    sesion,
+                    {
+                        aceptar_revelar2: true
+                    },
+                    transaction
+                );
+            }
+
+            // Comprobar si ambos han aceptado
+            if (
+                !sesion.aceptar_revelar1 ||
+                !sesion.aceptar_revelar2
+            ) {
+                return {
+                    status: 200,
+                    mensaje: "Esperando la aceptación del otro participante",
+                    id_sesion: sesion.id_sesion,
+                    revelada: false
+                };
+            }
+
+            // Comprobar si ya existe un match activo
+            let match = await socialQueries.buscarMatchActivo(
+                sesion.id_usuario1,
+                sesion.id_usuario2,
+                transaction
+            );
+
+            // Crear el match si todavía no existe
+            if (!match) {
+
+                match = await socialQueries.crearMatch({
+                    id_usuario1: sesion.id_usuario1,
+                    id_usuario2: sesion.id_usuario2,
+                    fecha_match: new Date(),
+                    estado: "Activo"
+                }, transaction);
+            }
+
+            // Finalizar la sesión
+            await ciegasQueries.actualizarSesion(
+                sesion,
+                {
+                    estado: "Terminado",
+                    fecha_fin: new Date()
+                },
+                transaction
+            );
+
+            const id_usuario_revelado = esUsuario1
+                ? sesion.id_usuario2
+                : sesion.id_usuario1;
+
+            return {
+                status: 200,
+                mensaje: "¡Ambos habéis aceptado! Se ha generado un match",
+                id_sesion: sesion.id_sesion,
+                revelada: true,
+                id_match: match.id_match,
+                id_usuario_revelado
+            };
+        }
+    );
+};
+
+// Consultar el estado y resultado de una sesión
+const obtenerEstadoSesion = async (req, res) => {
+
+    return gestionarSesionCiegas(
+        req,
+        res,
+        async (sesion, esUsuario1, transaction) => {
+
+            const datos = {
+                id_sesion: sesion.id_sesion,
+                estado: sesion.estado,
+                has_aceptado: Boolean(
+                    esUsuario1
+                        ? sesion.aceptar_revelar1
+                        : sesion.aceptar_revelar2
+                ),
+                revelada: false
+            };
+
+            // Una sesión cancelada nunca revela identidades
+            if (sesion.estado === "Cancelado") {
+                return {
+                    status: 200,
+                    ...datos
+                };
+            }
+
+            const disponibles =
+                await participantesDisponibles(
+                    sesion,
+                    transaction
+                );
+
+            if (!disponibles) {
+                return {
+                    status: 403,
+                    mensaje: "La sesión no está disponible"
+                };
+            }
+
+            // Comprobar si la sesión terminó correctamente
+            if (
+                sesion.estado === "Terminado" &&
+                sesion.aceptar_revelar1 &&
+                sesion.aceptar_revelar2
+            ) {
+
+                const match =
+                    await socialQueries.buscarMatchActivo(
+                        sesion.id_usuario1,
+                        sesion.id_usuario2,
+                        transaction
+                    );
+
+                if (match) {
+
+                    datos.revelada = true;
+                    datos.id_match = match.id_match;
+
+                    datos.id_usuario_revelado = esUsuario1
+                        ? sesion.id_usuario2
+                        : sesion.id_usuario1;
+                }
+            }
+
+            return {
+                status: 200,
+                ...datos
+            };
+        }
+    );
+};
+
+// Cancelar una sesión a ciegas
+const cancelarSesion = async (req, res) => {
+
+    return gestionarSesionCiegas(
+        req,
+        res,
+        async (sesion, esUsuario1, transaction) => {
+
+            if (sesion.estado !== "En proceso") {
+                return {
+                    status: 409,
+                    mensaje: "La sesión ya ha finalizado"
+                };
+            }
+
+            await ciegasQueries.actualizarSesion(
+                sesion,
+                {
+                    estado: "Cancelado",
+                    fecha_fin: new Date(),
+                    aceptar_revelar1: false,
+                    aceptar_revelar2: false
+                },
+                transaction
+            );
+
+            return {
+                status: 200,
+                mensaje: "Sesión cancelada correctamente",
+                id_sesion: sesion.id_sesion,
+                estado: "Cancelado",
+                revelada: false
+            };
+        }
+    );
+};
+
 module.exports = {
     obtenerPreguntas,
     obtenerSesionActiva,
@@ -709,5 +1087,11 @@ module.exports = {
     crearSesion,
     cancelarEspera,
     registrarRespuesta,
-    obtenerRespuestas
+    obtenerRespuestas,
+    contarPreguntasCompartidas,
+    participantesDisponibles,
+    gestionarSesionCiegas,
+    revelarIdentidad,
+    obtenerEstadoSesion,
+    cancelarSesion
 };

@@ -1,6 +1,7 @@
 module.exports = {
-    ...require("./sesiones"),
     ...require("./preguntas"),
+    ...require("./sesiones"),
+    ...require("./activaciones"),
     ...require("./respuestas"),
-    ...require("./activaciones")
+    ...require("./revelacion")
 };

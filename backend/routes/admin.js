@@ -88,4 +88,10 @@ router.put("/compras/:id_compra/cancelar", adminController.cancelarCompraAdmin);
 // Cancelar una activación de servicio
 router.put("/activaciones/:id_activacion/cancelar", adminController.cancelarActivacionAdmin);
 
+// Aprobar una verificación de correo demo
+router.put("/verificaciones/:id_verificacion/aprobar", adminController.aprobarVerificacionAdmin);
+
+// Rechazar una solicitud de verificación
+router.put("/verificaciones/:id_verificacion/rechazar", adminController.rechazarVerificacionAdmin);
+
 module.exports = router;
