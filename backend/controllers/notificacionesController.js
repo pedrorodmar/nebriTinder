@@ -1,4 +1,10 @@
-const {Notificacion}= require("../models")
+
+const {
+    obtenerNotificacionesPorUsuario,
+    buscarNotificacionPorId,
+    marcarNotificacionComoLeida
+} = require("../queries/notificaciones");
+
 
 // Obtener las notificaciones de usuario autentificado
 
@@ -7,12 +13,10 @@ const obtenerNotificaciones= async (req, res)=>{
     try{
         const id_usuario= req.usuario.id_usuario
         
-        const notificaciones = await Notificacion.findAll({
-            where: {
-                id_usuario: id_usuario
-            },
-            
-        });
+        const notificaciones = await obtenerNotificacionesPorUsuario(
+            id_usuario
+    );
+
 
         return res.status(200).json(notificaciones)
 
@@ -40,7 +44,7 @@ const marcarNotificacionLeida = async (req, res) => {
         }
 
         // Buscar la notificación en MySQL
-        const notificacion = await Notificacion.findByPk(id);
+        const notificacion = await buscarNotificacionPorId(id);
 
         if (!notificacion) {
             return res.status(404).json({
@@ -57,9 +61,7 @@ const marcarNotificacionLeida = async (req, res) => {
 
         // Marcarla como leída si todavía no lo estaba
         if (!notificacion.leida) {
-            await notificacion.update({
-                leida: true
-            });
+            await marcarNotificacionComoLeida(notificacion);
         }
 
         return res.status(200).json({

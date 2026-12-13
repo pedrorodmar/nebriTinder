@@ -12,7 +12,10 @@ const seguridadRoutes = require("./routes/seguridad");
 const serviciosRoutes = require("./routes/servicios");
 const comprasRoutes = require("./routes/compras");
 const authRoutes = require("./routes/auth");
-const notificacionesRoutes = require("./routes/notificaciones")
+const notificacionesRoutes = require("./routes/notificaciones");
+const eventoRouter = require("./routes/eventos");
+const tokensRoutes = require("./routes/tokens");
+
 const interesesRoutes = require("./routes/intereses");
 const preferenciasRoutes = require("./routes/preferencias");
 const ciegasRoutes = require("./routes/ciegas");
@@ -38,6 +41,8 @@ app.use("/api/seguridad", seguridadRoutes);
 app.use("/api/servicios", serviciosRoutes);
 app.use("/api/compras", comprasRoutes);
 app.use("/api/notificaciones", notificacionesRoutes);
+app.use("/api/eventos",eventoRouter)
+app.use("/api/tokens", tokensRoutes);
 app.use("/api/intereses", interesesRoutes);
 app.use("/api/preferencias", preferenciasRoutes);
 app.use("/api/ciegas", ciegasRoutes);

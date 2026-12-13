@@ -1,0 +1,156 @@
+
+### ==========================================
+### P3 - TOKENS PROMOCIONALES
+### PRUEBAS DE SEGURIDAD
+### ==========================================
+
+### TEST 1 - Crear token SIN iniciar sesion
+### Esperado: 401 Unauthorized
+POST http://localhost:2000/api/tokens
+Content-Type: application/json
+
+{}
+
+
+### TEST 2 - Crear token con usuario normal
+### Esperado: 403 Forbidden
+### Ejecutar despues de iniciar sesion
+### con una cuenta cuyo rol sea "usuario"
+POST http://localhost:2000/api/tokens
+Content-Type: application/json
+
+{}
+
+### TEST 3 - Administrador supera el control de permisos
+### Esperado: 400 Bad Request
+POST http://localhost:2000/api/tokens
+Content-Type: application/json
+
+{}
+
+
+
+
+### ==========================================
+### P3 - PRUEBAS DE CANJE DE TOKENS
+### ==========================================
+
+@baseUrl = http://localhost:2000
+
+### TEST 1 - Codigo no enviado (400 Bad Request)
+POST {{baseUrl}}/api/tokens/canjear
+Content-Type: application/json
+
+{}
+
+
+### TEST 2 - Codigo vacio (400 Bad Request)
+POST {{baseUrl}}/api/tokens/canjear
+Content-Type: application/json
+
+{
+    "codigo": ""
+}
+
+
+### TEST 3 - Codigo demasiado corto (400 Bad Request)
+POST {{baseUrl}}/api/tokens/canjear
+Content-Type: application/json
+
+{
+    "codigo": "ABC123"
+}
+
+
+### TEST 4 - Codigo con caracteres invalidos (400 Bad Request)
+POST {{baseUrl}}/api/tokens/canjear
+Content-Type: application/json
+
+{
+    "codigo": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+}
+
+
+### TEST 5 - Codigo numerico (400 Bad Request)
+POST {{baseUrl}}/api/tokens/canjear
+Content-Type: application/json
+
+{
+    "codigo": 123456
+}
+
+
+### TEST 6 - Codigo con formato valido pero inexistente (404 Not Found)
+POST {{baseUrl}}/api/tokens/canjear
+Content-Type: application/json
+
+{
+    "codigo": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+}
+
+
+### TEST 7 - Sin iniciar sesion (401 Unauthorized)
+### Ejecutar despues de cerrar sesion
+POST {{baseUrl}}/api/tokens/canjear
+Content-Type: application/json
+
+{
+    "codigo": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+}
+
+
+### TEST 8 - Token JWT invalido (401 Unauthorized)
+### Ejecutar despues de cerrar sesion
+POST {{baseUrl}}/api/tokens/canjear
+Content-Type: application/json
+Cookie: nebritinder_token=token_invalido
+
+{
+    "codigo": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+}
+
+
+### ==========================================
+### PRUEBAS PENDIENTES DE CODIGO REAL
+### ==========================================
+
+### TEST 9 - Canje correcto (201 Created)
+### Sustituir CODIGO_REAL por un codigo emitido
+### para el usuario autenticado
+POST {{baseUrl}}/api/tokens/canjear
+Content-Type: application/json
+
+{
+    "codigo": "CODIGO_REAL"
+}
+
+
+### TEST 10 - Canje duplicado (409 Conflict)
+### Repetir con el mismo codigo del TEST 9
+POST {{baseUrl}}/api/tokens/canjear
+Content-Type: application/json
+
+{
+    "codigo": "CODIGO_REAL"
+}
+
+
+### TEST 11 - Token de otro usuario (403 Forbidden)
+### Usar codigo real asignado a otra cuenta
+POST {{baseUrl}}/api/tokens/canjear
+Content-Type: application/json
+
+{
+    "codigo": "CODIGO_DE_OTRO_USUARIO"
+}
+
+
+### TEST 12 - Token caducado (410 Gone)
+### Usar codigo real de un token caducado
+### que pertenezca al usuario autenticado
+POST {{baseUrl}}/api/tokens/canjear
+Content-Type: application/json
+
+{
+    "codigo": "CODIGO_CADUCADO"
+}
