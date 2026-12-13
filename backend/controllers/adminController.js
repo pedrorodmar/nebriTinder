@@ -793,11 +793,7 @@ const crearPreguntaAdmin = async (req, res) => {
         });
     }
 
-    return gestionarRegistro(
-        req,
-        res,
-        null,
-        async (id, transaction) => {
+    return gestionarRegistro(req, res, null, async (id, transaction) => {
 
             const pregunta =
                 await adminQueries.crearPreguntaAdmin({
@@ -829,11 +825,7 @@ const modificarPreguntaAdmin = async (req, res) => {
         });
     }
 
-    return gestionarRegistro(
-        req,
-        res,
-        "id_pregunta",
-        async (id_pregunta, transaction) => {
+    return gestionarRegistro(req, res, "id_pregunta", async (id_pregunta, transaction) => {
 
             const pregunta =
                 await adminQueries.buscarPreguntaAdmin(
@@ -1077,6 +1069,672 @@ const eliminarInteresAdmin = async (req, res) => {
     );
 };
 
+// Validar un precio con un máximo de dos decimales
+const precioValido = (precio) => {
+
+    return (
+        typeof precio === "number" &&
+        Number.isFinite(precio) &&
+        precio >= 0 &&
+        precio <= 999999.99 &&
+        Math.abs(precio * 100 - Math.round(precio * 100)) < 0.000001
+    );
+};
+
+// Validar una cantidad entera positiva o cero
+const cantidadValida = (cantidad) => {
+
+    return (
+        Number.isSafeInteger(cantidad) &&
+        cantidad >= 0 &&
+        cantidad <= 4294967295
+    );
+};
+
+// Validar los datos de un plan
+const datosPlanValidos = (datos) => {
+
+    return (
+        textoValido(datos.nombre, 30) &&
+        precioValido(datos.precio_mensual) &&
+        cantidadValida(datos.likes_diarios) &&
+        cantidadValida(datos.sesiones_ciegas_mes) &&
+        typeof datos.minimapa_incluido === "boolean" &&
+        typeof datos.modo_discreto_incluido === "boolean" &&
+        typeof datos.filtros_avanzados === "boolean" &&
+        typeof datos.prioridad_descubrimiento === "boolean" &&
+        typeof datos.activo === "boolean"
+    );
+};
+
+const crearPlanAdmin = async (req, res) => {
+
+    const {
+        nombre,
+        precio_mensual,
+        likes_diarios,
+        sesiones_ciegas_mes,
+        minimapa_incluido,
+        modo_discreto_incluido,
+        filtros_avanzados,
+        prioridad_descubrimiento,
+        activo = true
+    } = req.body || {};
+
+    const datos = {
+        nombre,
+        precio_mensual,
+        likes_diarios,
+        sesiones_ciegas_mes,
+        minimapa_incluido,
+        modo_discreto_incluido,
+        filtros_avanzados,
+        prioridad_descubrimiento,
+        activo
+    };
+
+    if (!datosPlanValidos(datos)) {
+        return res.status(400).json({
+            mensaje: "Datos del plan incorrectos"
+        });
+    }
+
+    datos.nombre = nombre.trim();
+
+    return gestionarRegistro(
+        req,
+        res,
+        null,
+        async (id, transaction) => {
+
+            const plan = await adminQueries.crearPlanAdmin(
+                datos,
+                transaction
+            );
+
+            return {
+                status: 201,
+                mensaje: "Plan creado correctamente",
+                plan
+            };
+        }
+    );
+};
+
+const modificarPlanAdmin = async (req, res) => {
+
+    const {
+        nombre,
+        precio_mensual,
+        likes_diarios,
+        sesiones_ciegas_mes,
+        minimapa_incluido,
+        modo_discreto_incluido,
+        filtros_avanzados,
+        prioridad_descubrimiento,
+        activo
+    } = req.body || {};
+
+    const datos = {
+        nombre,
+        precio_mensual,
+        likes_diarios,
+        sesiones_ciegas_mes,
+        minimapa_incluido,
+        modo_discreto_incluido,
+        filtros_avanzados,
+        prioridad_descubrimiento,
+        activo
+    };
+
+    if (!datosPlanValidos(datos)) {
+        return res.status(400).json({
+            mensaje: "Datos del plan incorrectos"
+        });
+    }
+
+    datos.nombre = nombre.trim();
+
+    return gestionarRegistro(
+        req,
+        res,
+        "id_plan",
+        async (id_plan, transaction) => {
+
+            const plan = await adminQueries.buscarPlanAdmin(
+                id_plan,
+                transaction
+            );
+
+            if (!plan) {
+                return {
+                    status: 404,
+                    mensaje: "Plan no encontrado"
+                };
+            }
+
+            const suscripciones =
+                await adminQueries.contarSuscripcionesPlan(
+                    id_plan,
+                    transaction
+                );
+
+            // Proteger las condiciones de planes contratados
+            if (suscripciones > 0) {
+
+                const modificaBeneficios =
+                    datos.likes_diarios !== plan.likes_diarios ||
+                    datos.sesiones_ciegas_mes !== plan.sesiones_ciegas_mes ||
+                    datos.minimapa_incluido !== plan.minimapa_incluido ||
+                    datos.modo_discreto_incluido !== plan.modo_discreto_incluido ||
+                    datos.filtros_avanzados !== plan.filtros_avanzados ||
+                    datos.prioridad_descubrimiento !== plan.prioridad_descubrimiento;
+
+                if (!datos.activo || modificaBeneficios) {
+                    return {
+                        status: 409,
+                        mensaje: "El plan tiene suscripciones vigentes o pendientes"
+                    };
+                }
+            }
+
+            await adminQueries.actualizarContenidoAdmin(
+                plan,
+                datos,
+                transaction
+            );
+
+            return {
+                status: 200,
+                mensaje: "Plan modificado correctamente",
+                plan
+            };
+        }
+    );
+};
+
+const crearServicioAdmin = async (req, res) => {
+
+    const {
+        codigo,
+        nombre,
+        precio,
+        duracion_horas,
+        creditos,
+        activo = true
+    } = req.body || {};
+
+    if (
+        !textoValido(codigo, 40) ||
+        !/^[A-Z0-9_]+$/.test(codigo) ||
+        !textoValido(nombre, 100) ||
+        !precioValido(precio) ||
+        !cantidadValida(duracion_horas) ||
+        !cantidadValida(creditos) ||
+        typeof activo !== "boolean"
+    ) {
+        return res.status(400).json({
+            mensaje: "Datos del servicio incorrectos"
+        });
+    }
+
+    // El servicio debe ofrecer tiempo, créditos o ambos
+    if (duracion_horas === 0 && creditos === 0) {
+        return res.status(400).json({
+            mensaje: "El servicio debe tener una duración o créditos"
+        });
+    }
+
+    // Evitar duraciones desproporcionadas
+    if (duracion_horas > 8760) {
+        return res.status(400).json({
+            mensaje: "La duración máxima es de 8760 horas"
+        });
+    }
+
+    return gestionarRegistro(
+        req,
+        res,
+        null,
+        async (id, transaction) => {
+
+            const servicio =
+                await adminQueries.crearServicioAdmin({
+                    codigo,
+                    nombre: nombre.trim(),
+                    precio,
+                    duracion_horas,
+                    creditos,
+                    activo
+                }, transaction);
+
+            return {
+                status: 201,
+                mensaje: "Servicio creado correctamente",
+                servicio
+            };
+        }
+    );
+};
+
+const modificarServicioAdmin = async (req, res) => {
+
+    const {
+        nombre,
+        precio,
+        activo
+    } = req.body || {};
+
+    if (
+        !textoValido(nombre, 100) ||
+        !precioValido(precio) ||
+        typeof activo !== "boolean"
+    ) {
+        return res.status(400).json({
+            mensaje: "Datos del servicio incorrectos"
+        });
+    }
+
+    return gestionarRegistro(
+        req,
+        res,
+        "id_servicio",
+        async (id_servicio, transaction) => {
+
+            const servicio =
+                await adminQueries.buscarServicioAdmin(
+                    id_servicio,
+                    transaction
+                );
+
+            if (!servicio) {
+                return {
+                    status: 404,
+                    mensaje: "Servicio no encontrado"
+                };
+            }
+
+            if (!activo) {
+
+                const activaciones =
+                    await adminQueries.contarActivacionesServicio(
+                        id_servicio,
+                        transaction
+                    );
+
+                if (activaciones > 0) {
+                    return {
+                        status: 409,
+                        mensaje: "El servicio tiene activaciones vigentes"
+                    };
+                }
+            }
+
+            await adminQueries.actualizarContenidoAdmin(
+                servicio,
+                {
+                    nombre: nombre.trim(),
+                    precio,
+                    activo
+                },
+                transaction
+            );
+
+            return {
+                status: 200,
+                mensaje: "Servicio modificado correctamente",
+                servicio
+            };
+        }
+    );
+};
+
+const cancelarSuscripcionAdmin = async (req, res) => {
+
+    return gestionarRegistro(
+        req,
+        res,
+        "id_suscripcion",
+        async (id_suscripcion, transaction) => {
+
+            const suscripcion =
+                await adminQueries.buscarSuscripcionAdmin(
+                    id_suscripcion,
+                    transaction
+                );
+
+            if (!suscripcion) {
+                return {
+                    status: 404,
+                    mensaje: "Suscripción no encontrada"
+                };
+            }
+
+            if (
+                !["activa", "pendiente"].includes(suscripcion.estado)
+            ) {
+                return {
+                    status: 409,
+                    mensaje: "La suscripción no se puede cancelar"
+                };
+            }
+
+            const gratuita =
+                Number(suscripcion.precio_contratado) === 0 &&
+                suscripcion.referencia_proveedor === null;
+
+            const suscripcionDemo =
+                process.env.NODE_ENV === "development" &&
+                String(suscripcion.referencia_proveedor)
+                    .startsWith("SUB-DEMO-");
+
+            // Las suscripciones reales requieren cancelar
+            // también la contratación con el proveedor de pagos
+            if (!gratuita && !suscripcionDemo) {
+                return {
+                    status: 409,
+                    mensaje: "La suscripción requiere cancelación mediante el proveedor de pagos"
+                };
+            }
+
+            await adminQueries.actualizarContenidoAdmin(
+                suscripcion,
+                {
+                    estado: "cancelada",
+                    renovacion_automatica: false
+                },
+                transaction
+            );
+
+            await adminQueries.cancelarActivacionesSuscripcion(
+                id_suscripcion,
+                transaction
+            );
+
+            await adminQueries.retirarPresenciaMapa(
+                suscripcion.id_usuario,
+                transaction
+            );
+
+            return {
+                status: 200,
+                mensaje: "Suscripción cancelada correctamente",
+                suscripcion
+            };
+        }
+    );
+};
+
+const confirmarCompraAdmin = async (req, res) => {
+
+    if (process.env.NODE_ENV !== "development") {
+        return res.status(403).json({
+            mensaje: "La confirmación de compras demo solo está disponible en desarrollo"
+        });
+    }
+
+    return gestionarRegistro(
+        req,
+        res,
+        "id_compra",
+        async (id_compra, transaction) => {
+
+            const compra =
+                await adminQueries.buscarCompraAdmin(
+                    id_compra,
+                    transaction
+                );
+
+            if (!compra) {
+                return {
+                    status: 404,
+                    mensaje: "Compra no encontrada"
+                };
+            }
+
+            if (compra.proveedor_pago !== "demo") {
+                return {
+                    status: 403,
+                    mensaje: "Solo se pueden confirmar compras de prueba"
+                };
+            }
+
+            if (compra.estado !== "pendiente") {
+                return {
+                    status: 409,
+                    mensaje: "La compra no está pendiente"
+                };
+            }
+
+            const usuario =
+                await adminQueries.buscarUsuarioAdmin(
+                    compra.id_usuario,
+                    transaction
+                );
+
+            if (!usuario || usuario.estado_cuenta !== "activo") {
+                return {
+                    status: 409,
+                    mensaje: "El usuario no tiene una cuenta activa"
+                };
+            }
+
+            const servicio =
+                await adminQueries.buscarServicioAdmin(
+                    compra.id_servicio,
+                    transaction
+                );
+
+            if (!servicio || !servicio.activo) {
+                return {
+                    status: 409,
+                    mensaje: "El servicio no está disponible"
+                };
+            }
+
+            const activacionExistente =
+                await adminQueries.buscarActivacionPorCompraAdmin(
+                    id_compra,
+                    transaction
+                );
+
+            if (activacionExistente) {
+                return {
+                    status: 409,
+                    mensaje: "La compra ya tiene una activación"
+                };
+            }
+
+            // Calcular la duración del servicio
+            let duracionHoras = servicio.duracion_horas;
+
+            // Los servicios por créditos caducarán en 30 días
+            if (duracionHoras === 0 && servicio.creditos > 0) {
+                duracionHoras = 30 * 24;
+            }
+
+            if (duracionHoras <= 0 || duracionHoras > 8760) {
+                return {
+                    status: 409,
+                    mensaje: "La duración del servicio es incorrecta"
+                };
+            }
+
+            const inicio = new Date();
+
+            const fin = new Date(
+                inicio.getTime() +
+                duracionHoras * 60 * 60 * 1000
+            );
+
+            // Confirmar la compra
+            await adminQueries.actualizarContenidoAdmin(
+                compra,
+                {
+                    estado: "confirmada",
+                    fecha_confirmacion: inicio
+                },
+                transaction
+            );
+
+            // Generar la activación del servicio
+            const activacion =
+                await adminQueries.crearActivacionAdmin({
+                    id_usuario: compra.id_usuario,
+                    id_servicio: compra.id_servicio,
+                    id_compra: compra.id_compra,
+                    id_suscripcion: null,
+                    inicio,
+                    fin,
+                    creditos_total: servicio.creditos,
+                    creditos_usados: 0,
+                    estado: "activa"
+                }, transaction);
+
+            return {
+                status: 200,
+                mensaje: "Compra confirmada y servicio activado",
+                compra,
+                activacion
+            };
+        }
+    );
+};
+
+const cancelarCompraAdmin = async (req, res) => {
+
+    if (process.env.NODE_ENV !== "development") {
+        return res.status(403).json({
+            mensaje: "Operación disponible únicamente en desarrollo"
+        });
+    }
+
+    return gestionarRegistro(
+        req,
+        res,
+        "id_compra",
+        async (id_compra, transaction) => {
+
+            const compra =
+                await adminQueries.buscarCompraAdmin(
+                    id_compra,
+                    transaction
+                );
+
+            if (!compra) {
+                return {
+                    status: 404,
+                    mensaje: "Compra no encontrada"
+                };
+            }
+
+            if (compra.proveedor_pago !== "demo") {
+                return {
+                    status: 403,
+                    mensaje: "Solo se pueden cancelar compras demo"
+                };
+            }
+
+            if (compra.estado !== "pendiente") {
+                return {
+                    status: 409,
+                    mensaje: "Solo se pueden cancelar compras pendientes"
+                };
+            }
+
+            const activacion =
+                await adminQueries.buscarActivacionPorCompraAdmin(
+                    id_compra,
+                    transaction
+                );
+
+            if (activacion) {
+                return {
+                    status: 409,
+                    mensaje: "La compra tiene una activación asociada"
+                };
+            }
+
+            await adminQueries.actualizarContenidoAdmin(
+                compra,
+                {
+                    estado: "cancelada"
+                },
+                transaction
+            );
+
+            return {
+                status: 200,
+                mensaje: "Compra cancelada correctamente",
+                compra
+            };
+        }
+    );
+};
+
+const cancelarActivacionAdmin = async (req, res) => {
+
+    return gestionarRegistro(
+        req,
+        res,
+        "id_activacion",
+        async (id_activacion, transaction) => {
+
+            const activacion =
+                await adminQueries.buscarActivacionAdmin(
+                    id_activacion,
+                    transaction
+                );
+
+            if (!activacion) {
+                return {
+                    status: 404,
+                    mensaje: "Activación no encontrada"
+                };
+            }
+
+            if (
+                activacion.estado !== "activa" ||
+                new Date(activacion.fin) <= new Date()
+            ) {
+                return {
+                    status: 409,
+                    mensaje: "La activación ya no está disponible"
+                };
+            }
+
+            const servicio =
+                await adminQueries.buscarServicioAdmin(
+                    activacion.id_servicio,
+                    transaction
+                );
+
+            await adminQueries.actualizarContenidoAdmin(
+                activacion,
+                {
+                    estado: "cancelada"
+                },
+                transaction
+            );
+
+            // Retirar al usuario del mapa si procede
+            if (servicio && servicio.codigo === "MAPA_24H") {
+
+                await adminQueries.retirarPresenciaMapa(
+                    activacion.id_usuario,
+                    transaction
+                );
+            }
+
+            return {
+                status: 200,
+                mensaje: "Activación cancelada correctamente",
+                activacion
+            };
+        }
+    );
+};
+
 module.exports = {
 
     // Bloque 1 - Consultas generales
@@ -1104,5 +1762,23 @@ module.exports = {
     // Bloque 5 - Intereses
     crearInteresAdmin,
     modificarInteresAdmin,
-    eliminarInteresAdmin
+    eliminarInteresAdmin,
+
+    // Bloque 6 - Planes
+    crearPlanAdmin,
+    modificarPlanAdmin,
+
+    // Bloque 7 - Servicios
+    crearServicioAdmin,
+    modificarServicioAdmin,
+
+    // Bloque 8 - Suscripciones
+    cancelarSuscripcionAdmin,
+
+    // Bloque 9 - Compras
+    confirmarCompraAdmin,
+    cancelarCompraAdmin,
+
+    // Bloque 10 - Activaciones
+    cancelarActivacionAdmin
 };
