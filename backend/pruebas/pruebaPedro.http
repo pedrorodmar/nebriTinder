@@ -2077,5 +2077,134 @@ PUT {{baseUrl}}/api/ciegas/sesiones/{{idSesionCiegas}}/cancelar
 
 ###############
 
+@idZonaMapa = 1
 
+### LOGIN USUARIO 15
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba15@ejemplo.com",
+    "password": "NebriPrueba15!"
+}
+
+### COMPROBAR ACCESO AL MINIMAPA
+GET {{baseUrl}}/api/minimapa/acceso
+
+### OBTENER ZONAS
+GET {{baseUrl}}/api/minimapa/zonas
+
+### OBTENER CONFIGURACION
+GET {{baseUrl}}/api/minimapa/configuracion
+
+### INTENTAR ENTRAR SIN CONSENTIMIENTO
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### ACTIVAR CONSENTIMIENTO Y VISIBILIDAD
+PUT {{baseUrl}}/api/minimapa/configuracion
+Content-Type: application/json
+
+{
+    "consentimiento": true,
+    "visible_mapa": true
+}
+
+### ENTRAR AL MINIMAPA
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### CONSULTAR USUARIOS DISPONIBLES
+GET {{baseUrl}}/api/minimapa/usuarios
+
+### RENOVAR PRESENCIA
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### INTENTAR ENTRAR EN ZONA INEXISTENTE
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": 99999
+}
+
+### LOGOUT USUARIO 15
+POST {{baseUrl}}/api/auth/logout
+
+######
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba16@ejemplo.com",
+    "password": "NebriPrueba16!"
+}
+
+### COMPROBAR ACCESO
+GET {{baseUrl}}/api/minimapa/acceso
+
+### ACTIVAR CONSENTIMIENTO Y VISIBILIDAD
+PUT {{baseUrl}}/api/minimapa/configuracion
+Content-Type: application/json
+
+{
+    "consentimiento": true,
+    "visible_mapa": true
+}
+
+### ENTRAR AL MINIMAPA
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### CONSULTAR USUARIOS DISPONIBLES
+GET {{baseUrl}}/api/minimapa/usuarios
+
+#############
+
+### LOGIN USUARIO 15
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba15@ejemplo.com",
+    "password": "NebriPrueba15!"
+}
+
+### RENOVAR PRESENCIA
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### CONSULTAR USUARIOS
+GET {{baseUrl}}/api/minimapa/usuarios
+
+### SALIR DEL MINIMAPA
+DELETE {{baseUrl}}/api/minimapa/presencia
+
+### CONSULTAR USUARIOS DESPUES DE SALIR
+GET {{baseUrl}}/api/minimapa/usuarios
+
+#########
 
