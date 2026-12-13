@@ -10,9 +10,11 @@ const {
     registrarCheckoutEnBD
     } = require("../queries/eventos");
 
-const {
-    validarHorarioEvento
-} = require("../utils/validarHorarioEvento");
+const { validarHorarioEvento} = require("../utils/validarHorarioEvento");
+
+
+const { crearNotificacion } = require("../utils/crearNotificacion");
+
 
 
 //Obtener todos los eventos
@@ -126,65 +128,82 @@ const crearEvento= async (req, res) => {
     }
 }
 
-const participarEnEvento= async (req, res)=>{
-    try{
 
-        const id_evento=Number(req.params.id)
-        const id_usuario= req.usuario.id_usuario
+const participarEnEvento = async (req, res) => {
+    try {
+        const id_evento = Number(req.params.id);
+        const id_usuario = req.usuario.id_usuario;
 
-        //Validamos el ID del evento
+        // Validamos el ID del evento
         if (!Number.isSafeInteger(id_evento) || id_evento <= 0) {
             return res.status(400).json({
                 mensaje: "ID de evento no válido"
             });
         }
 
-        //Comprobamos que el evento existe
-       const evento = await buscarEventoPorIdDeBD(id_evento);
+        // Comprobamos que el evento existe
+        const evento = await buscarEventoPorIdDeBD(id_evento);
 
-        if(!evento){
-            res.status(400).json({
-                mensaje:"Evento no encontrado"
-            })
+        if (!evento) {
+            return res.status(404).json({
+                mensaje: "Evento no encontrado"
+            });
         }
 
-        //Comprobar que admite participantes
-
-        if(evento.estado=== "cancelado" || evento.estado === "finalizado"){
+        // Comprobamos que admite participantes
+        if (evento.estado === "cancelado" ||
+            evento.estado === "finalizado") {
             return res.status(409).json({
                 mensaje: "No puedes participar en este evento"
-            })
+            });
         }
 
-        // Comprobar si el usuario ya participa
-
+        // Comprobamos si el usuario ya participa
         const participacionExistente = await buscarParticipacion(
             id_usuario,
             id_evento
         );
 
-        if(participacionExistente){
+        if (participacionExistente) {
             return res.status(409).json({
-                mensaje:" Ya estas apuntado a este evento"
-            })
+                mensaje: "Ya estas apuntado a este evento"
+            });
         }
 
-        // Guardar la participación
+        // Guardamos la participación
         const participacion = await crearParticipacionEnBD({
             id_usuario: id_usuario,
             id_evento: id_evento,
             visible_en_evento: true
         });
 
+        // Notificamos al usuario que se ha apuntado
+        try {
+            await crearNotificacion(
+                id_usuario,
+                "Evento",
+                {
+                    contenido: `Te has apuntado al evento "${evento.nombre}" correctamente`
+                }
+            );
+        } catch (errorNotificacion) {
+            console.error(
+                "No se pudo crear la notificacion del evento:",
+                errorNotificacion
+            );
+        }
+
         return res.status(201).json(participacion);
-    }catch (error){
-        console.Error("Error al participar en el evento", error)
+
+    } catch (error) {
+        console.error("Error al participar en el evento", error);
 
         return res.status(500).json({
-            mensaje:"Error al participar en el evento"
-        })
+            mensaje: "Error al participar en el evento"
+        });
     }
-}
+};
+
 
 
 const salirDeEvento = async (req, res) => {
