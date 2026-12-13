@@ -34,4 +34,34 @@ router.put("/usuarios/:id_usuario/reactivar", adminController.reactivarUsuario);
 // Gestionar una denuncia
 router.put("/denuncias/:id_denuncia", adminController.gestionarDenuncia);
 
+// Moderar la descripción de un perfil
+router.put("/perfiles/:id_perfil/moderar", adminController.moderarPerfil);
+
+// Aprobar o rechazar una fotografía
+router.put("/fotografias/:id_foto", adminController.moderarFotografia);
+
+// Desactivar un match entre dos usuarios
+router.delete("/matches/:id_match", adminController.desactivarMatchAdmin);
+
+// Cancelar una sesión a ciegas
+router.put("/sesiones-ciegas/:id_sesion/cancelar", adminController.cancelarSesionAdmin);
+
+// Crear una pregunta a ciegas
+router.post("/preguntas-ciegas", adminController.crearPreguntaAdmin);
+
+// Modificar una pregunta a ciegas
+router.put("/preguntas-ciegas/:id_pregunta", adminController.modificarPreguntaAdmin);
+
+// Desactivar una pregunta a ciegas
+router.delete("/preguntas-ciegas/:id_pregunta", adminController.desactivarPreguntaAdmin);
+
+// Crear un interés
+router.post("/intereses", adminController.crearInteresAdmin);
+
+// Modificar un interés
+router.put("/intereses/:id_interes", adminController.modificarInteresAdmin);
+
+// Eliminar un interés sin perfiles asociados
+router.delete("/intereses/:id_interes", adminController.eliminarInteresAdmin);
+
 module.exports = router;

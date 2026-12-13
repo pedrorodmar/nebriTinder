@@ -16,6 +16,7 @@ module.exports = (sequelize) => sequelize.define("Interaccion", {
     collate: "utf8mb4_unicode_ci",
     indexes: [
             { name: "fk_interaccion_id_emisor", unique: false, fields: ["id_emisor"] },
-            { name: "fk_interaccion_id_receptor", unique: false, fields: ["id_receptor"] }
+            { name: "fk_interaccion_id_receptor", unique: false, fields: ["id_receptor"] },
+            { name: "uq_interaccion_usuario", unique: true, fields: ["id_emisor", "id_receptor"] }
     ]
 });

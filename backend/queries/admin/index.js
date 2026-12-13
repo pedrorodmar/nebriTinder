@@ -3,5 +3,7 @@ module.exports = {
     ...require("./estadisticas"),
     ...require("./moderacion"),
     ...require("./usuarios"),
-    ...require("./denuncias")
+    ...require("./denuncias"),
+    ...require("./contenido"),
+    ...require("./catalogos")
 };

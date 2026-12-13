@@ -1337,3 +1337,226 @@ GET {{baseUrl}}/api/admin/denuncias
 
 ### CONSULTAR ESTADISTICAS ACTUALIZADAS
 GET {{baseUrl}}/api/admin/estadisticas
+
+
+--------------- terceras pruebas admin ---------------------
+
+@idPerfilModerar = 7
+@idFotoModerar = 12
+@idMatchModerar = 4
+@idSesionCancelar = 6
+@idPreguntaNueva = 16
+@idInteresNuevo = 24
+@idInteresUtilizado = 1
+
+### LOGIN ADMINISTRADOR
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin@ejemplo.com",
+    "password": "NebriAdmin17!"
+}
+
+### CONSULTAR PERFILES
+GET {{baseUrl}}/api/admin/perfiles
+
+### MODERAR PERFIL
+PUT {{baseUrl}}/api/admin/perfiles/{{idPerfilModerar}}/moderar
+
+### CONSULTAR FOTOGRAFIAS
+GET {{baseUrl}}/api/admin/fotografias
+
+### RECHAZAR FOTOGRAFIA
+PUT {{baseUrl}}/api/admin/fotografias/{{idFotoModerar}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "rechazada"
+}
+
+### INTENTAR RECHAZAR FOTOGRAFIA OTRA VEZ
+PUT {{baseUrl}}/api/admin/fotografias/{{idFotoModerar}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "rechazada"
+}
+
+### APROBAR FOTOGRAFIA
+PUT {{baseUrl}}/api/admin/fotografias/{{idFotoModerar}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "aprobada"
+}
+
+### ESTADO DE FOTOGRAFIA INCORRECTO
+PUT {{baseUrl}}/api/admin/fotografias/{{idFotoModerar}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "eliminada"
+}
+
+### CONSULTAR MATCHES
+GET {{baseUrl}}/api/admin/matches
+
+### DESACTIVAR MATCH
+DELETE {{baseUrl}}/api/admin/matches/{{idMatchModerar}}
+
+### INTENTAR DESACTIVARLO OTRA VEZ
+DELETE {{baseUrl}}/api/admin/matches/{{idMatchModerar}}
+
+### CONSULTAR SESIONES A CIEGAS
+GET {{baseUrl}}/api/admin/sesiones-ciegas
+
+### CANCELAR SESION A CIEGAS
+PUT {{baseUrl}}/api/admin/sesiones-ciegas/{{idSesionCancelar}}/cancelar
+
+### INTENTAR CANCELARLA OTRA VEZ
+PUT {{baseUrl}}/api/admin/sesiones-ciegas/{{idSesionCancelar}}/cancelar
+
+###
+
+### CREAR PREGUNTA
+POST {{baseUrl}}/api/admin/preguntas-ciegas
+Content-Type: application/json
+
+{
+    "enunciado": "¿Qué superpoder te gustaría tener?",
+    "categoria": "personalidad"
+}
+
+### CONSULTAR PREGUNTAS
+GET {{baseUrl}}/api/admin/preguntas-ciegas
+
+### MODIFICAR PREGUNTA
+PUT {{baseUrl}}/api/admin/preguntas-ciegas/{{idPreguntaNueva}}
+Content-Type: application/json
+
+{
+    "enunciado": "¿Qué superpoder elegirías y por qué?",
+    "categoria": "personalidad"
+}
+
+### DESACTIVAR PREGUNTA
+DELETE {{baseUrl}}/api/admin/preguntas-ciegas/{{idPreguntaNueva}}
+
+### INTENTAR DESACTIVARLA DE NUEVO
+DELETE {{baseUrl}}/api/admin/preguntas-ciegas/{{idPreguntaNueva}}
+
+### REACTIVAR PREGUNTA
+PUT {{baseUrl}}/api/admin/preguntas-ciegas/{{idPreguntaNueva}}
+Content-Type: application/json
+
+{
+    "enunciado": "¿Qué superpoder elegirías y por qué?",
+    "categoria": "personalidad",
+    "activa": true
+}
+
+### CREAR PREGUNTA VACIA
+POST {{baseUrl}}/api/admin/preguntas-ciegas
+Content-Type: application/json
+
+{
+    "enunciado": "",
+    "categoria": "personalidad"
+}
+
+###
+
+### CREAR INTERES
+POST {{baseUrl}}/api/admin/intereses
+Content-Type: application/json
+
+{
+    "nombre": "Astronomía",
+    "categoria": "Ciencia",
+    "descripcion": "Observación del espacio y los astros"
+}
+
+### INTENTAR CREAR INTERES DUPLICADO
+POST {{baseUrl}}/api/admin/intereses
+Content-Type: application/json
+
+{
+    "nombre": "Astronomía",
+    "categoria": "Ciencia",
+    "descripcion": "Observación del espacio y los astros"
+}
+
+### CONSULTAR INTERESES
+GET {{baseUrl}}/api/admin/intereses
+
+### MODIFICAR INTERES
+PUT {{baseUrl}}/api/admin/intereses/{{idInteresNuevo}}
+Content-Type: application/json
+
+{
+    "nombre": "Astronomía",
+    "categoria": "Ciencia",
+    "descripcion": "Exploración del universo y observación astronómica"
+}
+
+### INTENTAR ELIMINAR INTERES UTILIZADO
+DELETE {{baseUrl}}/api/admin/intereses/{{idInteresUtilizado}}
+
+### ELIMINAR INTERES NUEVO
+DELETE {{baseUrl}}/api/admin/intereses/{{idInteresNuevo}}
+
+### INTENTAR ELIMINARLO DE NUEVO
+DELETE {{baseUrl}}/api/admin/intereses/{{idInteresNuevo}}
+
+###
+
+### LOGOUT ADMINISTRADOR
+POST {{baseUrl}}/api/auth/logout
+
+### LOGIN USUARIO NORMAL
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba15@ejemplo.com",
+    "password": "NebriPrueba15!"
+}
+
+### INTENTAR MODERAR PERFIL
+PUT {{baseUrl}}/api/admin/perfiles/{{idPerfilModerar}}/moderar
+
+### INTENTAR MODERAR FOTOGRAFIA
+PUT {{baseUrl}}/api/admin/fotografias/{{idFotoModerar}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "rechazada"
+}
+
+### INTENTAR DESACTIVAR MATCH
+DELETE {{baseUrl}}/api/admin/matches/{{idMatchModerar}}
+
+### INTENTAR CANCELAR SESION
+PUT {{baseUrl}}/api/admin/sesiones-ciegas/{{idSesionCancelar}}/cancelar
+
+### INTENTAR CREAR PREGUNTA
+POST {{baseUrl}}/api/admin/preguntas-ciegas
+Content-Type: application/json
+
+{
+    "enunciado": "Pregunta no autorizada",
+    "categoria": "prueba"
+}
+
+### INTENTAR CREAR INTERES
+POST {{baseUrl}}/api/admin/intereses
+Content-Type: application/json
+
+{
+    "nombre": "Interés no autorizado",
+    "categoria": "prueba",
+    "descripcion": "Prueba de seguridad"
+}
+
+###

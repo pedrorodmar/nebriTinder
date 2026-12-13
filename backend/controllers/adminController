@@ -512,12 +512,597 @@ const gestionarDenuncia = async (req, res) => {
     }
 };
 
+const gestionarRegistro = async (
+    req,
+    res,
+    parametro,
+    operacion
+) => {
+
+    try {
+
+        const id = parametro
+            ? Number(req.params[parametro])
+            : null;
+
+        if (
+            parametro &&
+            (!Number.isSafeInteger(id) || id <= 0)
+        ) {
+            return res.status(400).json({
+                mensaje: "Identificador incorrecto"
+            });
+        }
+
+        const resultado =
+            await adminQueries.ejecutarTransaccionAdmin(
+                async (transaction) => {
+                    return await operacion(id, transaction);
+                }
+            );
+
+        if (resultado.status < 300) {
+
+            console.info("Acción administrativa", {
+                id_administrador: req.usuario.id_usuario,
+                metodo: req.method,
+                ruta: req.originalUrl,
+                fecha: new Date()
+            });
+        }
+
+        return res.status(resultado.status).json(resultado);
+
+    } catch (error) {
+
+        if (error.name === "SequelizeUniqueConstraintError") {
+            return res.status(409).json({
+                mensaje: "Ya existe un registro con esos datos"
+            });
+        }
+
+        if (error.name === "SequelizeForeignKeyConstraintError") {
+            return res.status(409).json({
+                mensaje: "El registro tiene relaciones con otros datos"
+            });
+        }
+
+        console.error("Error administrativo:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al realizar la operación"
+        });
+    }
+};
+
+const textoValido = (texto, longitudMaxima) => {
+
+    return (
+        typeof texto === "string" &&
+        texto.trim().length > 0 &&
+        texto.trim().length <= longitudMaxima
+    );
+};
+
+const moderarPerfil = async (req, res) => {
+
+    return gestionarRegistro(
+        req,
+        res,
+        "id_perfil",
+        async (id_perfil, transaction) => {
+
+            const perfil = await adminQueries.buscarPerfilAdmin(
+                id_perfil,
+                transaction
+            );
+
+            if (!perfil) {
+                return {
+                    status: 404,
+                    mensaje: "Perfil no encontrado"
+                };
+            }
+
+            await adminQueries.actualizarContenidoAdmin(
+                perfil,
+                {
+                    descripcion: "Descripción retirada por moderación."
+                },
+                transaction
+            );
+
+            return {
+                status: 200,
+                mensaje: "Perfil moderado correctamente",
+                perfil
+            };
+        }
+    );
+};
+
+const moderarFotografia = async (req, res) => {
+
+    const { estado_moderacion } = req.body || {};
+
+    if (
+        !["aprobada", "rechazada"].includes(estado_moderacion)
+    ) {
+        return res.status(400).json({
+            mensaje: "Estado de moderación incorrecto"
+        });
+    }
+
+    return gestionarRegistro(
+        req,
+        res,
+        "id_foto",
+        async (id_foto, transaction) => {
+
+            const fotografia =
+                await adminQueries.buscarFotografiaAdmin(
+                    id_foto,
+                    transaction
+                );
+
+            if (!fotografia) {
+                return {
+                    status: 404,
+                    mensaje: "Fotografía no encontrada"
+                };
+            }
+
+            if (
+                fotografia.estado_moderacion === estado_moderacion
+            ) {
+                return {
+                    status: 409,
+                    mensaje: "La fotografía ya tiene ese estado"
+                };
+            }
+
+            const datos = {
+                estado_moderacion
+            };
+
+            // Una fotografía rechazada no puede ser principal
+            if (estado_moderacion === "rechazada") {
+                datos.es_principal = false;
+            }
+
+            await adminQueries.actualizarContenidoAdmin(
+                fotografia,
+                datos,
+                transaction
+            );
+
+            return {
+                status: 200,
+                mensaje: "Fotografía moderada correctamente",
+                fotografia
+            };
+        }
+    );
+};
+
+const desactivarMatchAdmin = async (req, res) => {
+
+    return gestionarRegistro(
+        req,
+        res,
+        "id_match",
+        async (id_match, transaction) => {
+
+            const match = await adminQueries.buscarMatchAdmin(
+                id_match,
+                transaction
+            );
+
+            if (!match) {
+                return {
+                    status: 404,
+                    mensaje: "Match no encontrado"
+                };
+            }
+
+            if (match.estado !== "Activo") {
+                return {
+                    status: 409,
+                    mensaje: "El match ya está desactivado"
+                };
+            }
+
+            await adminQueries.actualizarContenidoAdmin(
+                match,
+                {
+                    estado: "Desactivado"
+                },
+                transaction
+            );
+
+            await adminQueries.retirarInteraccionesAdmin(
+                match.id_usuario1,
+                match.id_usuario2,
+                transaction
+            );
+
+            return {
+                status: 200,
+                mensaje: "Match desactivado correctamente",
+                match
+            };
+        }
+    );
+};
+
+const cancelarSesionAdmin = async (req, res) => {
+
+    return gestionarRegistro(
+        req,
+        res,
+        "id_sesion",
+        async (id_sesion, transaction) => {
+
+            const sesion = await adminQueries.buscarSesionAdmin(
+                id_sesion,
+                transaction
+            );
+
+            if (!sesion) {
+                return {
+                    status: 404,
+                    mensaje: "Sesión no encontrada"
+                };
+            }
+
+            if (sesion.estado !== "En proceso") {
+                return {
+                    status: 409,
+                    mensaje: "La sesión ya no está activa"
+                };
+            }
+
+            await adminQueries.actualizarContenidoAdmin(
+                sesion,
+                {
+                    estado: "Cancelado",
+                    fecha_fin: new Date()
+                },
+                transaction
+            );
+
+            return {
+                status: 200,
+                mensaje: "Sesión cancelada por el administrador",
+                sesion
+            };
+        }
+    );
+};
+
+const crearPreguntaAdmin = async (req, res) => {
+
+    const { enunciado, categoria } = req.body || {};
+
+    if (
+        !textoValido(enunciado, 1000) ||
+        !textoValido(categoria, 50)
+    ) {
+        return res.status(400).json({
+            mensaje: "Enunciado o categoría incorrectos"
+        });
+    }
+
+    return gestionarRegistro(
+        req,
+        res,
+        null,
+        async (id, transaction) => {
+
+            const pregunta =
+                await adminQueries.crearPreguntaAdmin({
+                    enunciado: enunciado.trim(),
+                    categoria: categoria.trim(),
+                    activa: true
+                }, transaction);
+
+            return {
+                status: 201,
+                mensaje: "Pregunta creada correctamente",
+                pregunta
+            };
+        }
+    );
+};
+
+const modificarPreguntaAdmin = async (req, res) => {
+
+    const { enunciado, categoria, activa } = req.body || {};
+
+    if (
+        !textoValido(enunciado, 1000) ||
+        !textoValido(categoria, 50) ||
+        (activa !== undefined && typeof activa !== "boolean")
+    ) {
+        return res.status(400).json({
+            mensaje: "Datos de la pregunta incorrectos"
+        });
+    }
+
+    return gestionarRegistro(
+        req,
+        res,
+        "id_pregunta",
+        async (id_pregunta, transaction) => {
+
+            const pregunta =
+                await adminQueries.buscarPreguntaAdmin(
+                    id_pregunta,
+                    transaction
+                );
+
+            if (!pregunta) {
+                return {
+                    status: 404,
+                    mensaje: "Pregunta no encontrada"
+                };
+            }
+
+            const totalRespuestas =
+                await adminQueries.contarRespuestasPregunta(
+                    id_pregunta,
+                    transaction
+                );
+
+            if (
+                totalRespuestas > 0 &&
+                pregunta.enunciado !== enunciado.trim()
+            ) {
+                return {
+                    status: 409,
+                    mensaje: "No puedes modificar el enunciado de una pregunta respondida"
+                };
+            }
+
+            const datos = {
+                enunciado: enunciado.trim(),
+                categoria: categoria.trim()
+            };
+
+            if (activa !== undefined) {
+                datos.activa = activa;
+            }
+
+            await adminQueries.actualizarContenidoAdmin(
+                pregunta,
+                datos,
+                transaction
+            );
+
+            return {
+                status: 200,
+                mensaje: "Pregunta modificada correctamente",
+                pregunta
+            };
+        }
+    );
+};
+
+const desactivarPreguntaAdmin = async (req, res) => {
+
+    return gestionarRegistro(
+        req,
+        res,
+        "id_pregunta",
+        async (id_pregunta, transaction) => {
+
+            const pregunta =
+                await adminQueries.buscarPreguntaAdmin(
+                    id_pregunta,
+                    transaction
+                );
+
+            if (!pregunta) {
+                return {
+                    status: 404,
+                    mensaje: "Pregunta no encontrada"
+                };
+            }
+
+            if (!pregunta.activa) {
+                return {
+                    status: 409,
+                    mensaje: "La pregunta ya está desactivada"
+                };
+            }
+
+            await adminQueries.actualizarContenidoAdmin(
+                pregunta,
+                {
+                    activa: false
+                },
+                transaction
+            );
+
+            return {
+                status: 200,
+                mensaje: "Pregunta desactivada correctamente",
+                pregunta
+            };
+        }
+    );
+};
+
+const crearInteresAdmin = async (req, res) => {
+
+    const {
+        nombre,
+        categoria,
+        descripcion
+    } = req.body || {};
+
+    if (
+        !textoValido(nombre, 100) ||
+        !textoValido(categoria, 50) ||
+        !textoValido(descripcion, 255)
+    ) {
+        return res.status(400).json({
+            mensaje: "Datos del interés incorrectos"
+        });
+    }
+
+    return gestionarRegistro(
+        req,
+        res,
+        null,
+        async (id, transaction) => {
+
+            const interes =
+                await adminQueries.crearInteresAdmin({
+                    nombre: nombre.trim(),
+                    categoria: categoria.trim(),
+                    descripcion: descripcion.trim()
+                }, transaction);
+
+            return {
+                status: 201,
+                mensaje: "Interés creado correctamente",
+                interes
+            };
+        }
+    );
+};
+
+const modificarInteresAdmin = async (req, res) => {
+
+    const {
+        nombre,
+        categoria,
+        descripcion
+    } = req.body || {};
+
+    if (
+        !textoValido(nombre, 100) ||
+        !textoValido(categoria, 50) ||
+        !textoValido(descripcion, 255)
+    ) {
+        return res.status(400).json({
+            mensaje: "Datos del interés incorrectos"
+        });
+    }
+
+    return gestionarRegistro(
+        req,
+        res,
+        "id_interes",
+        async (id_interes, transaction) => {
+
+            const interes =
+                await adminQueries.buscarInteresAdmin(
+                    id_interes,
+                    transaction
+                );
+
+            if (!interes) {
+                return {
+                    status: 404,
+                    mensaje: "Interés no encontrado"
+                };
+            }
+
+            await adminQueries.actualizarContenidoAdmin(
+                interes,
+                {
+                    nombre: nombre.trim(),
+                    categoria: categoria.trim(),
+                    descripcion: descripcion.trim()
+                },
+                transaction
+            );
+
+            return {
+                status: 200,
+                mensaje: "Interés modificado correctamente",
+                interes
+            };
+        }
+    );
+};
+
+const eliminarInteresAdmin = async (req, res) => {
+
+    return gestionarRegistro(
+        req,
+        res,
+        "id_interes",
+        async (id_interes, transaction) => {
+
+            const interes =
+                await adminQueries.buscarInteresAdmin(
+                    id_interes,
+                    transaction
+                );
+
+            if (!interes) {
+                return {
+                    status: 404,
+                    mensaje: "Interés no encontrado"
+                };
+            }
+
+            const totalUsuarios =
+                await adminQueries.contarUsuariosInteres(
+                    id_interes,
+                    transaction
+                );
+
+            if (totalUsuarios > 0) {
+                return {
+                    status: 409,
+                    mensaje: "No puedes eliminar un interés utilizado por usuarios",
+                    totalUsuarios
+                };
+            }
+
+            await adminQueries.eliminarInteresAdmin(
+                interes,
+                transaction
+            );
+
+            return {
+                status: 200,
+                mensaje: "Interés eliminado correctamente"
+            };
+        }
+    );
+};
+
 module.exports = {
+
+    // Bloque 1 - Consultas generales
     consultarRecurso,
     obtenerEstadisticas,
     obtenerMensajesAdmin,
     obtenerRespuestasAdmin,
+
+    // Bloque 2 - Cuentas y seguridad
     suspenderUsuario,
     reactivarUsuario,
-    gestionarDenuncia
+    gestionarDenuncia,
+
+    // Bloque 3 - Moderación
+    moderarPerfil,
+    moderarFotografia,
+    desactivarMatchAdmin,
+    cancelarSesionAdmin,
+
+    // Bloque 4 - Preguntas a ciegas
+    crearPreguntaAdmin,
+    modificarPreguntaAdmin,
+    desactivarPreguntaAdmin,
+
+    // Bloque 5 - Intereses
+    crearInteresAdmin,
+    modificarInteresAdmin,
+    eliminarInteresAdmin
 };
