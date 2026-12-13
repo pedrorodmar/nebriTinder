@@ -3,8 +3,12 @@ const QRCode = require("qrcode");
 const {
     generarCodigoTicketQR,
     verificarCodigoTicketQR,
-    buscarParticipacionPorId
 } = require("../utils/ticketQR");
+
+const {
+    buscarParticipacionPorId,
+    registrarCheckinEnBD
+} = require("../queries/eventos/participaciones");
 
 const {
     buscarEventoPorId,
