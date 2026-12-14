@@ -1,5 +1,6 @@
 const socialQueries = require("../queries/social");
 const perfilesQueries = require("../queries/perfiles");
+const premiumQueries = require("../queries/premiumGundo"); //luego cambia el nombre de las carpetas y archivos
 
 // Días de ocultación tras retirar un like
 const DIAS_OCULTACION = 7;
@@ -29,14 +30,13 @@ const calcularEdad = (fecha_nacimiento) => {
 
 // Dar like a otro usuario
 const darLike = async (req, res) => {
+
     try {
-        // El emisor se obtiene de la sesión JWT
-        const id_emisor = req.usuario.id_usuario;
 
-        // El receptor se recibe por el body
-        const id_receptor = Number(req.body.id_receptor);
+        const id_emisor = Number(req.usuario.id_usuario);
+        const id_receptor = Number(req.body?.id_receptor);
 
-        // Validar el ID del receptor
+        // Validar el receptor
         if (!Number.isSafeInteger(id_receptor) || id_receptor <= 0) {
             return res.status(400).json({
                 mensaje: "ID del receptor no válido"
@@ -50,111 +50,201 @@ const darLike = async (req, res) => {
             });
         }
 
-        // Comprobar que el receptor existe y está activo
-        const receptor = await socialQueries.buscarUsuario(id_receptor);
+        const resultado =
+            await socialQueries.ejecutarTransaccion(
+                async transaction => {
 
-        if (!receptor || receptor.estado_cuenta !== "activo") {
-            return res.status(404).json({
-                mensaje: "Usuario receptor no encontrado o inactivo"
-            });
-        }
-        
+                    // Bloquear temporalmente las cuentas
+                    const usuarios =
+                        await socialQueries.bloquearUsuariosLike(
+                            id_emisor,
+                            id_receptor,
+                            transaction
+                        );
 
-        // Comprobar bloqueos en ambas direcciones
-        const bloqueo = await socialQueries.buscarBloqueo(
-            id_emisor,
-            id_receptor
-        );
+                    const emisor = usuarios.find(
+                        usuario =>
+                            Number(usuario.id_usuario) === id_emisor
+                    );
 
-        if (bloqueo) {
-            return res.status(403).json({
-                mensaje: "No puedes dar like a este usuario"
-            });
-        }
+                    const receptor = usuarios.find(
+                        usuario =>
+                            Number(usuario.id_usuario) === id_receptor
+                    );
 
-        
-        // Buscar una interacción anterior
-        const interaccionExistente =
-            await socialQueries.buscarInteraccion(
-                id_emisor,
-                id_receptor
-            );
+                    // Comprobar el emisor
+                    if (!emisor || emisor.estado_cuenta !== "activo" || emisor.rol !== "usuario") {
+                        return {
+                            status: 403,
+                            mensaje: "Tu cuenta no está disponible"
+                        };
+                    }
 
-        let nuevoLike;
+                    // Comprobar el receptor
+                    if (!receptor || receptor.estado_cuenta !== "activo" || receptor.rol !== "usuario") {
+                        return {
+                            status: 404,
+                            mensaje: "Usuario receptor no encontrado o inactivo"
+                        };
+                    }
 
-        if (interaccionExistente) {
+                    // Comprobar bloqueos
+                    const bloqueo =
+                        await socialQueries.buscarBloqueo(
+                            id_emisor,
+                            id_receptor,
+                            transaction
+                        );
 
-            // Si ya era un LIKE, evitar duplicados
-            if (interaccionExistente.tipo === "LIKE") {
-                return res.status(409).json({
-                    mensaje: "Ya has dado like a este usuario"
-                });
-            }
+                    if (bloqueo) {
+                        return {
+                            status: 403,
+                            mensaje: "No puedes dar like a este usuario"
+                        };
+                    }
 
-            // Si era un DISLIKE o RETIRADO, cambiarlo a LIKE
-            await socialQueries.actualizarInteraccion(
-                interaccionExistente,
-                {
-                    tipo: "LIKE",
-                    fecha_interaccion: new Date()
+                    // Buscar una interacción anterior
+                    const interaccionExistente =
+                        await socialQueries.buscarInteraccion(
+                            id_emisor,
+                            id_receptor,
+                            transaction
+                        );
+
+                    // Evitar likes duplicados
+                    if (interaccionExistente && interaccionExistente.tipo === "LIKE") {
+                        return {
+                            status: 409,
+                            mensaje: "Ya has dado like a este usuario"
+                        };
+                    }
+
+                    // Obtener los likes disponibles
+                    const fecha = obtenerFechaConsumo();
+
+                    const disponibilidad =
+                        await calcularLikesDisponibles(
+                            id_emisor,
+                            fecha,
+                            transaction
+                        );
+
+                    if (!disponibilidad) {
+                        return {
+                            status: 409,
+                            mensaje: "No existe un plan disponible"
+                        };
+                    }
+
+                    // Comprobar el límite diario
+                    if (disponibilidad.restantes <= 0) {
+                        return {
+                            status: 429,
+                            mensaje: "Has alcanzado el límite diario de likes",
+                            limite: disponibilidad.limite,
+                            likes_restantes: 0
+                        };
+                    }
+
+                    let nuevoLike;
+
+                    // Actualizar una interacción anterior
+                    if (interaccionExistente) {
+
+                        await socialQueries.actualizarInteraccion(
+                            interaccionExistente,
+                            {
+                                tipo: "LIKE",
+                                fecha_interaccion: new Date()
+                            },
+                            transaction
+                        );
+
+                        nuevoLike = interaccionExistente;
+
+                    } else {
+
+                        // Crear una nueva interacción
+                        nuevoLike =
+                            await socialQueries.crearInteraccion({
+                                id_emisor,
+                                id_receptor,
+                                tipo: "LIKE",
+                                fecha_interaccion: new Date()
+                            }, transaction);
+                    }
+
+                    // Registrar el consumo del like
+                    const consumo =
+                        await socialQueries.registrarConsumoLike(
+                            id_emisor,
+                            fecha,
+                            disponibilidad.consumo,
+                            transaction
+                        );
+
+                    const likes_restantes = Math.max(
+                        0,
+                        disponibilidad.limite - consumo.likes_usados
+                    );
+
+                    // Buscar un posible like recíproco
+                    const likeReciproco =
+                        await socialQueries.buscarInteraccion(
+                            id_receptor,
+                            id_emisor,
+                            transaction
+                        );
+
+                    if (likeReciproco && likeReciproco.tipo === "LIKE") {
+
+                        const id_usuario1 = Math.min(id_emisor, id_receptor);
+
+                        const id_usuario2 = Math.max(id_emisor, id_receptor);
+
+                        // Comprobar si ya existe un match
+                        let match =
+                            await socialQueries.buscarMatchActivo(
+                                id_usuario1,
+                                id_usuario2,
+                                transaction
+                            );
+
+                        // Crear el match
+                        if (!match) {
+
+                            match = await socialQueries.crearMatch({
+                                id_usuario1,
+                                id_usuario2,
+                                fecha_match: new Date(),
+                                estado: "Activo"
+                            }, transaction);
+                        }
+
+                        return {
+                            status: 201,
+                            mensaje: "¡Es un MATCH!",
+                            like: nuevoLike,
+                            match,
+                            likes_restantes
+                        };
+                    }
+
+                    return {
+                        status: 201,
+                        mensaje: "Like registrado correctamente",
+                        like: nuevoLike,
+                        likes_restantes
+                    };
                 }
             );
 
-            nuevoLike = interaccionExistente;
+        const { status, ...datos } = resultado;
 
-        } else {
-
-            nuevoLike = await socialQueries.crearInteraccion({
-                id_emisor,
-                id_receptor,
-                tipo: "LIKE",
-                fecha_interaccion: new Date()
-            });
-        }
-        
-        // Buscar si el receptor ya nos dio like
-        const likeReciproco =
-            await socialQueries.buscarLikeReciproco(
-                id_emisor,
-                id_receptor
-            );
-
-        if (likeReciproco) {
-
-            // Ordenar los identificadores
-            const id_usuario1 = Math.min(id_emisor, id_receptor);
-            const id_usuario2 = Math.max(id_emisor, id_receptor);
-
-            // Comprobar si ya existe un match activo
-            let match = await socialQueries.buscarMatchActivo(
-                id_usuario1,
-                id_usuario2
-            );
-
-            // Crear el match si todavía no existe
-            if (!match) {
-                match = await socialQueries.crearMatch({
-                    id_usuario1,
-                    id_usuario2,
-                    fecha_match: new Date(),
-                    estado: "Activo"
-                });
-            }
-
-            return res.status(201).json({
-                mensaje: "¡Es un MATCH!",
-                like: nuevoLike,
-                match
-            });
-        }
-
-        // Si no hay reciprocidad, guardar solo el like
-        return res.status(201).json({
-            mensaje: "Like registrado correctamente",
-            like: nuevoLike
-        });
+        return res.status(status).json(datos);
 
     } catch (error) {
+
         console.error("Error al dar like:", error);
 
         return res.status(500).json({
@@ -676,7 +766,96 @@ return res.status(200).json(resultado);
     }
 };
 
+//agregamos estas dos nuevas funciones auxiliares que utilizan las queries de planes
 
+// Obtener la fecha actual utilizando el horario español peninsular
+const obtenerFechaConsumo = () => {
+
+    const partes = new Intl.DateTimeFormat("es-ES", {
+        timeZone: "Europe/Madrid",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(new Date());
+
+    const obtenerParte = tipo =>
+        partes.find(parte => parte.type === tipo).value;
+
+    return `${obtenerParte("year")}-${obtenerParte("month")}-${obtenerParte("day")}`;
+};
+
+// Obtener el límite y consumo diario del usuario
+const calcularLikesDisponibles = async (id_usuario, fecha, transaction) => {
+
+    const datosPlan =
+        await premiumQueries.obtenerPlanUsuario(
+            id_usuario,
+            transaction
+        );
+
+    if (!datosPlan) {
+        return null;
+    }
+
+    const consumo =
+        await socialQueries.buscarConsumoLikes(
+            id_usuario,
+            fecha,
+            transaction
+        );
+
+    const limite = Number(datosPlan.plan.likes_diarios);
+
+    const usados = consumo
+        ? Number(consumo.likes_usados)
+        : 0;
+
+    return {
+        plan: datosPlan.plan.nombre,
+        limite,
+        usados,
+        restantes: Math.max(0, limite - usados),
+        consumo
+    };
+};
+
+// Consultar el consumo y límite diario de likes
+const obtenerLimiteLikes = async (req, res) => {
+
+    try {
+
+        const id_usuario = req.usuario.id_usuario;
+        const fecha = obtenerFechaConsumo();
+
+        const disponibilidad =
+            await calcularLikesDisponibles(
+                id_usuario,
+                fecha
+            );
+
+        if (!disponibilidad) {
+            return res.status(409).json({
+                mensaje: "No existe un plan disponible"
+            });
+        }
+
+        return res.status(200).json({
+            fecha,
+            plan: disponibilidad.plan,
+            likes_diarios: disponibilidad.limite,
+            likes_usados: disponibilidad.usados,
+            likes_restantes: disponibilidad.restantes
+        });
+
+    } catch (error) {
+
+        console.error("Error al consultar límite:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al consultar el límite de likes"
+        });
+    }
+};
 
 module.exports = {
     darLike,
@@ -684,5 +863,8 @@ module.exports = {
     obtenerMatches,
     retirarLike,
     deshacerMatch,
-    obtenerRecomendaciones
+    obtenerRecomendaciones,
+    obtenerFechaConsumo,
+    calcularLikesDisponibles,
+    obtenerLimiteLikes,
 };
