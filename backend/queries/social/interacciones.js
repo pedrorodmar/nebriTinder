@@ -7,7 +7,7 @@ const buscarUsuario = async (id_usuario) => {
 };
 
 // Buscar bloqueos entre dos usuarios
-const buscarBloqueo = async (id_emisor, id_receptor) => {
+const buscarBloqueo = async (id_emisor, id_receptor, transaction) => {
     return await Bloqueo.findOne({
         where: {
             [Op.or]: [
@@ -20,48 +20,42 @@ const buscarBloqueo = async (id_emisor, id_receptor) => {
                     id_bloqueado: id_emisor
                 }
             ]
-        }
-    });
-};
-
-// Buscar una interacción existente
-const buscarInteraccion = async (
-    id_emisor,
-    id_receptor,
-    transaction
-) => {
-    return await Interaccion.findOne({
-        where: {
-            id_emisor,
-            id_receptor
         },
         transaction
     });
 };
 
-// Crear una interacción
+// Buscar una interacción entre dos usuarios
+const buscarInteraccion = async (id_emisor, id_receptor, transaction) => {
+
+    return await Interaccion.findOne({
+        where: {
+            id_emisor,
+            id_receptor
+        },
+        transaction,
+        lock: transaction ? true : undefined
+    });
+};
+
+// Crear una nueva interacción
 const crearInteraccion = async (datos, transaction) => {
+
     return await Interaccion.create(datos, {
         transaction
     });
 };
 
 // Actualizar una interacción existente
-const actualizarInteraccion = async (
-    interaccion,
-    datos,
-    transaction
-) => {
+const actualizarInteraccion = async (interaccion, datos, transaction) => {
+
     return await interaccion.update(datos, {
         transaction
     });
 };
 
 // Comprobar si existe un like recíproco
-const buscarLikeReciproco = async (
-    id_emisor,
-    id_receptor
-) => {
+const buscarLikeReciproco = async (id_emisor, id_receptor) => {
     return await Interaccion.findOne({
         where: {
             id_emisor: id_receptor,

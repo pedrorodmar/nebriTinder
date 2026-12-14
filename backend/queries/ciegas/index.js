@@ -3,5 +3,6 @@ module.exports = {
     ...require("./sesiones"),
     ...require("./activaciones"),
     ...require("./respuestas"),
-    ...require("./revelacion")
+    ...require("./revelacion"),
+    ...require("./consumo")
 };

@@ -1,0 +1,370 @@
+
+//no se si te aparecerán estos usuarios que uso yo en mi bbdd, pero con estos logins te
+//deberían funcionar, sino haz los logins y en phpadmin mete esta query para ver que 
+//idUsuario tienen:
+//SELECT u.id_usuario, u.email
+//FROM usuario u
+//WHERE u.id_usuario <> 15
+//AND u.estado_cuenta = 'activo'
+//AND u.rol = 'usuario'
+//AND NOT EXISTS (
+//    SELECT 1
+//    FROM interaccion i
+//    WHERE i.id_emisor = 15
+//    AND i.id_receptor = u.id_usuario
+//    AND i.tipo = 'LIKE'
+//)
+//AND NOT EXISTS (
+//    SELECT 1
+//    FROM bloqueo b
+//    WHERE (
+//        b.id_bloqueador = 15
+//        AND b.id_bloqueado = u.id_usuario
+//    )
+//    OR (
+//        b.id_bloqueador = u.id_usuario
+//        AND b.id_bloqueado = 15
+//    )
+//);
+
+
+//esto sirve a modo de constantes a la hora de realizar las pruebas en http
+//los ponemos arriba del todo para que se apliquen durante todo el archivo de pruebas
+//no uso el usuario 15 porque lo desactivé ayer con las pruebas de admin xDD
+@baseUrl = http://localhost:2000
+
+# Usuario 16
+@idUsuario = 16
+@emailUsuario = prueba16@ejemplo.com
+@passwordUsuario = NebriPrueba16!
+
+# Usuario 18
+@idUsuario2 = 18
+@emailUsuario2 = prueba-suspension@ejemplo.com
+@passwordUsuario2 = NebriSuspension18!
+
+# Usuario 19
+@idUsuario3 = 19
+@emailUsuario3 = prueba-verificacion-aprobar@ejemplo.com
+@passwordUsuario3 = NebriVerificacion19!
+
+# Usuario 20
+@idUsuario4 = 20
+@emailUsuario4 = prueba-verificacion-rechazar@ejemplo.com
+@passwordUsuario4 = NebriVerificacion20!
+
+# Administrador
+@idAdmin = 17
+@emailAdmin = admin@ejemplo.com
+@passwordAdmin = NebriAdmin17!
+
+# Pruebas de likes
+@idReceptorLike1 = 18
+@idReceptorLike2 = 19
+
+//si no te aparecen los usuarios con estos los registras en tu bbdd, si quieres usar el
+//usuario15 simplemente cambia el idUsuario de alguno de los de arriba!! ya que lo estoy haciendo
+//todo por constantes, solo en este archivo para ahorrar tiempo, en el mio tengo la mitad de constantes
+
+
+### REGISTRAR USUARIO 16
+POST {{baseUrl}}/api/usuarios
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario}}",
+    "password": "{{passwordUsuario}}"
+}
+
+### REGISTRAR USUARIO 18
+POST {{baseUrl}}/api/usuarios
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario2}}",
+    "password": "{{passwordUsuario2}}"
+}
+
+### REGISTRAR USUARIO 19
+POST {{baseUrl}}/api/usuarios
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario3}}",
+    "password": "{{passwordUsuario3}}"
+}
+
+### REGISTRAR USUARIO 20
+POST {{baseUrl}}/api/usuarios
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario4}}",
+    "password": "{{passwordUsuario4}}"
+}
+
+##################
+//uso tantas almuadillas para así diferenciar que es cada cosa y cuando he agregado una nueva, que sino me pierdo
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario}}",
+    "password": "{{passwordUsuario}}"
+}
+
+### LOGIN USUARIO 18
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario2}}",
+    "password": "{{passwordUsuario2}}"
+}
+
+### LOGIN USUARIO 19
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario3}}",
+    "password": "{{passwordUsuario3}}"
+}
+
+### LOGIN USUARIO 20
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario4}}",
+    "password": "{{passwordUsuario4}}"
+}
+
+### LOGIN ADMINISTRADOR
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailAdmin}}",
+    "password": "{{passwordAdmin}}"
+}
+
+### LOGOUT
+POST {{baseUrl}}/api/auth/logout
+
+###
+//con esta query comprobamos que existen los usuarios, una vez hemos hecho el login, con todos los datos indispensables
+
+// SELECT
+//     id_usuario,
+//     email,
+//     rol,
+//     estado_cuenta,
+//     email_verificado
+// FROM usuario
+// WHERE email IN (
+//     'prueba16@ejemplo.com',
+//     'prueba-suspension@ejemplo.com',
+//     'prueba-verificacion-aprobar@ejemplo.com',
+//     'prueba-verificacion-rechazar@ejemplo.com',
+//     'admin@ejemplo.com'
+// );
+
+###################
+### COMPROBAR QUE QUEDA UN LIKE
+GET {{baseUrl}}/api/social/likes/limite
+
+### CONSUMIR EL ULTIMO LIKE
+POST {{baseUrl}}/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idReceptorLike1}}
+}
+
+### INTENTAR SUPERAR EL LIMITE
+POST {{baseUrl}}/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idReceptorLike2}}
+}
+
+### CONSULTAR LIMITE AGOTADO
+GET {{baseUrl}}/api/social/likes/limite
+
+### RETIRAR EL ULTIMO LIKE
+DELETE {{baseUrl}}/api/social/likes/{{idReceptorLike1}}
+
+### INTENTAR DAR LIKE DESPUES DE RETIRARLO
+POST {{baseUrl}}/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idReceptorLike2}}
+}
+
+##################
+
+@idSesionCiegas = 9
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario}}",
+    "password": "{{passwordUsuario}}"
+}
+
+### CONSULTAR SESIONES DISPONIBLES
+GET {{baseUrl}}/api/ciegas/limite
+
+### SOLICITAR CONEXION A CIEGAS
+POST {{baseUrl}}/api/ciegas/sesion
+
+### COMPROBAR QUE NO SE HA CONSUMIDO NADA
+GET {{baseUrl}}/api/ciegas/limite
+
+### LOGOUT USUARIO 16
+POST {{baseUrl}}/api/auth/logout
+
+###
+
+### LOGIN USUARIO 18
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario2}}",
+    "password": "{{passwordUsuario2}}"
+}
+
+### CONSULTAR SESIONES DISPONIBLES
+GET {{baseUrl}}/api/ciegas/limite
+
+### SOLICITAR CONEXION A CIEGAS
+POST {{baseUrl}}/api/ciegas/sesion
+
+### CONSULTAR SESION ACTIVA
+GET {{baseUrl}}/api/ciegas/sesion/activa
+
+### CONSULTAR CONSUMO
+GET {{baseUrl}}/api/ciegas/limite
+
+### LOGOUT USUARIO 18
+POST {{baseUrl}}/api/auth/logout
+
+###
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario}}",
+    "password": "{{passwordUsuario}}"
+}
+
+### CONSULTAR SESIONES DISPONIBLES
+GET {{baseUrl}}/api/ciegas/limite
+
+### CONSULTAR SESION ACTIVA
+GET {{baseUrl}}/api/ciegas/sesion/activa
+
+###
+
+### CANCELAR SESION
+PUT {{baseUrl}}/api/ciegas/sesiones/{{idSesionCiegas}}/cancelar
+
+### COMPROBAR QUE NO SE RECUPERA LA SESION
+GET {{baseUrl}}/api/ciegas/limite
+
+##################
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario}}",
+    "password": "{{passwordUsuario}}"
+}
+
+### CONSULTAR SESIONES DISPONIBLES
+GET {{baseUrl}}/api/ciegas/limite
+
+### SOLICITAR CONEXION A CIEGAS
+POST {{baseUrl}}/api/ciegas/sesion
+
+### COMPROBAR CONSUMO
+GET {{baseUrl}}/api/ciegas/limite
+
+### LOGOUT USUARIO 16
+POST {{baseUrl}}/api/auth/logout
+
+#############
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario}}",
+    "password": "{{passwordUsuario}}"
+}
+
+### CONSULTAR LIMITE USUARIO 16
+GET {{baseUrl}}/api/ciegas/limite
+
+### SOLICITAR CONEXION A CIEGAS
+POST {{baseUrl}}/api/ciegas/sesiones
+
+### COMPROBAR CONSUMO
+GET {{baseUrl}}/api/ciegas/limite
+
+### LOGOUT USUARIO 16
+POST {{baseUrl}}/api/auth/logout
+
+### LOGIN USUARIO 18
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario2}}",
+    "password": "{{passwordUsuario2}}"
+}
+
+### CONSULTAR LIMITE USUARIO 18
+GET {{baseUrl}}/api/ciegas/limite
+
+### SOLICITAR CONEXION A CIEGAS
+POST {{baseUrl}}/api/ciegas/sesiones
+
+### CONSULTAR SESION ACTIVA
+GET {{baseUrl}}/api/ciegas/sesion/activa
+
+### COMPROBAR CONSUMO USUARIO 18
+GET {{baseUrl}}/api/ciegas/limite
+
+### LOGOUT USUARIO 18
+POST {{baseUrl}}/api/auth/logout
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario}}",
+    "password": "{{passwordUsuario}}"
+}
+
+### COMPROBAR CONSUMO USUARIO 16
+GET {{baseUrl}}/api/ciegas/limite
+
+### CONSULTAR SESION ACTIVA
+GET {{baseUrl}}/api/ciegas/sesion/activa
+
+###
