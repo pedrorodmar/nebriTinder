@@ -1097,7 +1097,7 @@ const datosPlanValidos = (datos) => {
     return (
         textoValido(datos.nombre, 30) &&
         precioValido(datos.precio_mensual) &&
-        cantidadValida(datos.likes_diarios) &&
+        (datos.likes_diarios === null || cantidadValida(datos.likes_diarios)) &&
         cantidadValida(datos.sesiones_ciegas_mes) &&
         typeof datos.minimapa_incluido === "boolean" &&
         typeof datos.modo_discreto_incluido === "boolean" &&

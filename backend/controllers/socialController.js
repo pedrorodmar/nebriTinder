@@ -5,6 +5,9 @@ const premiumQueries = require("../queries/premiumGundo"); //luego cambia el nom
 // Días de ocultación tras retirar un like
 const DIAS_OCULTACION = 7;
 
+// Multiplicador del límite diario de likes durante Hot Hour
+const MULTIPLICADOR_LIKES_HOT_HOUR = 2;
+
 // Calcular la edad a partir de la fecha de nacimiento
 const calcularEdad = (fecha_nacimiento) => {
     const hoy = new Date();
@@ -136,8 +139,8 @@ const darLike = async (req, res) => {
                         };
                     }
 
-                    // Comprobar el límite diario
-                    if (disponibilidad.restantes <= 0) {
+                    // Comprobar el límite diario en planes con likes limitados
+                    if (!disponibilidad.ilimitados && disponibilidad.restantes <= 0) {
                         return {
                             status: 429,
                             mensaje: "Has alcanzado el límite diario de likes",
@@ -183,10 +186,10 @@ const darLike = async (req, res) => {
                             transaction
                         );
 
-                    const likes_restantes = Math.max(
-                        0,
-                        disponibilidad.limite - consumo.likes_usados
-                    );
+                    // Calcular los likes restantes después de registrar el consumo
+                    const likes_restantes = disponibilidad.ilimitados
+                        ? null
+                        : Math.max(0, disponibilidad.limite - consumo.likes_usados);
 
                     // Buscar un posible like recíproco
                     const likeReciproco =
@@ -638,6 +641,63 @@ const obtenerRecomendaciones = async (req, res) => {
         // Obtener el usuario autenticado
         const id_usuario = req.usuario.id_usuario;
 
+        // Obtener los filtros avanzados solicitados
+        const { ciudad, tipo_relacion, id_interes } = req.query;
+
+        // Comprobar si se ha solicitado algún filtro avanzado
+        const utilizaFiltrosAvanzados = ciudad !== undefined || tipo_relacion !== undefined || id_interes !== undefined;
+
+        // Comprobar que el plan permite utilizar filtros avanzados
+        if (utilizaFiltrosAvanzados) {
+
+            const datosPlan =
+                await premiumQueries.obtenerPlanUsuario(
+                    id_usuario
+                );
+    
+            if (!datosPlan || !datosPlan.plan.filtros_avanzados) {
+                return res.status(403).json({
+                    mensaje: "Tu plan no incluye los filtros avanzados"
+                });
+            }
+
+            // Validar la ciudad
+            if (ciudad !== undefined && (typeof ciudad !== "string" || !ciudad.trim() || ciudad.length > 100)) {
+                return res.status(400).json({
+                    mensaje: "Ciudad no válida"
+                });
+            }
+
+            // Validar el tipo de relación
+            if (tipo_relacion !== undefined && (typeof tipo_relacion !== "string" || !tipo_relacion.trim() || tipo_relacion.length > 50)) {
+                return res.status(400).json({
+                    mensaje: "Tipo de relación no válido"
+                });
+            }
+
+            // Validar el identificador del interés
+            if (id_interes !== undefined && (typeof id_interes !== "string" || !/^[1-9]\d*$/.test(id_interes) || Number(id_interes) > 4294967295)) {
+                return res.status(400).json({
+                    mensaje: "Identificador de interés no válido"
+                });
+            }
+
+            // Comprobar que el interés existe en el catálogo
+            if (id_interes !== undefined) {
+
+                const interes =
+                    await perfilesQueries.buscarInteresPorId(
+                        Number(id_interes)
+                    );
+
+                if (!interes) {
+                    return res.status(404).json({
+                        mensaje: "El interés indicado no existe"
+                    });
+                }
+            }
+        }
+
         // Obtener las preferencias del usuario autenticado
         const preferencias =
             await perfilesQueries.buscarPreferenciasPorUsuario(
@@ -739,11 +799,73 @@ const obtenerRecomendaciones = async (req, res) => {
             });
         }
 
-        console.log("Usuarios recomendados:", perfilesRecomendados.map(p => p.id_usuario));
-        console.log("Usuarios excluidos:", [...usuariosExcluidos]);
-        console.log("Usuarios recomendados:", perfiles.map(p => p.id_usuario));
+        // 8. Aplicar los filtros avanzados solicitados
+        // Filtrar por ciudad
+        if (ciudad !== undefined) {
+
+            perfilesRecomendados = perfilesRecomendados.filter(perfil =>
+                perfil.ciudad.trim().toLowerCase() ===
+                ciudad.trim().toLowerCase()
+            );
+        }
+
+        // Filtrar por tipo de relación
+        if (tipo_relacion !== undefined) {
+
+            perfilesRecomendados = perfilesRecomendados.filter(perfil =>
+                perfil.tipo_relacion.trim().toLowerCase() ===
+                tipo_relacion.trim().toLowerCase()
+            );
+        }
+
+        // Filtrar por interés
+        if (id_interes !== undefined) {
+
+            const idsPerfilesInteres =
+                await socialQueries.obtenerIdsPerfilesPorInteres(
+                    Number(id_interes)
+                );
+
+            // Crear un conjunto con los perfiles que tienen el interés
+            const perfilesConInteres = new Set(idsPerfilesInteres);
+
+            perfilesRecomendados = perfilesRecomendados.filter(perfil =>
+                perfilesConInteres.has(perfil.id_perfil)
+            );
+        }
         
-        // 8. Preparar los datos para el frontend
+        // 9. Priorizar los perfiles con Hot Hour activo
+        const perfilesHotHour = [];
+        const perfilesNormales = [];
+
+        console.log("Orden inicial:", perfilesRecomendados.map(p => p.id_usuario));
+
+        for (const perfil of perfilesRecomendados) {
+
+            // Comprobar si el perfil tiene Hot Hour vigente
+            const hotHourActivo =
+                await premiumQueries.tieneServicioActivo(
+                    perfil.id_usuario,
+                    "HOT_BOOST"
+                );
+
+            console.log("Usuario:", perfil.id_usuario, "| Hot Hour:", hotHourActivo);
+
+            // Separar los perfiles según su prioridad
+            if (hotHourActivo) {
+                perfilesHotHour.push(perfil);
+            } else {
+                perfilesNormales.push(perfil);
+            }
+        }
+
+        // Colocar primero los perfiles con Hot Hour activo
+        perfilesRecomendados = [...perfilesHotHour, ...perfilesNormales];
+
+        // Colocar primero los perfiles con Hot Hour activo
+        perfilesRecomendados = [...perfilesHotHour, ...perfilesNormales];
+
+        // 10. Preparar los datos para el frontend
         const resultado = perfilesRecomendados.map(perfil => {
             const datos = perfil.toJSON();
 
@@ -797,6 +919,7 @@ const calcularLikesDisponibles = async (id_usuario, fecha, transaction) => {
         return null;
     }
 
+//Consultar el consumo diario 
     const consumo =
         await socialQueries.buscarConsumoLikes(
             id_usuario,
@@ -804,17 +927,41 @@ const calcularLikesDisponibles = async (id_usuario, fecha, transaction) => {
             transaction
         );
 
-    const limite = Number(datosPlan.plan.likes_diarios);
+// Comprobar si el usuario tiene Hot Hour vigente
+    const hotHourActivo =
+        await premiumQueries.tieneServicioActivo(
+            id_usuario,
+            "HOT_BOOST",
+            transaction
+        );
 
-    const usados = consumo
-        ? Number(consumo.likes_usados)
-        : 0;
+    // Comprobar si el plan tiene likes ilimitados
+    const ilimitados = datosPlan.plan.likes_diarios === null;
+
+    // Obtener el límite original del plan
+    const limiteBase = ilimitados
+        ? null
+        : Number(datosPlan.plan.likes_diarios);
+
+    // Ampliar el límite durante Hot Hour
+    const limite = ilimitados
+        ? null
+        : limiteBase * (hotHourActivo ? MULTIPLICADOR_LIKES_HOT_HOUR : 1);
+
+    // Obtener los likes consumidos durante el día
+    // Calcular los likes restantes
+    const restantes = ilimitados
+        ? null
+        : Math.max(0, limite - usados);
 
     return {
         plan: datosPlan.plan.nombre,
+        limiteBase,
         limite,
+        ilimitados,
+        hotHourActivo,
         usados,
-        restantes: Math.max(0, limite - usados),
+        restantes,
         consumo
     };
 };
@@ -826,7 +973,8 @@ const obtenerLimiteLikes = async (req, res) => {
 
         const id_usuario = req.usuario.id_usuario;
         const fecha = obtenerFechaConsumo();
-
+        
+        // Obtener el límite vigente y el consumo diario
         const disponibilidad =
             await calcularLikesDisponibles(
                 id_usuario,
@@ -842,7 +990,10 @@ const obtenerLimiteLikes = async (req, res) => {
         return res.status(200).json({
             fecha,
             plan: disponibilidad.plan,
+            likes_diarios_base: disponibilidad.limiteBase,
             likes_diarios: disponibilidad.limite,
+            likes_ilimitados: disponibilidad.ilimitados,
+            hot_hour_activo: disponibilidad.hotHourActivo,
             likes_usados: disponibilidad.usados,
             likes_restantes: disponibilidad.restantes
         });
@@ -857,6 +1008,40 @@ const obtenerLimiteLikes = async (req, res) => {
     }
 };
 
+// Consultar el estado y la caducidad de Hot Hour
+const obtenerEstadoHotHour = async (req, res) => {
+
+    try {
+
+        const id_usuario = req.usuario.id_usuario;
+
+        // Recuperar las activaciones vigentes de Hot Hour
+        const activaciones =
+            await premiumQueries.obtenerActivacionesVigentes(
+                id_usuario,
+                "HOT_BOOST"
+            );
+
+        // Seleccionar la activación con mayor duración
+        const activacion = activaciones.length > 0
+            ? activaciones[activaciones.length - 1]
+            : null;
+
+        return res.status(200).json({
+            activo: activacion !== null,
+            fin: activacion ? activacion.fin : null
+        });
+
+    } catch (error) {
+
+        console.error("Error al consultar Hot Hour:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al consultar el estado de Hot Hour"
+        });
+    }
+};
+
 module.exports = {
     darLike,
     darDislike,
@@ -867,4 +1052,5 @@ module.exports = {
     obtenerFechaConsumo,
     calcularLikesDisponibles,
     obtenerLimiteLikes,
+    obtenerEstadoHotHour
 };

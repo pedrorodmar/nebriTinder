@@ -1,7 +1,7 @@
-
 const { Usuario } = require("../models");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const minimapaQueries = require("../queries/minimapa");
 
 // Iniciar sesión
 const login = async (req, res) => {
@@ -127,8 +127,41 @@ const miCuenta = async (req, res) => {
         });
     }
 };
-// Cerrar sesión
-const logout = (req, res) => {
+// Cerrar sesión y retirar al usuario del minimapa
+const logout = async (req, res) => {
+
+    const token = req.cookies?.nebritinder_token;
+    let datos = null;
+
+    // Verificar la identidad antes de eliminar la presencia
+    if (token) {
+        try {
+            datos = jwt.verify(token, process.env.JWT_SECRET, {
+                algorithms: ["HS256"]
+            });
+        } catch (error) {
+            datos = null;
+        }
+    }
+
+    // Retirar al usuario del minimapa antes de cerrar su sesión
+    try {
+        if (datos && Number.isSafeInteger(datos.id_usuario) && datos.id_usuario > 0) {
+
+            await minimapaQueries.eliminarPresenciaMapa(
+                datos.id_usuario
+            );
+        }
+    } catch (error) {
+
+        console.error("Error al eliminar presencia durante el logout:", error);
+
+        return res.status(500).json({
+            mensaje: "No se ha podido cerrar la sesión. Inténtalo de nuevo"
+        });
+    }
+
+    // Eliminar la cookie incluso si el token ya no es válido
     res.clearCookie("nebritinder_token", {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",

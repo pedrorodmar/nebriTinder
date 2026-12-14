@@ -6,7 +6,7 @@ module.exports = (sequelize) => sequelize.define("Plan", {
     id_plan: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, primaryKey: true, autoIncrement: true },
     nombre: { type: DataTypes.STRING(30), allowNull: false },
     precio_mensual: { type: DataTypes.DECIMAL(8,2), allowNull: false },
-    likes_diarios: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    likes_diarios: { type: DataTypes.INTEGER.UNSIGNED, allowNull: true },
     sesiones_ciegas_mes: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     minimapa_incluido: { type: DataTypes.BOOLEAN, allowNull: false },
     modo_discreto_incluido: { type: DataTypes.BOOLEAN, allowNull: false },

@@ -1,4 +1,5 @@
 const minimapaQueries = require("../queries/minimapa");
+const premiumQueries = require("../queries/premiumGundo");
 
 const DURACION_PRESENCIA_MINUTOS = 5;
 const MAXIMO_USUARIOS_MAPA = 50;
@@ -7,18 +8,29 @@ const MAXIMO_USUARIOS_MAPA = 50;
 const obtenerAccesoMapa = async (id_usuario, transaction) => {
 
     const suscripcion =
-        await minimapaQueries.buscarSuscripcionMapa(
+        await premiumQueries.buscarSuscripcionVigente(
             id_usuario,
             transaction
         );
 
-    const activacion =
-        await minimapaQueries.buscarActivacionMapa(
+    // Comprobar si el plan vigente incluye el minimapa
+    const suscripcionMapa = suscripcion && suscripcion.plan.minimapa_incluido
+        ? suscripcion
+        : null;
+
+    const activaciones =
+        await premiumQueries.obtenerActivacionesVigentes(
             id_usuario,
+            "MAPA_24H",
             transaction
         );
 
-    if (!suscripcion && !activacion) {
+    // Las activaciones están ordenadas por fecha de fin ascendente
+    const activacion = activaciones.length > 0
+        ? activaciones[activaciones.length - 1]
+        : null;
+
+    if (!suscripcionMapa && !activacion) {
         return {
             disponible: false,
             origen: null,
@@ -26,17 +38,12 @@ const obtenerAccesoMapa = async (id_usuario, transaction) => {
         };
     }
 
-    if (
-        suscripcion &&
-        (
-            !activacion ||
-            new Date(suscripcion.fin) >= new Date(activacion.fin)
-        )
-    ) {
+    // Conservar el acceso con la fecha de caducidad más lejana
+    if (suscripcionMapa && (!activacion || new Date(suscripcionMapa.fin) >= new Date(activacion.fin))) {
         return {
             disponible: true,
             origen: "suscripcion",
-            fin: suscripcion.fin
+            fin: suscripcionMapa.fin
         };
     }
 
@@ -364,6 +371,13 @@ const registrarPresencia = async (req, res) => {
 
     const id_usuario = req.usuario.id_usuario;
 
+    // Comprobar que la sesión tiene una fecha de expiración válida
+    if (!Number.isFinite(req.usuario.exp)) {
+        return res.status(401).json({
+            mensaje: "La sesión no tiene una expiración válida"
+        });
+    }
+
     const { id_zona } = req.body || {};
 
     if (!Number.isSafeInteger(id_zona) || id_zona <= 0) {
@@ -405,28 +419,29 @@ const registrarPresencia = async (req, res) => {
                         };
                     }
 
+// Calcular la duración máxima de la presencia
                     const ahora = new Date();
 
                     const expiracionPresencia =
                         ahora.getTime() +
                         DURACION_PRESENCIA_MINUTOS * 60 * 1000;
 
+                    // Obtener la expiración del acceso premium
                     const expiracionAcceso =
                         new Date(participacion.acceso.fin).getTime();
 
+                    // Obtener la expiración de la sesión JWT
+                    const expiracionSesion =
+                        req.usuario.exp * 1000;
+
+                    // Utilizar la fecha de expiración más próxima
                     const fecha_expiracion = new Date(
                         Math.min(
                             expiracionPresencia,
-                            expiracionAcceso
+                            expiracionAcceso,
+                            expiracionSesion
                         )
                     );
-
-                    if (fecha_expiracion <= ahora) {
-                        return {
-                            status: 403,
-                            mensaje: "Tu acceso al minimapa ha caducado"
-                        };
-                    }
 
                     let presencia =
                         await minimapaQueries.buscarPresenciaMapa(
