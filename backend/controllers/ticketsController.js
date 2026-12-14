@@ -2,8 +2,13 @@ const QRCode = require("qrcode");
 
 const {
     generarCodigoTicketQR,
-    verificarCodigoTicketQR
+    verificarCodigoTicketQR,
 } = require("../utils/ticketQR");
+
+const {
+    buscarParticipacionPorId,
+    registrarCheckinEnBD
+} = require("../queries/eventos/participaciones");
 
 const {
     buscarEventoPorId,
@@ -229,7 +234,6 @@ const validarTicketQR = async (req, res) => {
                 mensaje: errorHorario.mensaje
             });
         }
-
 
         // Registramos la entrada mediante nuestra query
         const actualizados = await registrarCheckinEnBD(

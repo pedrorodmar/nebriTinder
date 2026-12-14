@@ -19,7 +19,7 @@ const {
 router.get("/", obtenerEventos);
 
 //Consultamos nuestros eventos
-router.get("/:mis-participaciones", verificarToken, obtenerMisParticipaciones);
+router.get("/mis-participaciones", verificarToken, obtenerMisParticipaciones);
 
 // Obtener todas mis entradas digitales
 router.get("/mis-tickets", verificarToken, obtenerMisTickets);
