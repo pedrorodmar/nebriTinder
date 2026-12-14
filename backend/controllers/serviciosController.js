@@ -1,27 +1,58 @@
 
-const servicios = require("../data/servicios");
+const {
+    obtenerServiciosDeBD,
+    buscarServicioPorIdDeBD
+} = require("../queries/servicios");
 
-// Obtener todos los servicios
-const obtenerServicios = (req, res) => {
-    res.json(servicios);
-};
 
-// Obtener un servicio por ID
-const obtenerServicioPorId = (req, res) => {
+const obtenerServicios = async (req, res) => {
+    try {
+        const servicios = await obtenerServiciosDeBD();
 
-    const id = Number(req.params.id);
+        return res.status(200).json(servicios);
 
-    const servicio = servicios.find(
-        s => s.id_servicio === id
-    );
+    } catch (error) {
+        console.error("Error al obtener servicios:", error);
 
-    if (!servicio) {
-        return res.status(404).json({
-            mensaje: "Servicio no encontrado"
+        return res.status(500).json({
+            mensaje: "Error al obtener servicios"
         });
     }
+};
 
-    res.json(servicio);
+
+const obtenerServicioPorId = async (req, res) => {
+    try {
+        const id_servicio = Number(req.params.id);
+
+        if (
+            !Number.isSafeInteger(id_servicio) ||
+            id_servicio <= 0
+        ) {
+            return res.status(400).json({
+                mensaje: "ID de servicio no valido"
+            });
+        }
+
+        const servicio = await buscarServicioPorIdDeBD(
+            id_servicio
+        );
+
+        if (!servicio) {
+            return res.status(404).json({
+                mensaje: "Servicio no encontrado"
+            });
+        }
+
+        return res.status(200).json(servicio);
+
+    } catch (error) {
+        console.error("Error al buscar servicio:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al buscar servicio"
+        });
+    }
 };
 
 module.exports = {
