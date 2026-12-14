@@ -11,7 +11,7 @@ module.exports = (sequelize) => sequelize.define("SesionACiegas", {
     estado: { type: DataTypes.ENUM("En proceso", "Terminado", "Cancelado"), allowNull: false },
     aceptar_revelar1: { type: DataTypes.BOOLEAN, allowNull: false },
     aceptar_revelar2: { type: DataTypes.BOOLEAN, allowNull: false },
-    id_activacion_consumida: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false }
+    id_activacion_consumida: { type: DataTypes.BIGINT.UNSIGNED, allowNull: true },mes_consumo_plan: { type: DataTypes.DATEONLY, allowNull: true, defaultValue: null }
 }, {
     tableName: "sesion_a_ciegas",
     timestamps: false,

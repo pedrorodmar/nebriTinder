@@ -1828,4 +1828,383 @@ PUT {{baseUrl}}/api/admin/compras/{{idCompraCancelar}}/cancelar
 ### INTENTAR CANCELAR ACTIVACION
 PUT {{baseUrl}}/api/admin/activaciones/{{idActivacionCancelar}}/cancelar
 
-###
+########
+
+@idVerificacionAprobar = 15
+@idVerificacionRechazar = 16
+
+### CREAR USUARIO PARA APROBAR VERIFICACION
+POST {{baseUrl}}/api/usuarios
+Content-Type: application/json
+
+{
+    "email": "prueba-verificacion-aprobar@ejemplo.com",
+    "password": "NebriVerificacion19!"
+}
+
+### CREAR USUARIO PARA RECHAZAR VERIFICACION
+POST {{baseUrl}}/api/usuarios
+Content-Type: application/json
+
+{
+    "email": "prueba-verificacion-rechazar@ejemplo.com",
+    "password": "NebriVerificacion20!"
+}
+
+########
+
+### LOGIN ADMINISTRADOR
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin@ejemplo.com",
+    "password": "NebriAdmin17!"
+}
+
+### CONSULTAR VERIFICACIONES
+GET {{baseUrl}}/api/admin/verificaciones
+
+### APROBAR VERIFICACION
+PUT {{baseUrl}}/api/admin/verificaciones/{{idVerificacionAprobar}}/aprobar
+
+### INTENTAR APROBARLA NUEVAMENTE
+PUT {{baseUrl}}/api/admin/verificaciones/{{idVerificacionAprobar}}/aprobar
+
+### INTENTAR RECHAZAR UNA VERIFICACION VALIDADA
+PUT {{baseUrl}}/api/admin/verificaciones/{{idVerificacionAprobar}}/rechazar
+
+### RECHAZAR VERIFICACION
+PUT {{baseUrl}}/api/admin/verificaciones/{{idVerificacionRechazar}}/rechazar
+
+### INTENTAR RECHAZARLA NUEVAMENTE
+PUT {{baseUrl}}/api/admin/verificaciones/{{idVerificacionRechazar}}/rechazar
+
+### INTENTAR APROBAR VERIFICACION RECHAZADA
+PUT {{baseUrl}}/api/admin/verificaciones/{{idVerificacionRechazar}}/aprobar
+
+### APROBAR VERIFICACION INEXISTENTE
+PUT {{baseUrl}}/api/admin/verificaciones/99999/aprobar
+
+### RECHAZAR VERIFICACION INEXISTENTE
+PUT {{baseUrl}}/api/admin/verificaciones/99999/rechazar
+
+### CONSULTAR VERIFICACIONES ACTUALIZADAS
+GET {{baseUrl}}/api/admin/verificaciones
+
+### CONSULTAR USUARIOS
+GET {{baseUrl}}/api/admin/usuarios
+
+### LOGOUT ADMINISTRADOR
+POST {{baseUrl}}/api/auth/logout
+
+### LOGIN USUARIO NORMAL
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba15@ejemplo.com",
+    "password": "NebriPrueba15!"
+}
+
+### INTENTAR CONSULTAR TODAS LAS VERIFICACIONES
+GET {{baseUrl}}/api/admin/verificaciones
+
+### INTENTAR APROBAR VERIFICACION SIN SER ADMIN
+PUT {{baseUrl}}/api/admin/verificaciones/{{idVerificacionAprobar}}/aprobar
+
+### INTENTAR RECHAZAR VERIFICACION SIN SER ADMIN
+PUT {{baseUrl}}/api/admin/verificaciones/{{idVerificacionRechazar}}/rechazar
+
+#############
+
+
+@idSesionCiegas = 8
+@idPreguntaCiegas = 10
+
+### LOGIN USUARIO 15
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba15@ejemplo.com",
+    "password": "NebriPrueba15!"
+}
+
+### CONSULTAR ESTADO DE LA SESION
+GET {{baseUrl}}/api/ciegas/sesiones/{{idSesionCiegas}}/estado
+
+### RESPONDER PREGUNTA
+POST {{baseUrl}}/api/ciegas/sesiones/{{idSesionCiegas}}/respuestas
+Content-Type: application/json
+
+{
+    "id_pregunta": {{idPreguntaCiegas}},
+    "respuesta": "Me encanta viajar y conocer sitios nuevos."
+}
+
+### INTENTAR REVELAR ANTES DE QUE RESPONDA EL OTRO
+PUT {{baseUrl}}/api/ciegas/sesiones/{{idSesionCiegas}}/revelar
+Content-Type: application/json
+
+{
+    "aceptar": true
+}
+
+### LOGOUT USUARIO 15
+POST {{baseUrl}}/api/auth/logout
+
+##########
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba16@ejemplo.com",
+    "password": "NebriPrueba16!"
+}
+
+### RESPONDER LA MISMA PREGUNTA
+POST {{baseUrl}}/api/ciegas/sesiones/{{idSesionCiegas}}/respuestas
+Content-Type: application/json
+
+{
+    "id_pregunta": {{idPreguntaCiegas}},
+    "respuesta": "También me gusta viajar, especialmente a otros países."
+}
+
+### CONSULTAR RESPUESTAS
+GET {{baseUrl}}/api/ciegas/sesiones/{{idSesionCiegas}}/respuestas
+
+### ACEPTAR REVELAR IDENTIDAD
+PUT {{baseUrl}}/api/ciegas/sesiones/{{idSesionCiegas}}/revelar
+Content-Type: application/json
+
+{
+    "aceptar": true
+}
+
+### CONSULTAR ESTADO
+GET {{baseUrl}}/api/ciegas/sesiones/{{idSesionCiegas}}/estado
+
+### LOGOUT USUARIO 16
+POST {{baseUrl}}/api/auth/logout
+
+###########
+
+### LOGIN USUARIO 15
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba15@ejemplo.com",
+    "password": "NebriPrueba15!"
+}
+
+### ACEPTAR REVELAR IDENTIDAD
+PUT {{baseUrl}}/api/ciegas/sesiones/{{idSesionCiegas}}/revelar
+Content-Type: application/json
+
+{
+    "aceptar": true
+}
+
+### CONSULTAR ESTADO FINAL
+GET {{baseUrl}}/api/ciegas/sesiones/{{idSesionCiegas}}/estado
+
+### COMPROBAR NUEVO MATCH
+GET {{baseUrl}}/api/social/matches/15
+
+### INTENTAR REVELAR NUEVAMENTE
+PUT {{baseUrl}}/api/ciegas/sesiones/{{idSesionCiegas}}/revelar
+Content-Type: application/json
+
+{
+    "aceptar": true
+}
+
+### INTENTAR CANCELAR SESION TERMINADA
+PUT {{baseUrl}}/api/ciegas/sesiones/{{idSesionCiegas}}/cancelar
+
+### LOGOUT USUARIO 15
+POST {{baseUrl}}/api/auth/logout
+
+#############
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba16@ejemplo.com",
+    "password": "NebriPrueba16!"
+}
+
+### CONSULTAR RESULTADO DE LA SESION
+GET {{baseUrl}}/api/ciegas/sesiones/{{idSesionCiegas}}/estado
+
+### COMPROBAR MATCH
+GET {{baseUrl}}/api/social/matches/16
+
+### LOGOUT USUARIO 16
+POST {{baseUrl}}/api/auth/logout
+
+#################
+
+### LOGIN USUARIO AJENO A LA SESION
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin@ejemplo.com",
+    "password": "NebriAdmin17!"
+}
+
+### INTENTAR CONSULTAR SESION AJENA
+GET {{baseUrl}}/api/ciegas/sesiones/{{idSesionCiegas}}/estado
+
+### INTENTAR REVELAR IDENTIDAD AJENA
+PUT {{baseUrl}}/api/ciegas/sesiones/{{idSesionCiegas}}/revelar
+Content-Type: application/json
+
+{
+    "aceptar": true
+}
+
+### INTENTAR CANCELAR SESION AJENA
+PUT {{baseUrl}}/api/ciegas/sesiones/{{idSesionCiegas}}/cancelar
+
+###############
+
+@idZonaMapa = 1
+
+### LOGIN USUARIO 15
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba15@ejemplo.com",
+    "password": "NebriPrueba15!"
+}
+
+### COMPROBAR ACCESO AL MINIMAPA
+GET {{baseUrl}}/api/minimapa/acceso
+
+### OBTENER ZONAS
+GET {{baseUrl}}/api/minimapa/zonas
+
+### OBTENER CONFIGURACION
+GET {{baseUrl}}/api/minimapa/configuracion
+
+### INTENTAR ENTRAR SIN CONSENTIMIENTO
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### ACTIVAR CONSENTIMIENTO Y VISIBILIDAD
+PUT {{baseUrl}}/api/minimapa/configuracion
+Content-Type: application/json
+
+{
+    "consentimiento": true,
+    "visible_mapa": true
+}
+
+### ENTRAR AL MINIMAPA
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### CONSULTAR USUARIOS DISPONIBLES
+GET {{baseUrl}}/api/minimapa/usuarios
+
+### RENOVAR PRESENCIA
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### INTENTAR ENTRAR EN ZONA INEXISTENTE
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": 99999
+}
+
+### LOGOUT USUARIO 15
+POST {{baseUrl}}/api/auth/logout
+
+######
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba16@ejemplo.com",
+    "password": "NebriPrueba16!"
+}
+
+### COMPROBAR ACCESO
+GET {{baseUrl}}/api/minimapa/acceso
+
+### ACTIVAR CONSENTIMIENTO Y VISIBILIDAD
+PUT {{baseUrl}}/api/minimapa/configuracion
+Content-Type: application/json
+
+{
+    "consentimiento": true,
+    "visible_mapa": true
+}
+
+### ENTRAR AL MINIMAPA
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### CONSULTAR USUARIOS DISPONIBLES
+GET {{baseUrl}}/api/minimapa/usuarios
+
+#############
+
+### LOGIN USUARIO 15
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "prueba15@ejemplo.com",
+    "password": "NebriPrueba15!"
+}
+
+### RENOVAR PRESENCIA
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### CONSULTAR USUARIOS
+GET {{baseUrl}}/api/minimapa/usuarios
+
+### SALIR DEL MINIMAPA
+DELETE {{baseUrl}}/api/minimapa/presencia
+
+### CONSULTAR USUARIOS DESPUES DE SALIR
+GET {{baseUrl}}/api/minimapa/usuarios
+
+#########
+

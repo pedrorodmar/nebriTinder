@@ -1,5 +1,3 @@
-// Modelo Sequelize: tabla `verificacion_cuenta` (conversión fiel del SQL).
-// SQL original: sin AUTO_INCREMENT en la clave primaria.
 const { DataTypes } = require("sequelize");
 
 module.exports = (sequelize) => sequelize.define("VerificacionCuenta", {
@@ -9,7 +7,8 @@ module.exports = (sequelize) => sequelize.define("VerificacionCuenta", {
     codigo_hash: { type: DataTypes.STRING(255), allowNull: false },
     fecha_emision: { type: DataTypes.DATE, allowNull: false },
     fecha_expiracion: { type: DataTypes.DATE, allowNull: false },
-    fecha_validacion: { type: DataTypes.DATE, allowNull: false }
+    fecha_validacion: { type: DataTypes.DATE, allowNull: true },
+    estado: { type: DataTypes.ENUM("pendiente", "validada", "rechazada"), allowNull: false, defaultValue: "pendiente" }
 }, {
     tableName: "verificacion_cuenta",
     timestamps: false,
@@ -17,6 +16,6 @@ module.exports = (sequelize) => sequelize.define("VerificacionCuenta", {
     charset: "utf8mb4",
     collate: "utf8mb4_unicode_ci",
     indexes: [
-            { name: "fk_verificacion_cuenta_id_usuario", unique: false, fields: ["id_usuario"] }
+        { name: "fk_verificacion_cuenta_id_usuario", unique: false, fields: ["id_usuario"] }
     ]
 });

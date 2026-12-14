@@ -20,7 +20,8 @@ const buscarUsuarioAdmin = async (id_usuario, transaction) => {
             "id_usuario",
             "email",
             "rol",
-            "estado_cuenta"
+            "estado_cuenta",
+            "email_verificado"
         ],
         transaction,
         lock: true
@@ -75,6 +76,8 @@ const retirarPresenciaMapa = async (
         transaction
     });
 };
+
+
 
 module.exports = {
     ejecutarTransaccionAdmin,

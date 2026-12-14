@@ -15,10 +15,11 @@ const authRoutes = require("./routes/auth");
 const notificacionesRoutes = require("./routes/notificaciones");
 const eventoRouter = require("./routes/eventos");
 const tokensRoutes = require("./routes/tokens");
-
 const interesesRoutes = require("./routes/intereses");
 const preferenciasRoutes = require("./routes/preferencias");
 const ciegasRoutes = require("./routes/ciegas");
+const minimapaRoutes = require("./routes/minimapa");
+
 const cookieParser = require("cookie-parser");
 
 
@@ -46,6 +47,7 @@ app.use("/api/tokens", tokensRoutes);
 app.use("/api/intereses", interesesRoutes);
 app.use("/api/preferencias", preferenciasRoutes);
 app.use("/api/ciegas", ciegasRoutes);
+app.use("/api/minimapa", minimapaRoutes);
 
 
 // Ruta principal

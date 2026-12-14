@@ -1,12 +1,15 @@
 const ciegasQueries = require("../queries/ciegas");
 const socialQueries = require("../queries/social");
 const perfilesQueries = require("../queries/perfiles");
+const premiumQueries = require("../queries/premiumGundo"); //cambia el nombre aquí también xD
 
 // Usuarios esperando una conexión a ciegas
 const colaEspera = new Map();
 
 // Tiempo máximo de espera: 5 minutos
 const TIEMPO_ESPERA = 5 * 60 * 1000;
+
+const MINIMO_PREGUNTAS_REVELACION = 1;
 
 // Evitar emparejamientos simultáneos en el servidor local
 let procesando = false;
@@ -221,15 +224,19 @@ const crearSesion = async (req, res) => {
             });
         }
 
-        // Comprobar que tiene créditos disponibles
-        const activacion =
-            await ciegasQueries.buscarActivacionDisponible(
-                id_usuario
+        // Comprobar que dispone de sesiones del plan o créditos adicionales
+        const disponibilidad =
+            await calcularSesionesDisponibles(
+                id_usuario,
+                obtenerMesConsumo()
             );
 
-        if (!activacion) {
+        if (disponibilidad.total <= 0) {
+
+            colaEspera.delete(id_usuario);
+
             return res.status(403).json({
-                mensaje: "No tienes créditos de conexión a ciegas disponibles"
+                mensaje: "No tienes sesiones a ciegas disponibles"
             });
         }
 
@@ -337,12 +344,24 @@ const crearSesion = async (req, res) => {
                 continue;
             }
 
-            // Crear sesión y consumir crédito
+            // Crear sesión y consumir una sesión del plan o un crédito
             const sesion =
                 await socialQueries.ejecutarTransaccion(
-                    async (transaction) => {
+                    async transaction => {
 
-                        // Volver a comprobar las sesiones
+                        // Bloquear temporalmente las cuentas
+                        const usuarios =
+                            await socialQueries.bloquearUsuariosLike(
+                                id_candidato,
+                                id_usuario,
+                                transaction
+                            );
+
+                        if (usuarios.length !== 2 || usuarios.some(usuario => usuario.estado_cuenta !== "activo" || usuario.rol !== "usuario")) {
+                            return null;
+                        }
+
+                        // Volver a comprobar las sesiones activas
                         const sesion1 =
                             await ciegasQueries.buscarSesionActivaPorUsuario(
                                 id_candidato,
@@ -359,24 +378,75 @@ const crearSesion = async (req, res) => {
                             return null;
                         }
 
-                        // Comprobar los créditos de ambos
-                        const activacionCandidato =
-                            await ciegasQueries.buscarActivacionDisponible(
+                        // Volver a comprobar los bloqueos
+                        const bloqueo =
+                            await socialQueries.buscarBloqueo(
                                 id_candidato,
-                                transaction
-                            );
-
-                        const activacionUsuario =
-                            await ciegasQueries.buscarActivacionDisponible(
                                 id_usuario,
                                 transaction
                             );
 
-                        if (!activacionCandidato || !activacionUsuario) {
+                        if (bloqueo) {
                             return null;
                         }
 
-                        // Crear la sesión
+                        // Comprobar que no existe un match activo
+                        const match =
+                            await socialQueries.buscarMatchActivo(
+                                id_candidato,
+                                id_usuario,
+                                transaction
+                            );
+
+                        if (match) {
+                            return null;
+                        }
+
+                        const mes = obtenerMesConsumo();
+
+                        // Comprobar disponibilidad del primer participante
+                        const disponibilidadCandidato =
+                            await calcularSesionesDisponibles(
+                                id_candidato,
+                                mes,
+                                transaction
+                            );
+
+                        // Comprobar disponibilidad del segundo participante
+                        const disponibilidadUsuario =
+                            await calcularSesionesDisponibles(
+                                id_usuario,
+                                mes,
+                                transaction
+                            );
+
+                        if (disponibilidadCandidato.total <= 0 || disponibilidadUsuario.total <= 0) {
+                            return null;
+                        }
+
+                        let activacionCandidato = null;
+                        let mes_consumo_plan = null;
+
+                        // Priorizar las sesiones incluidas en el plan
+                        if (disponibilidadCandidato.restantes > 0) {
+
+                            mes_consumo_plan = mes;
+
+                        } else {
+
+                            // Buscar un crédito adicional disponible
+                            activacionCandidato =
+                                await ciegasQueries.buscarActivacionDisponible(
+                                    id_candidato,
+                                    transaction
+                                );
+
+                            if (!activacionCandidato) {
+                                return null;
+                            }
+                        }
+
+                        // Crear la sesión a ciegas
                         const nuevaSesion =
                             await ciegasQueries.crearSesion({
                                 id_usuario1: id_candidato,
@@ -386,27 +456,30 @@ const crearSesion = async (req, res) => {
                                 estado: "En proceso",
                                 aceptar_revelar1: false,
                                 aceptar_revelar2: false,
-                                id_activacion_consumida:
-                                    activacionCandidato.id_activacion
+                                id_activacion_consumida: activacionCandidato
+                                    ? activacionCandidato.id_activacion
+                                    : null,
+                                mes_consumo_plan
                             }, transaction);
 
-                        // Consumir un crédito al primer participante
-                        const creditosUsados =
-                            activacionCandidato.creditos_usados + 1;
+                        // Consumir un crédito adicional si procede
+                        if (activacionCandidato) {
 
-                        const estado =
-                            creditosUsados >= activacionCandidato.creditos_total
+                            const creditosUsados = Number(activacionCandidato.creditos_usados) + 1;
+
+                            const estado = creditosUsados >= activacionCandidato.creditos_total
                                 ? "consumida"
                                 : "activa";
 
-                        await ciegasQueries.actualizarActivacion(
-                            activacionCandidato,
-                            {
-                                creditos_usados: creditosUsados,
-                                estado
-                            },
-                            transaction
-                        );
+                            await ciegasQueries.actualizarActivacion(
+                                activacionCandidato,
+                                {
+                                    creditos_usados: creditosUsados,
+                                    estado
+                                },
+                                transaction
+                            );
+                        }
 
                         return nuevaSesion;
                     }
@@ -702,6 +775,470 @@ const obtenerRespuestas = async (req, res) => {
     }
 };
 
+// Obtener el número de preguntas respondidas por ambos usuarios
+const contarPreguntasCompartidas = async (
+    sesion,
+    transaction
+) => {
+
+    const respuestas =
+        await ciegasQueries.obtenerPreguntasRespondidas(
+            sesion.id_sesion,
+            transaction
+        );
+
+    const preguntasUsuario1 = respuestas
+        .filter(respuesta =>
+            Number(respuesta.id_usuario) ===
+            Number(sesion.id_usuario1)
+        )
+        .map(respuesta => Number(respuesta.id_pregunta));
+
+    const preguntasUsuario2 = respuestas
+        .filter(respuesta =>
+            Number(respuesta.id_usuario) ===
+            Number(sesion.id_usuario2)
+        )
+        .map(respuesta => Number(respuesta.id_pregunta));
+
+    const preguntasCompartidas = preguntasUsuario1.filter(
+        pregunta => preguntasUsuario2.includes(pregunta)
+    );
+
+    return new Set(preguntasCompartidas).size;
+};
+
+// Comprobar que ambos participantes pueden continuar
+const participantesDisponibles = async (
+    sesion,
+    transaction
+) => {
+
+    const participantes =
+        await ciegasQueries.obtenerParticipantesSesion(
+            sesion.id_usuario1,
+            sesion.id_usuario2,
+            transaction
+        );
+
+    if (
+        participantes.length !== 2 ||
+        participantes.some(
+            usuario => usuario.estado_cuenta !== "activo"
+        )
+    ) {
+        return false;
+    }
+
+    const bloqueo =
+        await ciegasQueries.buscarBloqueoSesion(
+            sesion.id_usuario1,
+            sesion.id_usuario2,
+            transaction
+        );
+
+    return !bloqueo;
+};
+
+// Gestionar una operación sobre una sesión a ciegas
+const gestionarSesionCiegas = async (
+    req,
+    res,
+    operacion
+) => {
+
+    const id_sesion = Number(req.params.id_sesion);
+    const id_usuario = Number(req.usuario.id_usuario);
+
+    if (
+        !Number.isSafeInteger(id_sesion) ||
+        id_sesion <= 0
+    ) {
+        return res.status(400).json({
+            mensaje: "Identificador de sesión incorrecto"
+        });
+    }
+
+    try {
+
+        const resultado =
+            await socialQueries.ejecutarTransaccion(
+                async transaction => {
+
+                    const sesion =
+                        await ciegasQueries.buscarSesionParaActualizar(
+                            id_sesion,
+                            transaction
+                        );
+
+                    if (!sesion) {
+                        return {
+                            status: 404,
+                            mensaje: "Sesión no encontrada"
+                        };
+                    }
+
+                    const esUsuario1 =
+                        Number(sesion.id_usuario1) === id_usuario;
+
+                    const esUsuario2 =
+                        Number(sesion.id_usuario2) === id_usuario;
+
+                    if (!esUsuario1 && !esUsuario2) {
+                        return {
+                            status: 403,
+                            mensaje: "No perteneces a esta sesión"
+                        };
+                    }
+
+                    return await operacion(
+                        sesion,
+                        esUsuario1,
+                        transaction
+                    );
+                }
+            );
+
+        return res.status(resultado.status).json(resultado);
+
+    } catch (error) {
+
+        console.error("Error en sesión a ciegas:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al gestionar la sesión"
+        });
+    }
+};
+
+// Aceptar la revelación de identidades
+const revelarIdentidad = async (req, res) => {
+
+    if (!req.body || req.body.aceptar !== true) {
+
+        return res.status(400).json({
+            mensaje: "Debes aceptar expresamente la revelación"
+        });
+    }
+
+    return gestionarSesionCiegas(
+        req,
+        res,
+        async (sesion, esUsuario1, transaction) => {
+
+            if (sesion.estado !== "En proceso") {
+                return {
+                    status: 409,
+                    mensaje: "La sesión ya ha finalizado"
+                };
+            }
+
+            const disponibles =
+                await participantesDisponibles(
+                    sesion,
+                    transaction
+                );
+
+            if (!disponibles) {
+                return {
+                    status: 403,
+                    mensaje: "La sesión no está disponible"
+                };
+            }
+
+            const preguntasCompartidas =
+                await contarPreguntasCompartidas(
+                    sesion,
+                    transaction
+                );
+
+            if (
+                preguntasCompartidas <
+                MINIMO_PREGUNTAS_REVELACION
+            ) {
+                return {
+                    status: 409,
+                    mensaje: "No habéis respondido suficientes preguntas en común"
+                };
+            }
+
+            // Registrar la aceptación del participante
+            if (esUsuario1) {
+
+                await ciegasQueries.actualizarSesion(
+                    sesion,
+                    {
+                        aceptar_revelar1: true
+                    },
+                    transaction
+                );
+
+            } else {
+
+                await ciegasQueries.actualizarSesion(
+                    sesion,
+                    {
+                        aceptar_revelar2: true
+                    },
+                    transaction
+                );
+            }
+
+            // Comprobar si ambos han aceptado
+            if (
+                !sesion.aceptar_revelar1 ||
+                !sesion.aceptar_revelar2
+            ) {
+                return {
+                    status: 200,
+                    mensaje: "Esperando la aceptación del otro participante",
+                    id_sesion: sesion.id_sesion,
+                    revelada: false
+                };
+            }
+
+            // Comprobar si ya existe un match activo
+            let match = await socialQueries.buscarMatchActivo(
+                sesion.id_usuario1,
+                sesion.id_usuario2,
+                transaction
+            );
+
+            // Crear el match si todavía no existe
+            if (!match) {
+
+                match = await socialQueries.crearMatch({
+                    id_usuario1: sesion.id_usuario1,
+                    id_usuario2: sesion.id_usuario2,
+                    fecha_match: new Date(),
+                    estado: "Activo"
+                }, transaction);
+            }
+
+            // Finalizar la sesión
+            await ciegasQueries.actualizarSesion(
+                sesion,
+                {
+                    estado: "Terminado",
+                    fecha_fin: new Date()
+                },
+                transaction
+            );
+
+            const id_usuario_revelado = esUsuario1
+                ? sesion.id_usuario2
+                : sesion.id_usuario1;
+
+            return {
+                status: 200,
+                mensaje: "¡Ambos habéis aceptado! Se ha generado un match",
+                id_sesion: sesion.id_sesion,
+                revelada: true,
+                id_match: match.id_match,
+                id_usuario_revelado
+            };
+        }
+    );
+};
+
+// Consultar el estado y resultado de una sesión
+const obtenerEstadoSesion = async (req, res) => {
+
+    return gestionarSesionCiegas(
+        req,
+        res,
+        async (sesion, esUsuario1, transaction) => {
+
+            const datos = {
+                id_sesion: sesion.id_sesion,
+                estado: sesion.estado,
+                has_aceptado: Boolean(
+                    esUsuario1
+                        ? sesion.aceptar_revelar1
+                        : sesion.aceptar_revelar2
+                ),
+                revelada: false
+            };
+
+            // Una sesión cancelada nunca revela identidades
+            if (sesion.estado === "Cancelado") {
+                return {
+                    status: 200,
+                    ...datos
+                };
+            }
+
+            const disponibles =
+                await participantesDisponibles(
+                    sesion,
+                    transaction
+                );
+
+            if (!disponibles) {
+                return {
+                    status: 403,
+                    mensaje: "La sesión no está disponible"
+                };
+            }
+
+            // Comprobar si la sesión terminó correctamente
+            if (
+                sesion.estado === "Terminado" &&
+                sesion.aceptar_revelar1 &&
+                sesion.aceptar_revelar2
+            ) {
+
+                const match =
+                    await socialQueries.buscarMatchActivo(
+                        sesion.id_usuario1,
+                        sesion.id_usuario2,
+                        transaction
+                    );
+
+                if (match) {
+
+                    datos.revelada = true;
+                    datos.id_match = match.id_match;
+
+                    datos.id_usuario_revelado = esUsuario1
+                        ? sesion.id_usuario2
+                        : sesion.id_usuario1;
+                }
+            }
+
+            return {
+                status: 200,
+                ...datos
+            };
+        }
+    );
+};
+
+// Cancelar una sesión a ciegas
+const cancelarSesion = async (req, res) => {
+
+    return gestionarSesionCiegas(
+        req,
+        res,
+        async (sesion, esUsuario1, transaction) => {
+
+            if (sesion.estado !== "En proceso") {
+                return {
+                    status: 409,
+                    mensaje: "La sesión ya ha finalizado"
+                };
+            }
+
+            await ciegasQueries.actualizarSesion(
+                sesion,
+                {
+                    estado: "Cancelado",
+                    fecha_fin: new Date(),
+                    aceptar_revelar1: false,
+                    aceptar_revelar2: false
+                },
+                transaction
+            );
+
+            return {
+                status: 200,
+                mensaje: "Sesión cancelada correctamente",
+                id_sesion: sesion.id_sesion,
+                estado: "Cancelado",
+                revelada: false
+            };
+        }
+    );
+};
+
+// Obtener el periodo mensual de consumo
+const obtenerMesConsumo = () => {
+
+    const partes = new Intl.DateTimeFormat("es-ES", {
+        timeZone: "Europe/Madrid",
+        year: "numeric",
+        month: "2-digit"
+    }).formatToParts(new Date());
+
+    const obtenerParte = tipo =>
+        partes.find(parte => parte.type === tipo).value;
+
+    return `${obtenerParte("year")}-${obtenerParte("month")}-01`;
+};
+
+// Calcular las sesiones disponibles del usuario
+const calcularSesionesDisponibles = async (id_usuario, mes, transaction) => {
+
+    const datosPlan =
+        await premiumQueries.obtenerPlanUsuario(
+            id_usuario,
+            transaction
+        );
+
+    const limite = datosPlan
+        ? Number(datosPlan.plan.sesiones_ciegas_mes)
+        : 0;
+
+    const usadas =
+        await ciegasQueries.contarSesionesPlan(
+            id_usuario,
+            mes,
+            transaction
+        );
+
+    const creditos =
+        await premiumQueries.obtenerCreditosDisponibles(
+            id_usuario,
+            "CIEGAS_EXTRA",
+            transaction
+        );
+
+    const restantes = Math.max(0, limite - usadas);
+
+    return {
+        plan: datosPlan ? datosPlan.plan.nombre : null,
+        limite,
+        usadas,
+        restantes,
+        creditos,
+        total: restantes + creditos
+    };
+};
+
+// Consultar las sesiones a ciegas disponibles
+const obtenerLimiteCiegas = async (req, res) => {
+
+    try {
+
+        const id_usuario = req.usuario.id_usuario;
+        const mes = obtenerMesConsumo();
+
+        const disponibilidad =
+            await calcularSesionesDisponibles(
+                id_usuario,
+                mes
+            );
+
+        return res.status(200).json({
+            mes,
+            plan: disponibilidad.plan,
+            sesiones_mensuales: disponibilidad.limite,
+            sesiones_usadas: disponibilidad.usadas,
+            sesiones_restantes: disponibilidad.restantes,
+            creditos_adicionales: disponibilidad.creditos,
+            total_disponibles: disponibilidad.total
+        });
+
+    } catch (error) {
+
+        console.error("Error al consultar sesiones disponibles:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al consultar las sesiones disponibles"
+        });
+    }
+};
+
 module.exports = {
     obtenerPreguntas,
     obtenerSesionActiva,
@@ -709,5 +1246,14 @@ module.exports = {
     crearSesion,
     cancelarEspera,
     registrarRespuesta,
-    obtenerRespuestas
+    obtenerRespuestas,
+    contarPreguntasCompartidas,
+    participantesDisponibles,
+    gestionarSesionCiegas,
+    revelarIdentidad,
+    obtenerEstadoSesion,
+    cancelarSesion,
+    obtenerMesConsumo,
+    calcularSesionesDisponibles,
+    obtenerLimiteCiegas
 };

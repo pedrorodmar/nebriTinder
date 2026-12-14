@@ -19,5 +19,8 @@ router.delete("/matches/:id_match", socialController.deshacerMatch);
 // Recomendaciones
 router.get("/recomendaciones", socialController.obtenerRecomendaciones);
 
+// Consultar el límite diario y los likes restantes
+router.get("/likes/limite", socialController.obtenerLimiteLikes);
+
 
 module.exports = router;

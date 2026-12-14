@@ -6,5 +6,6 @@ module.exports = {
     ...require("./denuncias"),
     ...require("./contenido"),
     ...require("./catalogos"),
-    ...require("./comercial")
+    ...require("./comercial"),
+    ...require("./verificaciones")
 };
