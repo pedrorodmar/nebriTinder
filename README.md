@@ -100,8 +100,6 @@ Los endpoints públicos `/api/servicios` y `/api/compras` todavía utilizan los 
 | Conexión a ciegas | 3,99 € |
 | Minimapa | 2,49 € |
 
-> [!NOTE]
-> Ambos catálogos existen en el ZIP y no son equivalentes. Las comprobaciones de planes y activaciones de los módulos premium consultan MySQL, mientras que las rutas públicas de catálogo y compra aún utilizan datos en memoria. No hay una pasarela de pago real integrada. La retirada del modo discreto de Plus afecta a la suscripción; la posible venta de este servicio por separado, presente en el catálogo provisional en memoria, queda pendiente de confirmar.
 
 ## 🛠️ Tecnologías
 
