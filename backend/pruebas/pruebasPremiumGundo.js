@@ -19,7 +19,7 @@ const realizarPruebas = async () => {
 
         console.log("Conexión establecida");
 
-        const usuarios = [15, 16];
+        const usuarios = [16, 18];
 
         for (const id_usuario of usuarios) {
 

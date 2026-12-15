@@ -368,3 +368,697 @@ GET {{baseUrl}}/api/ciegas/limite
 GET {{baseUrl}}/api/ciegas/sesion/activa
 
 ###
+
+//comprobar rechazo de acceso
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario}}",
+    "password": "{{passwordUsuario}}"
+}
+
+### COMPROBAR ACCESO CADUCADO
+GET {{baseUrl}}/api/minimapa/acceso
+
+### INTENTAR CONSULTAR ZONAS SIN ACCESO
+GET {{baseUrl}}/api/minimapa/zonas
+
+### INTENTAR REGISTRAR PRESENCIA SIN ACCESO
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": 1
+}
+
+##################
+
+
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario}}",
+    "password": "{{passwordUsuario}}"
+}
+
+### COMPROBAR ACCESO POR COMPRA
+GET {{baseUrl}}/api/minimapa/acceso
+
+### LOGOUT USUARIO 16
+POST {{baseUrl}}/api/auth/logout
+
+### LOGIN USUARIO 18
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario2}}",
+    "password": "{{passwordUsuario2}}"
+}
+
+### COMPROBAR ACCESO POR SUSCRIPCION
+GET {{baseUrl}}/api/minimapa/acceso
+
+#################
+
+@idZonaMapa = 1
+
+########################################
+# BLOQUE 4 - PRESENCIA Y CONSENTIMIENTO
+########################################
+
+### LOGIN USUARIO 18
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario2}}",
+    "password": "{{passwordUsuario2}}"
+}
+
+### CONSULTAR ZONAS - 200
+GET {{baseUrl}}/api/minimapa/zonas
+
+### CONSULTAR CONFIGURACION - 200
+GET {{baseUrl}}/api/minimapa/configuracion
+
+### INTENTAR ENTRAR SIN CONSENTIMIENTO - 403
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### ACTIVAR VISIBILIDAD SIN CONSENTIMIENTO - 400
+PUT {{baseUrl}}/api/minimapa/configuracion
+Content-Type: application/json
+
+{
+    "consentimiento": false,
+    "visible_mapa": true
+}
+
+### ACTIVAR CONSENTIMIENTO Y VISIBILIDAD - 200
+PUT {{baseUrl}}/api/minimapa/configuracion
+Content-Type: application/json
+
+{
+    "consentimiento": true,
+    "visible_mapa": true
+}
+
+### REGISTRAR PRESENCIA - 200
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### CONSULTAR USUARIOS DE LA ZONA - 200
+GET {{baseUrl}}/api/minimapa/usuarios
+
+### LOGOUT USUARIO 18
+POST {{baseUrl}}/api/auth/logout
+
+########################################
+# VISUALIZACION DE USUARIOS
+########################################
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario}}",
+    "password": "{{passwordUsuario}}"
+}
+
+### ACTIVAR CONSENTIMIENTO Y VISIBILIDAD - 200
+PUT {{baseUrl}}/api/minimapa/configuracion
+Content-Type: application/json
+
+{
+    "consentimiento": true,
+    "visible_mapa": true
+}
+
+### REGISTRAR PRESENCIA - 200
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### CONSULTAR USUARIOS DE LA ZONA - 200
+GET {{baseUrl}}/api/minimapa/usuarios
+
+### RENOVAR PRESENCIA - 200
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### INTENTAR ENTRAR EN ZONA INEXISTENTE - 404
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": 99999
+}
+
+#########################
+
+########################################
+# BLOQUE 4 - PRIVACIDAD DEL MINIMAPA
+########################################
+
+### LOGIN USUARIO 18
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario2}}",
+    "password": "{{passwordUsuario2}}"
+}
+
+### COMPROBAR ACCESO PREMIUM - 200
+GET {{baseUrl}}/api/minimapa/acceso
+
+### INTENTAR REGISTRAR PRESENCIA EN MODO DISCRETO - 403
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### INTENTAR CONSULTAR USUARIOS EN MODO DISCRETO - 403
+GET {{baseUrl}}/api/minimapa/usuarios
+
+### INTENTAR ACTIVAR VISIBILIDAD EN MODO DISCRETO - 403
+PUT {{baseUrl}}/api/minimapa/configuracion
+Content-Type: application/json
+
+{
+    "consentimiento": true,
+    "visible_mapa": true
+}
+
+### CONSULTAR USUARIOS DEL MINIMAPA
+GET {{baseUrl}}/api/minimapa/usuarios
+
+####################
+
+########################################
+# MINIMAPA - VISIBILIDAD Y SALIDA
+########################################
+
+### DESACTIVAR VISIBILIDAD - 200
+PUT {{baseUrl}}/api/minimapa/configuracion
+Content-Type: application/json
+
+{
+    "consentimiento": true,
+    "visible_mapa": false
+}
+
+### INTENTAR REGISTRAR PRESENCIA - 403
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### REACTIVAR VISIBILIDAD - 200
+PUT {{baseUrl}}/api/minimapa/configuracion
+Content-Type: application/json
+
+{
+    "consentimiento": true,
+    "visible_mapa": true
+}
+
+### CONSULTAR USUARIOS SIN PRESENCIA - 409
+GET {{baseUrl}}/api/minimapa/usuarios
+
+### REGISTRAR PRESENCIA - 200
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### SALIR VOLUNTARIAMENTE DEL MINIMAPA - 200
+DELETE {{baseUrl}}/api/minimapa/presencia
+
+### CONSULTAR USUARIOS DESPUES DE SALIR - 409
+GET {{baseUrl}}/api/minimapa/usuarios
+
+### LOGOUT - 200
+POST {{baseUrl}}/api/auth/logout
+
+### INTENTAR ACCEDER SIN JWT - 401
+GET {{baseUrl}}/api/minimapa/acceso
+
+################################
+
+### LOGOUT USUARIO 18
+POST {{baseUrl}}/api/auth/logout
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario}}",
+    "password": "{{passwordUsuario}}"
+}
+
+### COMPROBAR ACCESO - 200
+GET {{baseUrl}}/api/minimapa/acceso
+
+### REGISTRAR PRESENCIA - 200
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### COMPROBAR ACCESO CON COMPRA Y SUSCRIPCION
+GET {{baseUrl}}/api/minimapa/acceso
+
+########################################
+# BLOQUE 4.5 - SESION Y MINIMAPA
+########################################
+
+### LOGIN USUARIO 18 - 200
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario2}}",
+    "password": "{{passwordUsuario2}}"
+}
+
+### COMPROBAR ACCESO PREMIUM - 200
+GET {{baseUrl}}/api/minimapa/acceso
+
+### ACTIVAR CONSENTIMIENTO Y VISIBILIDAD - 200
+PUT {{baseUrl}}/api/minimapa/configuracion
+Content-Type: application/json
+
+{
+    "consentimiento": true,
+    "visible_mapa": true
+}
+
+### REGISTRAR PRESENCIA - 200
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### CONSULTAR USUARIOS - 200
+GET {{baseUrl}}/api/minimapa/usuarios
+
+### CERRAR SESION Y ELIMINAR PRESENCIA - 200
+POST {{baseUrl}}/api/auth/logout
+
+### INTENTAR CONSULTAR USUARIOS SIN SESION - 401
+GET {{baseUrl}}/api/minimapa/usuarios
+
+### INTENTAR REGISTRAR PRESENCIA SIN SESION - 401
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### VOLVER A CERRAR SESION SIN JWT - 200
+POST {{baseUrl}}/api/auth/logout
+
+########################
+
+### VOLVER A INICIAR SESION - 200
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario2}}",
+    "password": "{{passwordUsuario2}}"
+}
+
+### COMPROBAR QUE CONSERVA EL ACCESO PREMIUM - 200
+GET {{baseUrl}}/api/minimapa/acceso
+
+### COMPROBAR QUE CONSERVA SU CONFIGURACION - 200
+GET {{baseUrl}}/api/minimapa/configuracion
+
+### CONSULTAR USUARIOS SIN HABER ENTRADO AL MAPA - 409
+GET {{baseUrl}}/api/minimapa/usuarios
+
+### ENTRAR NUEVAMENTE AL MINIMAPA - 200
+PUT {{baseUrl}}/api/minimapa/presencia
+Content-Type: application/json
+
+{
+    "id_zona": {{idZonaMapa}}
+}
+
+### CONSULTAR USUARIOS - 200
+GET {{baseUrl}}/api/minimapa/usuarios
+
+######################
+
+### CONSULTAR ESTADO HOT HOUR
+GET {{baseUrl}}/api/social/hot-hour
+
+########################################
+# BLOQUE 5 - HOT HOUR
+########################################
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario}}",
+    "password": "{{passwordUsuario}}"
+}
+
+### CONSULTAR HOT HOUR SIN COMPRA
+GET {{baseUrl}}/api/social/hot-hour
+
+### CONSULTAR HOT HOUR COMPRADO
+GET {{baseUrl}}/api/social/hot-hour
+
+### CONSULTAR LIMITE DE LIKES
+GET {{baseUrl}}/api/social/likes/limite
+
+### CONSULTAR LIMITE DE CONEXIONES A CIEGAS
+GET {{baseUrl}}/api/ciegas/limite
+
+
+### LOGOUT USUARIO 16
+POST {{baseUrl}}/api/auth/logout
+
+### CONSULTAR HOT HOUR SIN JWT - 401
+GET {{baseUrl}}/api/social/hot-hour
+
+### LOGIN USUARIO 18
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario2}}",
+    "password": "{{passwordUsuario2}}"
+}
+
+### CONSULTAR HOT HOUR USUARIO 18
+GET {{baseUrl}}/api/social/hot-hour
+
+### LOGOUT USUARIO 18
+POST {{baseUrl}}/api/auth/logout
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario}}",
+    "password": "{{passwordUsuario}}"
+}
+
+### COMPROBAR QUE HOT HOUR SIGUE ACTIVO
+GET {{baseUrl}}/api/social/hot-hour
+
+####################
+
+########################################
+# BLOQUE 5.2 - HOT HOUR Y LIKES
+########################################
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario}}",
+    "password": "{{passwordUsuario}}"
+}
+
+### COMPROBAR ESTADO HOT HOUR
+GET {{baseUrl}}/api/social/hot-hour
+
+### COMPROBAR AMPLIACION DEL LIMITE
+GET {{baseUrl}}/api/social/likes/limite
+
+### COMPROBAR HOT HOUR CADUCADO
+GET {{baseUrl}}/api/social/hot-hour
+
+### COMPROBAR RESTAURACION DEL LIMITE NORMAL
+GET {{baseUrl}}/api/social/likes/limite
+
+### LOGOUT USUARIO 16
+POST {{baseUrl}}/api/auth/logout
+
+### LOGIN USUARIO 18
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario2}}",
+    "password": "{{passwordUsuario2}}"
+}
+
+### COMPROBAR LIMITE PLUS
+GET {{baseUrl}}/api/social/likes/limite
+
+######################
+
+@baseUrl = http://localhost:2000
+
+@idUsuario = 16
+@emailUsuario = prueba16@ejemplo.com
+@passwordUsuario = NebriPrueba16!
+
+@idUsuario2 = 18
+@emailUsuario2 = prueba-suspension@ejemplo.com
+@passwordUsuario2 = NebriSuspension18!
+
+@idReceptorLike1 = 18
+@idReceptorLike2 = 19
+
+########################################
+# BLOQUE 5.2 - CONSUMO REAL DE HOT HOUR
+########################################
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario}}",
+    "password": "{{passwordUsuario}}"
+}
+
+### CONSULTAR LIKES DISPONIBLES
+GET {{baseUrl}}/api/social/likes/limite
+
+### DAR LIKE NUMERO 40 - 201
+POST {{baseUrl}}/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idReceptorLike1}}
+}
+
+### CONSULTAR LIMITE AGOTADO
+GET {{baseUrl}}/api/social/likes/limite
+
+### INTENTAR DAR LIKE NUMERO 41 - 429
+POST {{baseUrl}}/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idReceptorLike2}}
+}
+
+### COMPROBAR HOT HOUR CADUCADO
+GET {{baseUrl}}/api/social/hot-hour
+
+### COMPROBAR CONSUMO TRAS CADUCIDAD
+GET {{baseUrl}}/api/social/likes/limite
+
+### INTENTAR DAR LIKE SIN HOT HOUR - 429
+POST {{baseUrl}}/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idReceptorLike2}}
+}
+
+### COMPROBAR LIKES ILIMITADOS
+GET {{baseUrl}}/api/social/likes/limite
+
+### DAR LIKE NUMERO 201 - 201
+POST {{baseUrl}}/api/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idReceptorLike2}}
+}
+
+### COMPROBAR CONSUMO PREMIUM
+GET {{baseUrl}}/api/social/likes/limite
+
+#######################################
+
+@baseUrl = http://localhost:2000
+
+# Usuario 16
+@idUsuario = 16
+@emailUsuario = prueba16@ejemplo.com
+@passwordUsuario = NebriPrueba16!
+
+# Usuario 18
+@idUsuario2 = 18
+@emailUsuario2 = prueba-suspension@ejemplo.com
+@passwordUsuario2 = NebriSuspension18!
+
+# Usuario 20
+@idUsuario4 = 20
+@emailUsuario4 = prueba-verificacion-rechazar@ejemplo.com
+@passwordUsuario4 = NebriVerificacion20!
+
+########################################
+# BLOQUE 5.3 - PRIORIDAD HOT HOUR
+########################################
+
+### LOGIN USUARIO 18
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario2}}",
+    "password": "{{passwordUsuario2}}"
+}
+
+### CONSULTAR RECOMENDACIONES ORIGINALES
+GET {{baseUrl}}/api/social/recomendaciones
+
+### CONSULTAR RECOMENDACIONES CON HOT HOUR
+GET {{baseUrl}}/api/social/recomendaciones
+
+### CONSULTAR RECOMENDACIONES CON HOT HOUR CADUCADO
+GET {{baseUrl}}/api/social/recomendaciones
+
+##############
+### COMPROBAR PRIVACIDAD CON HOT HOUR ACTIVO
+GET {{baseUrl}}/api/social/recomendaciones
+
+### COMPROBAR BLOQUEOS CON HOT HOUR ACTIVO
+GET {{baseUrl}}/api/social/recomendaciones
+
+### COMPROBAR PRIORIDAD TRAS CADUCAR HOT HOUR
+GET {{baseUrl}}/api/social/recomendaciones
+
+#######################
+@baseUrl = http://localhost:2000
+
+# Usuario 16
+@idUsuario = 16
+@emailUsuario = prueba16@ejemplo.com
+@passwordUsuario = NebriPrueba16!
+
+# Usuario 18
+@idUsuario2 = 18
+@emailUsuario2 = prueba-suspension@ejemplo.com
+@passwordUsuario2 = NebriSuspension18!
+
+# Filtros avanzados
+@ciudadFiltro = Madrid
+@tipoRelacionFiltro = Soltera
+@idInteresFiltro = 4
+
+########################################
+# FILTROS AVANZADOS - PLUS
+########################################
+
+### LOGIN USUARIO 18
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario2}}",
+    "password": "{{passwordUsuario2}}"
+}
+
+### RECOMENDACIONES SIN FILTROS - 200
+GET {{baseUrl}}/api/social/recomendaciones
+
+### FILTRAR POR MADRID - 200
+GET {{baseUrl}}/api/social/recomendaciones?ciudad={{ciudadFiltro}}
+
+### FILTRAR POR ZARAGOZA - 200
+GET {{baseUrl}}/api/social/recomendaciones?ciudad=Zaragoza
+
+### FILTRAR POR TIPO DE RELACION - 200
+GET {{baseUrl}}/api/social/recomendaciones?tipo_relacion={{tipoRelacionFiltro}}
+
+### FILTRAR POR INTERES - 200
+GET {{baseUrl}}/api/social/recomendaciones?id_interes={{idInteresFiltro}}
+
+### COMBINAR CIUDAD Y TIPO DE RELACION - 200
+GET {{baseUrl}}/api/social/recomendaciones?ciudad={{ciudadFiltro}}&tipo_relacion={{tipoRelacionFiltro}}
+
+### COMBINAR TODOS LOS FILTROS - 200
+GET {{baseUrl}}/api/social/recomendaciones?ciudad={{ciudadFiltro}}&tipo_relacion={{tipoRelacionFiltro}}&id_interes={{idInteresFiltro}}
+
+### BUSCAR CIUDAD SIN USUARIOS - 200
+GET {{baseUrl}}/api/social/recomendaciones?ciudad=CiudadInexistente
+
+########################################
+# VALIDACION DE FILTROS AVANZADOS
+########################################
+
+### CIUDAD VACIA - 400
+GET {{baseUrl}}/api/social/recomendaciones?ciudad=
+
+### TIPO DE RELACION VACIO - 400
+GET {{baseUrl}}/api/social/recomendaciones?tipo_relacion=
+
+### INTERES NEGATIVO - 400
+GET {{baseUrl}}/api/social/recomendaciones?id_interes=-1
+
+### INTERES NO NUMERICO - 400
+GET {{baseUrl}}/api/social/recomendaciones?id_interes=abc
+
+### INTERES DECIMAL - 400
+GET {{baseUrl}}/api/social/recomendaciones?id_interes=1.5
+
+### INTERES INEXISTENTE - 404
+GET {{baseUrl}}/api/social/recomendaciones?id_interes=999999
+
+### LOGOUT USUARIO 18
+POST {{baseUrl}}/api/auth/logout
+
+### FILTROS SIN JWT - 401
+GET {{baseUrl}}/api/social/recomendaciones?ciudad=Madrid

@@ -1,4 +1,4 @@
-const { Usuario, Interaccion, Perfil, ConfiguracionPrivacidad } = require("../../models");
+const { Usuario, Interaccion, Perfil, ConfiguracionPrivacidad, PerfilInteres } = require("../../models");
 const { Op } = require("sequelize");
 
 // Obtener interacciones que impiden recomendar perfiles
@@ -75,9 +75,23 @@ const obtenerPerfilesVisibles = async (idsVisibles) => {
     });
 };
 
+// Obtener los identificadores de los perfiles asociados a un interés
+const obtenerIdsPerfilesPorInteres = async (id_interes) => {
+
+    const perfiles = await PerfilInteres.findAll({
+        attributes: ["id_perfil"],
+        where: {
+            id_interes
+        }
+    });
+
+    return perfiles.map(perfil => perfil.id_perfil);
+};
+
 module.exports = {
     obtenerInteraccionesExcluidas,
     obtenerUsuariosActivos,
     obtenerConfiguracionesVisibles,
-    obtenerPerfilesVisibles
+    obtenerPerfilesVisibles,
+    obtenerIdsPerfilesPorInteres
 };
