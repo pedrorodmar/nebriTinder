@@ -31,6 +31,8 @@ const Usuario = require("./Usuario")(sequelize);
 const VerificacionCuenta = require("./VerificacionCuenta")(sequelize);
 const ZonaMapa = require("./ZonaMapa")(sequelize);
 const ConsumoLikeDiario = require("./ConsumoLikeDiario")(sequelize);
+const PagoSuscripcion = require("./PagosSuscripcion")(sequelize);
+
 
 
 // Relaciones: la tabla que tiene la FK pertenece a la tabla referenciada.
@@ -78,6 +80,9 @@ TokenPromocional.belongsTo(Evento, { foreignKey: "id_evento", as: "evento", targ
 TokenPromocional.belongsTo(Usuario, { foreignKey: "id_usuario", as: "usuario", targetKey: "id_usuario", onDelete: "RESTRICT", onUpdate: "RESTRICT" });
 VerificacionCuenta.belongsTo(Usuario, { foreignKey: "id_usuario", as: "usuario", targetKey: "id_usuario", onDelete: "RESTRICT", onUpdate: "RESTRICT" });
 ConsumoLikeDiario.belongsTo(Usuario, { foreignKey: "id_usuario", as: "usuario", targetKey: "id_usuario", onDelete: "RESTRICT", onUpdate: "RESTRICT" });
+PagoSuscripcion.belongsTo(Usuario, {foreignKey: "id_usuario",as: "usuario",targetKey: "id_usuario",onDelete: "RESTRICT",onUpdate: "RESTRICT"});
+PagoSuscripcion.belongsTo(Suscripcion, {foreignKey: "id_suscripcion",as: "suscripcion",targetKey: "id_suscripcion",onDelete: "RESTRICT",onUpdate: "RESTRICT"});
+
 
 
 module.exports = {
@@ -111,5 +116,7 @@ module.exports = {
     Usuario,
     VerificacionCuenta,
     ZonaMapa,
-    ConsumoLikeDiario
+    ConsumoLikeDiario,
+    ConsumoLikeDiario,
+    PagoSuscripcion
 };

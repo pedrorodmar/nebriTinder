@@ -2,16 +2,21 @@
 const express = require("express");
 const router = express.Router();
 
-const comprasController =
-    require("../controllers/comprasController");
+const verificarToken = require("../middlewares/verificarToken");
 
-// Registrar solicitud de compra
-router.post("/", comprasController.crearCompra);
+const {
+    prepararCompraDemo,
+    obtenerMisCompras
+} = require("../controllers/comprasController");
 
-// Obtener compras de un usuario
-router.get(
-    "/usuario/:id_usuario",
-    comprasController.obtenerComprasUsuario
-);
+// Todas las operaciones de compra necesitan JWT
+router.use(verificarToken);
+
+
+router.post("/preparar-demo", prepararCompraDemo);
+router.get("/mis-compras", obtenerMisCompras);
+
+// Las rutas antiguas de compras en memoria
+// permanecen desactivadas hasta migrarlas a MySQL.
 
 module.exports = router;
