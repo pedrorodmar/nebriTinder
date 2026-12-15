@@ -11,7 +11,7 @@ module.exports = (sequelize) => sequelize.define("CompraServicio", {
     proveedor_pago: { type: DataTypes.STRING(40), allowNull: false },
     referencia_pago: { type: DataTypes.STRING(150), allowNull: false },
     fecha_compra: { type: DataTypes.DATE, allowNull: false },
-    fecha_confirmacion: { type: DataTypes.DATE, allowNull: false }
+    fecha_confirmacion: { type: DataTypes.DATE, allowNull: true, defaultValue: null }
 }, {
     tableName: "compra_servicio",
     timestamps: false,
