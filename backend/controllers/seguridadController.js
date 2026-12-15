@@ -1,4 +1,4 @@
-const {sequelize, Usuario, Bloqueo} = require ("../models")
+const {sequelize, Usuario, Bloqueo, Denuncia} = require ("../models")
 
 const usuarios = require("../data/usuarios");
 const denuncias = require("../data/denuncias");
@@ -169,67 +169,100 @@ const desbloquearUsuario = async (req, res) => {
 };
 
 
-// DENUNCIAR USUARIO
-const denunciarUsuario = (req, res) => {
 
-    const id_denunciante = Number(req.body.id_denunciante);
-    const id_denunciado = Number(req.body.id_denunciado);
-    const { motivo, descripcion } = req.body;
+const denunciarUsuario = async (req, res) => {
 
-    if (!Number.isInteger(id_denunciante) ||
-        !Number.isInteger(id_denunciado) ||
-        id_denunciante <= 0 ||
-        id_denunciado <= 0 ||
-        typeof motivo !== "string" ||
-        motivo.trim() === "" ||
-        typeof descripcion !== "string" ||
-        descripcion.trim() === "") {
 
+    const id_denunciante = req.usuario.id_usuario;
+
+    const id_denunciado = Number(req.body?.id_denunciado);
+
+    const motivo = typeof req.body?.motivo === "string"
+        ? req.body.motivo.trim()
+        : "";
+
+    const descripcion = typeof req.body?.descripcion === "string"
+        ? req.body.descripcion.trim()
+        : "";
+
+    // Validar el usuario denunciado
+    if (
+        !Number.isSafeInteger(id_denunciado) ||
+        id_denunciado <= 0
+    ) {
         return res.status(400).json({
-            mensaje: "Faltan datos válidos para la denuncia"
+            mensaje: "ID de usuario denunciado no valido"
         });
     }
 
-    if (id_denunciante === id_denunciado) {
+    if (Number(id_denunciante) === id_denunciado) {
         return res.status(400).json({
             mensaje: "No puedes denunciarte a ti mismo"
         });
     }
 
-    const denunciante = usuarios.find(
-        u => u.id_usuario === id_denunciante
-    );
-
-    const denunciado = usuarios.find(
-        u => u.id_usuario === id_denunciado
-    );
-
-    if (!denunciante || !denunciado) {
-        return res.status(404).json({
-            mensaje: "Alguno de los usuarios no existe"
+    // Validar motivo
+    if (!motivo || motivo.length > 100) {
+        return res.status(400).json({
+            mensaje: "El motivo debe tener entre 1 y 100 caracteres"
         });
     }
 
-    const nuevaDenuncia = {
-        id_denuncia: Math.max(
-            0, ...denuncias.map(d => d.id_denuncia)
-        ) + 1,
-        id_denunciante,
-        id_denunciado,
-        motivo: motivo.trim(),
-        descripcion: descripcion.trim(),
-        estado: "pendiente",
-        fecha_denuncia: new Date().toISOString()
-    };
+    // Validar descripcion
+    if (!descripcion) {
+        return res.status(400).json({
+            mensaje: "La descripcion es obligatoria"
+        });
+    }
 
-    denuncias.push(nuevaDenuncia);
+    try {
 
-    res.status(201).json({
-        mensaje: "Denuncia registrada correctamente",
-        id_denuncia: nuevaDenuncia.id_denuncia,
-        estado: nuevaDenuncia.estado
-    });
+        // Comprobar que el usuario denunciado existe
+        const usuarioDenunciado = await Usuario.findByPk(
+            id_denunciado
+        );
+
+        if (!usuarioDenunciado) {
+            return res.status(404).json({
+                mensaje: "El usuario denunciado no existe"
+            });
+        }
+
+        // Guardar la denuncia en MySQL
+        const denuncia = await Denuncia.create({
+            id_denunciante,
+            id_denunciado,
+            motivo,
+            descripcion,
+            fecha_denuncia: new Date(),
+            estado: "pendiente",
+            id_administrador: null
+        });
+
+        res.set("Cache-Control", "no-store");
+
+        return res.status(201).json({
+            mensaje: "Denuncia registrada correctamente",
+            denuncia: {
+                id_denuncia: denuncia.id_denuncia,
+                id_denunciante: denuncia.id_denunciante,
+                id_denunciado: denuncia.id_denunciado,
+                motivo: denuncia.motivo,
+                descripcion: denuncia.descripcion,
+                fecha_denuncia: denuncia.fecha_denuncia,
+                estado: denuncia.estado
+            }
+        });
+
+    } catch (error) {
+        console.error("Error al registrar denuncia:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al registrar la denuncia"
+        });
+    }
 };
+
 
 module.exports = {
     bloquearUsuario,

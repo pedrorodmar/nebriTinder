@@ -13,6 +13,6 @@ router.post("/bloqueos",verificarToken, seguridadController.bloquearUsuario);
 router.delete("/bloqueos/:id_bloqueado", verificarToken,seguridadController.desbloquearUsuario);
 
 // Denunciar usuario
-router.post("/denuncias", seguridadController.denunciarUsuario);
+router.post("/denuncias", verificarToken, seguridadController.denunciarUsuario);
 
 module.exports = router;

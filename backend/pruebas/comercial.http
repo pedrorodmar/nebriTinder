@@ -573,3 +573,83 @@ DELETE http://localhost:2000/api/seguridad/bloqueos/18
 ### Esperado: 404 Not Found
 
 DELETE http://localhost:2000/api/seguridad/bloqueos/18
+
+
+
+
+
+### ==========================================
+### CU-12 - DENUNCIAS DE USUARIOS
+### ==========================================
+
+### TEST 01 - Denunciar usuario correctamente
+### Sesion: usuario 16
+### Esperado: 201 Created
+# @name denunciaCU12
+
+POST http://localhost:2000/api/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": 18,
+    "motivo": "Comportamiento inapropiado",
+    "descripcion": "Denuncia de prueba para comprobar la persistencia en MySQL.",
+    "id_denunciante": 21
+}
+
+
+### TEST 02 - Intentar autodenuncia
+### Sesion: usuario 16
+### Esperado: 400 Bad Request
+
+POST http://localhost:2000/api/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": 16,
+    "motivo": "Prueba",
+    "descripcion": "Intento de autodenuncia"
+}
+
+
+### TEST 03 - Usuario denunciado inexistente
+### Esperado: 404 Not Found
+
+POST http://localhost:2000/api/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": 999999,
+    "motivo": "Prueba",
+    "descripcion": "Usuario inexistente"
+}
+
+
+### TEST 04 - Motivo vacio
+### Esperado: 400 Bad Request
+
+POST http://localhost:2000/api/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": 18,
+    "motivo": "",
+    "descripcion": "Descripcion de prueba"
+}
+
+
+### TEST 05 - Descripcion vacia
+### Esperado: 400 Bad Request
+
+POST http://localhost:2000/api/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": 18,
+    "motivo": "Prueba",
+    "descripcion": ""
+}
+
+
+
+
