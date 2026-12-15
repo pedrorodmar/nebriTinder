@@ -2,7 +2,7 @@
 @baseUrl = http://localhost:2000
 @email = p3.pruebas@ejemplo.com
 @password = PruebaP3_2026!
-@idNotificacion = 15
+@idNotificacion = 16
 
 ### ========================================
 ### P3 - 1. CREAR USUARIO (SOLO UNA VEZ)
@@ -105,4 +105,43 @@ Accept: application/json
 ### ========================================
 
 GET {{baseUrl}}/api/notificaciones
+Accept: application/json
+
+
+
+### ==========================================
+### P3 - VERIFICACION DE NOTIFICACIONES
+### ==========================================
+
+### TEST 12 - Consultar mis notificaciones
+### Sesion: usuario 16
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/notificaciones
+Accept: application/json
+
+
+### TEST 13 - ID de notificacion incorrecto
+### Esperado: 400 Bad Request
+
+PATCH http://localhost:2000/api/notificaciones/abc/leida
+Accept: application/json
+
+
+### TEST 14 - Notificacion inexistente
+### Esperado: 404 Not Found
+
+PATCH http://localhost:2000/api/notificaciones/999999999/leida
+Accept: application/json
+
+
+
+
+### ========================================
+### P3 - 9. NOTIFICACION DE OTRO USUARIO
+### Sesion: usuario 16
+### Esperado: 403 Forbidden
+### ========================================
+
+PATCH {{baseUrl}}/api/notificaciones/4/leida
 Accept: application/json

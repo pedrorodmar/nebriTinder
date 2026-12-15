@@ -110,6 +110,37 @@ Cookie: nebritinder_token=token_invalido
 }
 
 
+
+
+
+### ==========================================
+### P3 - CANJE REAL DE TOKEN PROMOCIONAL
+### ==========================================
+
+@codigoTokenP3 = PEGA_AQUI_EL_CODIGO_REAL
+
+### TEST 9 - Canje correcto
+### Esperado: 201 Created
+### Sesion activa: usuario 18
+POST http://localhost:2000/api/tokens/canjear
+Content-Type: application/json
+
+{
+    "codigo": "{{codigoTokenP3}}"
+}
+
+
+### TEST 10 - Canje duplicado
+### Esperado: 409 Conflict
+### Ejecutar despues del TEST 9
+POST http://localhost:2000/api/tokens/canjear
+Content-Type: application/json
+
+{
+    "codigo": "{{codigoTokenP3}}"
+}
+
+
 ### ==========================================
 ### PRUEBAS PENDIENTES DE CODIGO REAL
 ### ==========================================
@@ -153,4 +184,173 @@ Content-Type: application/json
 
 {
     "codigo": "CODIGO_CADUCADO"
+}
+
+
+### TEST 2 - Crear token con usuario normal
+### Esperado: 403 Forbidden
+POST http://localhost:2000/api/tokens
+Content-Type: application/json
+
+{}
+
+
+
+
+### ==========================================
+### P3 - EMISION REAL DE TOKENS
+### ==========================================
+
+### TEST 4 - Consultar eventos disponibles
+### Esperado: 200 OK
+GET http://localhost:2000/api/eventos
+
+
+### TEST 5 - Crear token promocional
+### Esperado: 201 Created
+### Confirmar antes que existen usuario 18 y evento 14
+
+# @name emitirTokenP3
+POST http://localhost:2000/api/tokens
+Content-Type: application/json
+
+{
+    "id_usuario": 18,
+    "id_evento": 14,
+    "fecha_expiracion": "2027-01-20T23:59:00Z"
+}
+
+
+
+
+### ==========================================
+### P3 - NUEVO TOKEN PARA USUARIO 16
+### ==========================================
+
+### TEST - Crear token para usuario 16
+### Esperado: 201 Created
+
+# @name emitirTokenUsuario16
+POST http://localhost:2000/api/tokens
+Content-Type: application/json
+
+{
+    "id_usuario": 16,
+    "id_evento": 14,
+    "fecha_expiracion": "2027-01-20T23:59:00Z"
+}
+
+
+
+
+### ==========================================
+# P3 - CANJE REAL DEL USUARIO 16
+### ==========================================
+
+### TEST 9 - Canjear token correctamente
+# Esperado: 201 Created
+POST http://localhost:2000/api/tokens/canjear
+Content-Type: application/json
+
+{
+    "codigo": "{{emitirTokenUsuario16.response.body.$.codigo}}"
+}
+
+
+### TEST 10 - Intentar canjear dos veces
+# Esperado: 409 Conflict
+POST http://localhost:2000/api/tokens/canjear
+Content-Type: application/json
+
+{
+    "codigo": "{{emitirTokenUsuario16.response.body.$.codigo}}"
+}
+
+
+
+
+### ==========================================
+### TEST 11 - TOKEN DE OTRO USUARIO
+### ==========================================
+
+### Crear token para usuario 18
+### Sesion: administrador 21
+### Esperado: 201 Created
+
+# @name emitirTokenAjeno
+POST http://localhost:2000/api/tokens
+Content-Type: application/json
+
+{
+    "id_usuario": 18,
+    "id_evento": 14,
+    "fecha_expiracion": "2027-01-20T23:59:00Z"
+}
+
+
+
+### TEST 11 - Canjear token ajeno
+### Usuario autenticado: 16
+### Propietario del token: 18
+### Esperado: 403 Forbidden
+
+POST http://localhost:2000/api/tokens/canjear
+Content-Type: application/json
+
+{
+    "codigo": "{{emitirTokenAjeno.response.body.$.codigo}}"
+}
+
+
+
+### ==========================================
+### TEST 11 - CANJE DE TOKEN AJENO
+### ==========================================
+
+### TEST 11.1 - Crear token para usuario 18
+### Sesion: administrador 21
+### Esperado: 201 Created
+
+# @name tokenAjenoP3
+POST {{baseUrl}}/api/tokens
+Content-Type: application/json
+
+{
+    "id_usuario": 18,
+    "id_evento": 14,
+    "fecha_expiracion": "2027-01-20T23:59:00Z"
+}
+
+
+
+### ==========================================
+### TEST 12 - TOKEN CADUCADO
+### ==========================================
+
+### TEST 12.1 - Crear token para caducidad
+### Sesion: administrador 21
+### Esperado: 201 Created
+
+# @name tokenCaducadoP3
+POST {{baseUrl}}/api/tokens
+Content-Type: application/json
+
+{
+    "id_usuario": 16,
+    "id_evento": 14,
+    "fecha_expiracion": "2027-01-20T23:59:00Z"
+}
+
+
+
+
+### TEST 12.2 - Canjear token caducado
+### Sesion: usuario 16
+### Esperado: 410 Gone
+
+POST {{baseUrl}}/api/tokens/canjear
+Content-Type: application/json
+
+{
+    "codigo": "{{tokenCaducadoP3.response.body.$.codigo}}"
 }
