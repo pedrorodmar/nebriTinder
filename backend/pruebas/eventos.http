@@ -461,3 +461,261 @@ Cookie: nebritinder_token=token_invalido
 ### Evento 14: empieza el 15 de enero de 2027
 ### Esperado: 409 Conflict
 POST http://localhost:2000/api/eventos/14/checkin
+
+
+
+### ==========================================
+### P3 - INTEGRACION EVENTOS Y NOTIFICACIONES
+### ==========================================
+
+### TEST 1 - Crear evento para probar notificaciones
+### Esperado: 201 Created
+# @name eventoNotificacionP3
+POST http://localhost:2000/api/eventos
+Content-Type: application/json
+
+{
+    "id_zona": 1,
+    "nombre": "Prueba integracion notificaciones P3",
+    "ciudad": "Madrid",
+    "inicio": "2027-01-25T18:00:00Z",
+    "fin": "2027-01-25T21:00:00Z",
+    "organizador": "Equipo NebriTinder"
+}
+
+
+### TEST 2 - Participar en evento y generar notificacion
+### Esperado: 201 Created
+POST http://localhost:2000/api/eventos/{{eventoNotificacionP3.response.body.$.id_evento}}/participar
+
+
+### TEST 3 - Consultar mis notificaciones
+### Esperado: 200 OK
+GET http://localhost:2000/api/notificaciones
+Accept: application/json
+
+
+### TEST 4 - Intentar apuntarme otra vez
+### Esperado: 409 Conflict
+POST http://localhost:2000/api/eventos/{{eventoNotificacionP3.response.body.$.id_evento}}/participar
+
+
+
+
+### ==========================================
+### P3 - REGRESION DE TICKETS Y QR
+### ==========================================
+
+@eventoQR = 3
+
+### TEST QR 1 - Consultar mis tickets
+### Sesion: usuario 16
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/eventos/mis-tickets
+
+
+### TEST QR 2 - Consultar ticket individual
+### Sesion: usuario 16
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/eventos/{{eventoQR}}/ticket
+
+
+### TEST QR 3 - Generar QR de mi entrada
+### Sesion: usuario 16
+### Esperado: 200 OK + imagen PNG
+
+GET http://localhost:2000/api/eventos/{{eventoQR}}/ticket/qr
+
+
+### TEST QR 4 - Usuario normal intenta validar QR
+### Sesion: usuario 16
+### Esperado: 403 Forbidden
+
+POST http://localhost:2000/api/eventos/tickets/validar-qr
+Content-Type: application/json
+
+{
+    "codigo": "codigo_de_prueba"
+}
+
+
+
+
+### ==========================================
+### P3 - TICKET INDIVIDUAL Y CODIGO QR
+### ==========================================
+
+@eventoQR = 3
+
+### TEST QR 2 - Consultar mi ticket individual
+### Sesion: usuario 16
+### Esperado: 200 OK
+GET http://localhost:2000/api/eventos/{{eventoQR}}/ticket
+
+
+### TEST QR 3 - Generar codigo QR
+### Sesion: usuario 16
+### Esperado: 200 OK + imagen PNG
+GET http://localhost:2000/api/eventos/{{eventoQR}}/ticket/qr
+Accept: image/png
+
+
+
+### ==========================================
+### P3 - SEGURIDAD DE VALIDACION QR
+### ==========================================
+
+### TEST QR 4 - Usuario normal intenta validar QR
+### Sesion: usuario 16
+### Esperado: 403 Forbidden
+POST http://localhost:2000/api/eventos/tickets/validar-qr
+Content-Type: application/json
+
+{
+    "codigo": "codigo_de_prueba"
+}
+
+
+
+### TEST QR 5 - Administrador valida codigo manipulado
+### Sesion: administrador 21
+### Esperado: 400 Bad Request
+POST http://localhost:2000/api/eventos/tickets/validar-qr
+Content-Type: application/json
+
+{
+    "codigo": "codigo_qr_manipulado"
+}
+
+
+
+
+### ==========================================
+### P3 - VALIDACION REAL DEL QR
+### ==========================================
+
+@codigoQRReal = eyJ2ZXJzaW9uIjoxLCJpZF9wYXJ0aWNpcGFjaW9uIjoyNiwiaWRfZXZlbnRvIjoxNywiZXhwaXJhY2lvbiI6MTc5NzIwMTgwOTA1M30.i7EZ1xqNU8Uq5G3F_2UNvU2IEuBpFTOdzbs_YbDJU7k
+
+### TEST QR 6 - Validar QR autentico
+### Esperado: 200 OK
+POST http://localhost:2000/api/eventos/tickets/validar-qr
+Content-Type: application/json
+
+{
+    "codigo": "{{codigoQRReal}}"
+}
+
+
+### TEST QR 7 - Intentar validar dos veces
+### Esperado: 409 Conflict
+POST http://localhost:2000/api/eventos/tickets/validar-qr
+Content-Type: application/json
+
+{
+    "codigo": "{{codigoQRReal}}"
+}
+
+
+
+
+
+
+### ==========================================
+### P3 - EVENTO NUEVO PARA VALIDACION QR
+### ==========================================
+
+### TEST QR 8 - Crear evento de prueba activo
+### Sesion: usuario 16
+### Esperado: 201 Created
+
+# @name crearEventoQRActivoP3
+POST http://localhost:2000/api/eventos
+Content-Type: application/json
+
+{
+    "id_zona": 1,
+    "nombre": "Prueba QR P3 - Control de acceso",
+    "ciudad": "Madrid",
+    "inicio": "2026-12-13T00:00:00Z",
+    "fin": "2026-12-18T23:59:00Z",
+    "organizador": "Equipo NebriTinder"
+}
+
+
+### TEST QR 9 - Consultar evento nuevo
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/eventos/{{crearEventoQRActivoP3.response.body.$.id_evento}}
+
+
+
+
+
+
+### TEST QR 10 - Participar en evento nuevo
+### Sesion: usuario 16
+### Esperado: 201 Created
+
+POST http://localhost:2000/api/eventos/{{crearEventoQRActivoP3.response.body.$.id_evento}}/participar
+
+
+### TEST QR 11 - Consultar entrada nueva
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/eventos/{{crearEventoQRActivoP3.response.body.$.id_evento}}/ticket
+
+
+### TEST QR 12 - Generar QR de la nueva entrada
+### Esperado: 200 OK + imagen PNG
+
+GET http://localhost:2000/api/eventos/{{crearEventoQRActivoP3.response.body.$.id_evento}}/ticket/qr
+
+
+
+
+
+
+
+### ==========================================
+### P3 - PRUEBAS FINALES DE CHECK-OUT
+### ==========================================
+
+@eventoCheckoutP3 = 17
+
+### TEST QR 8 - Registrar salida del evento
+### Sesion: usuario 16
+### Esperado: 200 OK
+
+POST http://localhost:2000/api/eventos/{{eventoCheckoutP3}}/checkout
+
+
+### TEST QR 9 - Repetir check-out
+### Sesion: usuario 16
+### Esperado: 409 Conflict
+
+POST http://localhost:2000/api/eventos/{{eventoCheckoutP3}}/checkout
+
+
+
+
+
+### ==========================================
+### P3 - CHECK-OUT DEL EVENTO CORRECTO
+### ==========================================
+
+@eventoCheckoutP3 = 17
+
+### TEST QR 8 - Registrar salida
+### Sesion: usuario 16
+### Esperado: 200 OK
+
+POST http://localhost:2000/api/eventos/{{eventoCheckoutP3}}/checkout
+
+
+### TEST QR 9 - Repetir salida
+### Sesion: usuario 16
+### Esperado: 409 Conflict
+
+POST http://localhost:2000/api/eventos/{{eventoCheckoutP3}}/checkout

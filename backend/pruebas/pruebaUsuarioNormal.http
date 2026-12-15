@@ -17,3 +17,36 @@ GET http://localhost:2000/api/usuarios/16
 
 ### INTENTAR ELIMINAR OTRO USUARIO
 DELETE http://localhost:2000/api/usuarios/1
+
+
+
+
+### P3 - COMPROBAR DESTINATARIO DEL TOKEN
+### Esperado: usuario 18, rol usuario
+GET http://localhost:2000/api/auth/me
+
+
+
+### ==========================================
+### P3 - LOGIN USUARIO 18 PARA CANJEAR TOKEN
+### ==========================================
+
+### TEST - Cerrar sesion anterior
+### Esperado: 200 OK
+POST http://localhost:2000/api/auth/logout
+
+
+### TEST - Iniciar sesion como usuario 18
+### Esperado: 200 OK
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin.demo@ejemplo.com",
+    "password": "TU_CONTRASEÑA_DEL_USUARIO_18"
+}
+
+
+### TEST - Comprobar usuario autenticado
+### Esperado: 200 OK
+GET http://localhost:2000/api/auth/me

@@ -1,0 +1,655 @@
+
+### ==========================================
+### P3 - GESTION COMERCIAL
+### ==========================================
+
+@baseUrl = http://localhost:2000
+
+### TEST 1 - Consultar servicios disponibles
+### Esperado actual: 200 OK
+### Comprobar si devuelve datos de memoria
+
+GET {{baseUrl}}/api/servicios
+
+
+### TEST 2 - Consultar planes desde administracion
+### Sesion: administrador 21
+### Esperado: 200 OK
+### Esta ruta consulta los modelos Sequelize
+
+GET {{baseUrl}}/api/admin/planes
+
+
+### TEST 3 - Consultar servicios desde administracion
+### Sesion: administrador 21
+### Esperado: 200 OK
+
+GET {{baseUrl}}/api/admin/servicios
+
+
+
+
+
+
+
+### ==========================================
+### P3 - CATALOGO DE SERVICIOS CON SEQUELIZE
+### ==========================================
+
+### TEST 4 - Consultar servicios disponibles
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/servicios
+
+
+### TEST 5 - Consultar servicio existente
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/servicios/1
+
+
+### TEST 6 - Servicio inexistente
+### Esperado: 404 Not Found
+
+GET http://localhost:2000/api/servicios/999999
+
+
+### TEST 7 - Identificador incorrecto
+### Esperado: 400 Bad Request
+
+GET http://localhost:2000/api/servicios/abc
+
+
+
+
+
+### ==========================================
+### P3 - CATALOGO PUBLICO DE PLANES
+### ==========================================
+
+@idPlanP3 = 2
+
+### TEST 8 - Listar planes disponibles
+### Esperado: 200 OK
+### Gratis, Plus y Premium
+
+GET http://localhost:2000/api/planes
+
+
+### TEST 9 - Consultar plan Plus
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/planes/{{idPlanP3}}
+
+
+### TEST 10 - Plan inexistente
+### Esperado: 404 Not Found
+
+GET http://localhost:2000/api/planes/999999
+
+
+### TEST 11 - Identificador incorrecto
+### Esperado: 400 Bad Request
+
+GET http://localhost:2000/api/planes/abc
+
+
+
+
+
+### ==========================================
+### P3 - CONSULTA DE SUSCRIPCIONES
+### ==========================================
+
+### TEST 12 - Consultar mi plan actual
+### Sesion: usuario 16
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/suscripciones/mi-plan
+Accept: application/json
+
+
+### TEST 13 - Consultar mi historial
+### Sesion: usuario 16
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/suscripciones/historial
+Accept: application/json
+
+
+### TEST 14 - Consultar sin sesion
+### Ejecutar despues de cerrar sesion
+### Esperado: 401 Unauthorized
+
+GET http://localhost:2000/api/suscripciones/mi-plan
+Accept: application/json
+
+
+
+
+### ==========================================
+### P3 - CONTRATACION DE SUSCRIPCIONES
+### ==========================================
+
+### TEST 15 - Contratar plan Plus
+### Sesion: usuario 16
+### Esperado: 201 Created
+### Solo ejecutar si no tiene otra suscripcion vigente
+
+# @name contratarPlusP3
+POST http://localhost:2000/api/suscripciones/contratar-demo
+Content-Type: application/json
+
+{
+    "id_plan": 2
+}
+
+
+### TEST 16 - Intentar contratar otra vez
+### Sesion: usuario 16
+### Esperado: 409 Conflict
+
+POST http://localhost:2000/api/suscripciones/contratar-demo
+Content-Type: application/json
+
+{
+    "id_plan": 2
+}
+
+
+### TEST 17 - Consultar mi nuevo plan
+### Esperado: 200 OK, plan Plus
+
+GET http://localhost:2000/api/suscripciones/mi-plan
+
+
+### TEST 18 - Consultar historial actualizado
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/suscripciones/historial
+
+
+### TEST 19 - Intentar contratar plan Gratis
+### Esperado: 400 Bad Request
+
+POST http://localhost:2000/api/suscripciones/contratar-demo
+Content-Type: application/json
+
+{
+    "id_plan": 1
+}
+
+
+
+
+
+### ==========================================
+### P3 - CONTRATACION PLUS
+### ==========================================
+
+### TEST 15 - Contratar plan Plus
+### Esperado: 201 Created
+### Usuario autenticado: 16
+### Solo ejecutar una vez
+
+POST http://localhost:2000/api/suscripciones/contratar-demo
+Content-Type: application/json
+
+{
+    "id_plan": 2
+}
+
+
+### TEST 16 - Impedir segunda contratacion
+### Esperado: 409 Conflict
+
+POST http://localhost:2000/api/suscripciones/contratar-demo
+Content-Type: application/json
+
+{
+    "id_plan": 2
+}
+
+
+### TEST 17 - Comprobar beneficios contratados
+### Esperado: 200 OK, plan Plus
+
+GET http://localhost:2000/api/suscripciones/mi-plan
+
+
+### TEST 18 - Consultar historial actualizado
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/suscripciones/historial
+
+
+
+
+
+
+
+### ==========================================
+### P3 - COMPROBAR CAMBIO DE PLAN
+### ==========================================
+
+### TEST 20 - Cambiar de Plus a Premium
+### Sesion: usuario 16
+### Esperado: 200 OK
+### Ejecutar solo si tiene Plus activo
+
+POST http://localhost:2000/api/suscripciones/cambiar-demo
+Content-Type: application/json
+
+{
+    "id_plan": 3
+}
+
+
+### TEST 21 - Intentar cambiar al mismo plan
+### Esperado: 409 Conflict
+
+POST http://localhost:2000/api/suscripciones/cambiar-demo
+Content-Type: application/json
+
+{
+    "id_plan": 3
+}
+
+
+### TEST 22 - Comprobar el plan actual
+### Esperado: 200 OK, Premium
+
+GET http://localhost:2000/api/suscripciones/mi-plan
+
+
+
+
+### ==========================================
+### P3 - PAGOS DE RENOVACION
+### ==========================================
+
+### TEST 34 - Consultar suscripcion antes del pago
+### Esperado: 200 OK
+### Comprobar fecha fin
+
+GET http://localhost:2000/api/suscripciones/mi-plan
+
+
+### TEST 35 - Preparar un pago pendiente
+### Esperado: 201 Created
+### @name pagoPendiente
+
+POST http://localhost:2000/api/suscripciones/renovaciones-demo/preparar
+Content-Type: application/json
+
+{}
+
+
+### TEST 36 - Intentar preparar otro pago
+### Esperado: 409 Conflict
+
+POST http://localhost:2000/api/suscripciones/renovaciones-demo/preparar
+Content-Type: application/json
+
+{}
+
+
+### TEST 37 - Consultar suscripcion despues del pago
+### Esperado: 200 OK
+### La fecha fin debe seguir siendo la misma
+
+GET http://localhost:2000/api/suscripciones/mi-plan
+
+
+
+
+
+
+### ==========================================
+### P3 - RENOVACION CON PAGO CONFIRMADO
+### ==========================================
+
+@idPagoRenovacion = 1
+
+### TEST 38 - Consultar plan antes de renovar
+### Esperado: 200 OK
+### Anotar la fecha fin
+
+GET http://localhost:2000/api/suscripciones/mi-plan
+
+
+### TEST 39 - Intentar renovar SIN confirmar el pago
+### Esperado: 409 Conflict
+### La fecha fin NO debe cambiar
+
+POST http://localhost:2000/api/suscripciones/renovaciones-demo/{{idPagoRenovacion}}/aplicar
+
+
+### TEST 40 - Confirmar el pago simulado
+### Esperado: 200 OK
+### Estado del pago: confirmado
+
+PATCH http://localhost:2000/api/suscripciones/renovaciones-demo/{{idPagoRenovacion}}/simular-pago
+Content-Type: application/json
+
+{
+    "estado": "confirmado"
+}
+
+
+### TEST 41 - Intentar confirmar DOS VECES
+### Esperado: 409 Conflict
+
+PATCH http://localhost:2000/api/suscripciones/renovaciones-demo/{{idPagoRenovacion}}/simular-pago
+Content-Type: application/json
+
+{
+    "estado": "confirmado"
+}
+
+
+### TEST 42 - APLICAR LA RENOVACION
+### Esperado: 200 OK
+### Debe ampliar un mes la suscripcion
+
+POST http://localhost:2000/api/suscripciones/renovaciones-demo/{{idPagoRenovacion}}/aplicar
+
+
+### TEST 43 - Intentar reutilizar el mismo pago
+### Esperado: 409 Conflict
+### No debe añadir otro mes
+
+POST http://localhost:2000/api/suscripciones/renovaciones-demo/{{idPagoRenovacion}}/aplicar
+
+
+### TEST 44 - Comprobar plan renovado
+### Esperado: 200 OK
+### Fecha fin ampliada exactamente un mes
+
+GET http://localhost:2000/api/suscripciones/mi-plan
+
+
+### TEST 45 - ID de pago inexistente
+### Esperado: 404 Not Found
+
+POST http://localhost:2000/api/suscripciones/renovaciones-demo/999999999/aplicar
+
+
+### TEST 46 - ID de pago incorrecto
+### Esperado: 400 Bad Request
+
+POST http://localhost:2000/api/suscripciones/renovaciones-demo/abc/aplicar
+
+
+
+
+### ==========================================
+### P3 - COMPRAS DE SERVICIOS ADICIONALES
+### ==========================================
+
+### TEST 51 - Consultar catalogo de servicios
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/servicios
+
+
+### TEST 52 - Preparar compra CIEGAS_EXTRA
+### Sesion: usuario 16
+### Esperado: 201 Created
+# @name compraCiegas
+
+POST http://localhost:2000/api/compras/preparar-demo
+Content-Type: application/json
+
+{
+    "id_servicio": 2
+}
+
+
+### TEST 53 - Intentar compra duplicada
+### Esperado: 409 Conflict
+
+POST http://localhost:2000/api/compras/preparar-demo
+Content-Type: application/json
+
+{
+    "id_servicio": 2
+}
+
+
+### TEST 54 - Servicio inexistente
+### Esperado: 404 Not Found
+
+POST http://localhost:2000/api/compras/preparar-demo
+Content-Type: application/json
+
+{
+    "id_servicio": 999999
+}
+
+
+### TEST 55 - ID invalido
+### Esperado: 400 Bad Request
+
+POST http://localhost:2000/api/compras/preparar-demo
+Content-Type: application/json
+
+{
+    "id_servicio": "abc"
+}
+
+
+
+
+
+### ==========================================
+### P3 - CONFIRMACION DE COMPRA
+### ==========================================
+
+@idCompraP3 = 12
+
+### TEST 56 - Usuario normal intenta confirmar
+### Sesion: usuario 16
+### Esperado: 403 Forbidden
+
+PUT http://localhost:2000/api/admin/compras/{{idCompraP3}}/confirmar
+
+
+### TEST 57 - Administrador confirma la compra
+### IMPORTANTE: iniciar sesion como administrador
+### Esperado: 200 OK
+
+PUT http://localhost:2000/api/admin/compras/{{idCompraP3}}/confirmar
+
+
+### TEST 58 - Repetir confirmacion
+### Sesion: administrador
+### Esperado: 409 Conflict
+
+PUT http://localhost:2000/api/admin/compras/{{idCompraP3}}/confirmar
+
+
+
+
+
+
+### ==========================================
+### P3 - HISTORIAL DE COMPRAS
+### ==========================================
+
+### TEST 61 - Mis compras
+### Sesion: usuario 16
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/compras/mis-compras
+
+
+### TEST 62 - Mis compras como otro usuario
+### Iniciar sesion como otro usuario de prueba
+### Esperado: 200 OK
+### Solo deben aparecer SUS compras
+
+GET http://localhost:2000/api/compras/mis-compras
+
+
+
+
+
+### ==========================================
+### REGRESION FINAL DESPUES DE INTEGRAR MAIN
+### ==========================================
+
+### TEST FINAL 1 - Catalogo de servicios
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/servicios
+
+
+### TEST FINAL 2 - Catalogo de planes
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/planes
+
+
+### TEST FINAL 3 - Mi plan
+### Sesion autenticada
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/suscripciones/mi-plan
+
+
+### TEST FINAL 4 - Historial de suscripciones
+### Sesion autenticada
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/suscripciones/historial
+
+
+### TEST FINAL 5 - Historial de compras
+### Sesion autenticada
+### Esperado: 200 OK
+
+GET http://localhost:2000/api/compras/mis-compras
+
+
+
+###==================================================8
+
+
+### CU-11 - TEST 01 - Bloquear al usuario 18
+### Esperado: 201 Created
+
+POST http://localhost:2000/api/seguridad/bloqueos
+Content-Type: application/json
+
+{
+    "id_bloqueado": 18
+}
+
+
+### CU-11 - TEST 02 - Bloqueo duplicado
+### Esperado: 409 Conflict
+
+POST http://localhost:2000/api/seguridad/bloqueos
+Content-Type: application/json
+
+{
+    "id_bloqueado": 18
+}
+
+
+
+###==========================================8
+
+
+
+### CU-11 - TEST 03 - Desbloquear usuario
+### Esperado: 200 OK
+
+DELETE http://localhost:2000/api/seguridad/bloqueos/18
+
+
+### CU-11 - TEST 04 - Desbloquear otra vez
+### Esperado: 404 Not Found
+
+DELETE http://localhost:2000/api/seguridad/bloqueos/18
+
+
+
+
+
+### ==========================================
+### CU-12 - DENUNCIAS DE USUARIOS
+### ==========================================
+
+### TEST 01 - Denunciar usuario correctamente
+### Sesion: usuario 16
+### Esperado: 201 Created
+# @name denunciaCU12
+
+POST http://localhost:2000/api/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": 18,
+    "motivo": "Comportamiento inapropiado",
+    "descripcion": "Denuncia de prueba para comprobar la persistencia en MySQL.",
+    "id_denunciante": 21
+}
+
+
+### TEST 02 - Intentar autodenuncia
+### Sesion: usuario 16
+### Esperado: 400 Bad Request
+
+POST http://localhost:2000/api/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": 16,
+    "motivo": "Prueba",
+    "descripcion": "Intento de autodenuncia"
+}
+
+
+### TEST 03 - Usuario denunciado inexistente
+### Esperado: 404 Not Found
+
+POST http://localhost:2000/api/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": 999999,
+    "motivo": "Prueba",
+    "descripcion": "Usuario inexistente"
+}
+
+
+### TEST 04 - Motivo vacio
+### Esperado: 400 Bad Request
+
+POST http://localhost:2000/api/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": 18,
+    "motivo": "",
+    "descripcion": "Descripcion de prueba"
+}
+
+
+### TEST 05 - Descripcion vacia
+### Esperado: 400 Bad Request
+
+POST http://localhost:2000/api/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": 18,
+    "motivo": "Prueba",
+    "descripcion": ""
+}
+
+
+
+

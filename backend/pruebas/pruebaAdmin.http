@@ -15,3 +15,52 @@ Content-Type: application/json
 
 ### COMPROBAR QUIÉN SOY
 GET http://localhost:2000/api/auth/me
+
+
+@baseUrl = http://localhost:2000/
+
+
+###LOGIN ADMINISTRADOR
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin@ejemplo.com",
+    "password": "NebriAdmin17!"
+}
+
+
+### ==========================================
+### CREAR ADMINISTRADOR DE PRUEBAS P3
+### ==========================================
+
+### TEST 1 - Registrar cuenta para administrador
+# Esperado: 201 Created
+
+POST http://localhost:2000/api/usuarios
+Content-Type: application/json
+
+{
+    "email": "admin.p3@ejemplo.com",
+    "password": "PON_AQUI_TU_CLAVE_DE_PRUEBA"
+}
+
+
+
+### TEST 2 - Iniciar sesion como administrador P3
+# Esperado: 200 OK
+
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin.p3@ejemplo.com",
+    "password": "PON_AQUI_TU_CLAVE_DE_PRUEBA"
+}
+
+
+### TEST 3 - Comprobar rol de administrador
+# Esperado: 200 OK
+
+GET http://localhost:2000/api/auth/me
+
