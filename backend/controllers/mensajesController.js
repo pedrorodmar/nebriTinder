@@ -5,26 +5,18 @@ const mensajesQueries = require("../queries/mensajes");
 // Enviar un mensaje
 const enviarMensaje = async (req, res) => {
     try {
-        // Obtener el usuario autenticado
-        const id_emisor = req.usuario.id_usuario;
+        const id_emisor = Number(req.usuario.id_usuario);
+        const id_match = Number(req.body?.id_match);
+        const contenido = req.body?.contenido;
 
-        // Obtener los datos del mensaje
-        const id_match = Number(req.body.id_match);
-        const { contenido } = req.body;
-
-        // Validar datos
-        if (
-            !Number.isSafeInteger(id_match) ||
-            id_match <= 0 ||
-            typeof contenido !== "string" ||
-            !contenido.trim()
-        ) {
+        // Validar los datos
+        if (!Number.isSafeInteger(id_match) || id_match <= 0 || typeof contenido !== "string" || !contenido.trim()) {
             return res.status(400).json({
                 mensaje: "Datos del mensaje no válidos"
             });
         }
 
-        // Buscar el match en MySQL
+        // Buscar el match
         const match = await socialQueries.buscarMatchPorId(id_match);
 
         if (!match) {
@@ -34,68 +26,72 @@ const enviarMensaje = async (req, res) => {
         }
 
         // Comprobar que el usuario pertenece al match
-        if (
-            match.id_usuario1 !== id_emisor &&
-            match.id_usuario2 !== id_emisor
-        ) {
+        if (match.id_usuario1 !== id_emisor && match.id_usuario2 !== id_emisor) {
             return res.status(403).json({
                 mensaje: "No puedes enviar mensajes en este match"
             });
         }
 
-        // Comprobar que el match está activo
-        if (match.estado !== "Activo") {
-            return res.status(403).json({
-                mensaje: "Este match está desactivado"
-            });
-        }
+        const id_receptor = match.id_usuario1 === id_emisor ? match.id_usuario2 : match.id_usuario1;
 
-        // Identificar al receptor
-        const id_receptor =
-            match.id_usuario1 === id_emisor
-                ? match.id_usuario2
-                : match.id_usuario1;
+        // Ejecutar el envío dentro de una transacción
+        const resultado = await socialQueries.ejecutarTransaccion(async (transaction) => {
 
-        // Comprobar que el receptor está activo
-        const receptor = await socialQueries.buscarUsuario(id_receptor);
+            // Bloquear temporalmente las filas de ambos usuarios
+            const cuentas = await socialQueries.bloquearUsuariosLike(id_emisor, id_receptor, transaction);
 
-        if (!receptor || receptor.estado_cuenta !== "activo") {
-            return res.status(403).json({
-                mensaje: "El destinatario no está disponible"
-            });
-        }
+            if (cuentas.length !== 2 || cuentas.some(usuario => usuario.estado_cuenta !== "activo")) {
+                return {
+                    status: 403,
+                    mensaje: "Alguno de los usuarios no está disponible"
+                };
+            }
 
-        // Comprobar bloqueos en ambas direcciones
-        const bloqueo = await socialQueries.buscarBloqueo(
-            id_emisor,
-            id_receptor
-        );
+            // Comprobar nuevamente el estado del match
+            const matchActual = await socialQueries.buscarMatchParaActualizar(id_match, transaction);
 
-        if (bloqueo) {
-            return res.status(403).json({
-                mensaje: "No puedes enviar mensajes: existe un bloqueo"
-            });
-        }
+            if (!matchActual || matchActual.estado !== "Activo") {
+                return {
+                    status: 403,
+                    mensaje: "Este match está desactivado"
+                };
+            }
 
-        // Guardar el mensaje en MySQL
-        const nuevoMensaje = await mensajesQueries.crearMensaje({
-            id_match,
-            id_emisor,
-            contenido: contenido.trim(),
-            fecha_envio: new Date(),
-            fecha_lectura: null
+            // Comprobar bloqueos entre los usuarios
+            const bloqueo = await socialQueries.buscarBloqueo(id_emisor, id_receptor, transaction);
+
+            if (bloqueo) {
+                return {
+                    status: 403,
+                    mensaje: "No puedes enviar mensajes: existe un bloqueo"
+                };
+            }
+
+            // Registrar el mensaje
+            const nuevoMensaje = await mensajesQueries.crearMensaje({
+                id_match,
+                id_emisor,
+                contenido: contenido.trim(),
+                fecha_envio: new Date(),
+                fecha_lectura: null
+            }, transaction);
+
+            return {
+                status: 201,
+                mensaje: "Mensaje enviado correctamente",
+                datos: nuevoMensaje
+            };
         });
 
-        return res.status(201).json({
-            mensaje: "Mensaje enviado correctamente",
-            datos: nuevoMensaje
-        });
+        const { status, ...datos } = resultado;
+
+        return res.status(status).json(datos);
 
     } catch (error) {
         console.error("Error al enviar mensaje:", error);
 
         return res.status(500).json({
-            mensaje: "Error al enviar el mensaje"
+            mensaje: "Error al enviar mensaje"
         });
     }
 };
@@ -169,94 +165,119 @@ const obtenerMensajes = async (req, res) => {
     }
 };
 
+// Marcar un mensaje como leído
 const marcarComoLeido = async (req, res) => {
     try {
-        const id_mensaje = Number(req.params.id_mensaje);
-        const id_usuario = req.usuario.id_usuario;
 
-        // Validar el ID del mensaje
+        const id_mensaje = Number(req.params.id_mensaje);
+        const id_usuario = Number(req.usuario.id_usuario);
+
+        // Validar el identificador
         if (!Number.isSafeInteger(id_mensaje) || id_mensaje <= 0) {
             return res.status(400).json({
                 mensaje: "ID del mensaje no válido"
             });
         }
 
-        // Buscar el mensaje por su ID
-        const mensaje = await mensajesQueries.buscarMensaje(id_mensaje);
+        // Buscar el mensaje
+        const mensajeInicial = await mensajesQueries.buscarMensaje(id_mensaje);
 
-        if (!mensaje) {
+        if (!mensajeInicial) {
             return res.status(404).json({
                 mensaje: "Mensaje no encontrado"
             });
         }
 
-        // Buscar el match al que pertenece
-        const match = await socialQueries.buscarMatchPorId(
-            mensaje.id_match
-        );
+        // Buscar el match
+        const matchInicial = await socialQueries.buscarMatchPorId(mensajeInicial.id_match);
 
-        if (!match) {
+        if (!matchInicial) {
             return res.status(404).json({
                 mensaje: "El match no existe"
             });
         }
 
-        // Comprobar que pertenece al match
-        if (
-            match.id_usuario1 !== id_usuario &&
-            match.id_usuario2 !== id_usuario
-        ) {
+        // Comprobar que pertenece a la conversación
+        if (matchInicial.id_usuario1 !== id_usuario && matchInicial.id_usuario2 !== id_usuario) {
             return res.status(403).json({
                 mensaje: "No perteneces a esta conversación"
             });
         }
 
-        // Comprobar que el match está activo
-        if (match.estado !== "Activo") {
-            return res.status(403).json({
-                mensaje: "Esta conversación está desactivada"
-            });
-        }
+        const resultado = await socialQueries.ejecutarTransaccion(async (transaction) => {
 
-        // Impedir marcar como leído un mensaje propio
-        if (mensaje.id_emisor === id_usuario) {
-            return res.status(403).json({
-                mensaje: "No puedes marcar como leído tu propio mensaje"
-            });
-        }
+            // Bloquear temporalmente las cuentas
+            const usuarios = await socialQueries.bloquearUsuariosLike(matchInicial.id_usuario1, matchInicial.id_usuario2, transaction);
 
-        // Comprobar bloqueos
-        const bloqueo = await socialQueries.buscarBloqueo(
-            match.id_usuario1,
-            match.id_usuario2
-        );
-
-        if (bloqueo) {
-            return res.status(403).json({
-                mensaje: "Existe un bloqueo entre los usuarios"
-            });
-        }
-
-        // Conservar la fecha de la primera lectura
-        if (mensaje.fecha_lectura !== null) {
-            return res.status(200).json({
-                mensaje: "El mensaje ya estaba leído",
-                datos: mensaje
-            });
-        }
-
-        // Registrar la fecha de lectura
-        await mensajesQueries.actualizarMensaje(
-            mensaje,
-            {
-                fecha_lectura: new Date()
+            if (usuarios.length !== 2 || usuarios.some(usuario => usuario.estado_cuenta !== "activo")) {
+                return {
+                    status: 403,
+                    mensaje: "Alguno de los usuarios no está disponible"
+                };
             }
-        );
 
-        return res.status(200).json({
-            mensaje: "Mensaje marcado como leído",
-            datos: mensaje
+            // Comprobar el estado actual del match
+            const match = await socialQueries.buscarMatchParaActualizar(mensajeInicial.id_match, transaction);
+
+            if (!match || match.estado !== "Activo") {
+                return {
+                    status: 403,
+                    mensaje: "Esta conversación está desactivada"
+                };
+            }
+
+            // Comprobar bloqueos
+            const bloqueo = await socialQueries.buscarBloqueo(match.id_usuario1, match.id_usuario2, transaction);
+
+            if (bloqueo) {
+                return {
+                    status: 403,
+                    mensaje: "Existe un bloqueo entre los usuarios"
+                };
+            }
+
+            // Buscar y bloquear temporalmente el mensaje
+            const mensaje = await mensajesQueries.buscarMensaje(id_mensaje, transaction);
+
+            if (!mensaje) {
+                return {
+                    status: 404,
+                    mensaje: "Mensaje no encontrado"
+                };
+            }
+
+            // Impedir marcar como leído un mensaje propio
+            if (Number(mensaje.id_emisor) === id_usuario) {
+                return {
+                    status: 403,
+                    mensaje: "No puedes marcar como leído tu propio mensaje"
+                };
+            }
+
+            // Conservar la fecha de la primera lectura
+            if (mensaje.fecha_lectura !== null) {
+                return {
+                    status: 200,
+                    mensaje: "El mensaje ya estaba leído",
+                    datos: mensaje
+                };
+            }
+
+            // Registrar la lectura
+            await mensajesQueries.actualizarMensaje(mensaje, {
+                fecha_lectura: new Date()
+            }, transaction);
+
+            return {
+                status: 200,
+                mensaje: "Mensaje marcado como leído",
+                datos: mensaje
+            };
         });
+
+        const { status, ...datos } = resultado;
+
+        return res.status(status).json(datos);
 
     } catch (error) {
         console.error("Error al marcar mensaje como leído:", error);

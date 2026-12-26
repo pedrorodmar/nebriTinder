@@ -2206,5 +2206,330 @@ DELETE {{baseUrl}}/api/minimapa/presencia
 ### CONSULTAR USUARIOS DESPUES DE SALIR
 GET {{baseUrl}}/api/minimapa/usuarios
 
-#########
+#############################################################################
 
+@baseUrl = http://localhost:2000/api
+
+@idMatch = 13
+@idMatchNuevo = 14
+@idMatchReactivar = 14
+@idSesion = 10
+
+@idA = 16
+@idB = 18
+@idPerfilA = 16
+@idPerfilB = 17
+
+@emailUsuario1 = prueba16@ejemplo.com
+@passwordUsuario1 = NebriPrueba16!
+
+@emailUsuario2 = prueba-suspension@ejemplo.com
+@passwordUsuario2 = NebriSuspension18!
+
+### LOGIN USUARIO 16
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario1}}",
+    "password": "{{passwordUsuario1}}"
+}
+
+### LOGOUT USUARIO 16
+POST {{baseUrl}}/auth/logout
+
+### LOGIN USUARIO 18
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario2}}",
+    "password": "{{passwordUsuario2}}"
+}
+
+### LOGOUT USUARIO 18
+POST {{baseUrl}}/auth/logout
+
+#############################################################
+
+### Usuario 18 da like al usuario 16
+POST {{baseUrl}}/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idA}}
+}
+
+### Usuario 18 envía mensaje al usuario 16
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatch}},
+    "contenido": "Hola Demo16, ¿qué tal?"
+}
+
+### Usuario 16 responde al usuario 18
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatch}},
+    "contenido": "Perfectamente Demo18"
+}
+
+### Consultar conversación
+GET {{baseUrl}}/mensajes/{{idMatch}}
+
+### Usuario 16 bloquea al usuario 18
+POST {{baseUrl}}/seguridad/bloqueos
+Content-Type: application/json
+
+{
+    "id_bloqueado": {{idB}}
+}
+
+### Consultar mis usuarios bloqueados
+GET {{baseUrl}}/seguridad/bloqueos
+
+###################
+
+### Intentar enviar un mensaje a un usuario bloqueado
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatch}},
+    "contenido": "Este mensaje no debe guardarse"
+}
+
+### Intentar dar like a un usuario bloqueado
+POST {{baseUrl}}/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idB}}
+}
+
+### Intentar consultar el perfil bloqueado
+GET {{baseUrl}}/perfiles/{{idPerfilB}}
+
+### Consultar los matches del usuario 16
+GET {{baseUrl}}/social/matches/{{idA}}
+
+### Consultar recomendaciones
+GET {{baseUrl}}/social/recomendaciones
+
+### Usuario 18 intenta dar like al usuario 16
+POST {{baseUrl}}/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idA}}
+}
+
+### Usuario 18 intenta dar dislike al usuario 16
+POST {{baseUrl}}/social/dislikes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idA}}
+}
+
+### Usuario 18 intenta consultar el perfil del usuario 16
+GET {{baseUrl}}/perfiles/{{idPerfilA}}
+
+### Usuario 18 intenta consultar la conversación
+GET {{baseUrl}}/mensajes/{{idMatch}}
+
+### Usuario 18 intenta enviar un mensaje
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatch}},
+    "contenido": "Este mensaje tampoco debe guardarse"
+}
+
+### Usuario 18 intenta eliminar el bloqueo ajeno
+DELETE {{baseUrl}}/seguridad/bloqueos/{{idA}}/{{idB}}
+
+### Usuario 18 consulta sus propios bloqueos
+GET {{baseUrl}}/seguridad/bloqueos
+
+### Usuario 16 desbloquea al usuario 18
+DELETE {{baseUrl}}/seguridad/bloqueos/{{idA}}/{{idB}}
+
+### Consultar mis bloqueos
+GET {{baseUrl}}/seguridad/bloqueos
+
+### Consultar la conversación anterior
+GET {{baseUrl}}/mensajes/{{idMatch}}
+
+### Usuario 16 da un nuevo like al usuario 18
+POST {{baseUrl}}/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idB}}
+}
+
+### Usuario 18 vuelve a dar like al usuario 16
+POST {{baseUrl}}/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idA}}
+}
+
+### Consultar la nueva conversación
+GET {{baseUrl}}/mensajes/{{idMatchNuevo}}
+
+### Enviar mensaje después del desbloqueo
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatchNuevo}},
+    "contenido": "Volvemos a tener match"
+}
+
+### Intentar recuperar la conversación anterior
+GET {{baseUrl}}/mensajes/{{idMatch}}
+
+### Consultar conversación antes del bloqueo
+GET {{baseUrl}}/mensajes/{{idMatchReactivar}}
+
+### Bloquear usuario 18
+POST {{baseUrl}}/seguridad/bloqueos
+Content-Type: application/json
+
+{
+    "id_bloqueado": {{idB}}
+}
+
+### Comprobar que la conversación es inaccesible
+GET {{baseUrl}}/mensajes/{{idMatchReactivar}}
+
+### Usuario 16 envía mensaje antes del bloqueo
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatchReactivar}},
+    "contenido": "Este mensaje debe recuperarse después del desbloqueo"
+}
+
+### Usuario 18 responde antes del bloqueo
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatchReactivar}},
+    "contenido": "Comprobando la recuperación del historial"
+}
+
+### Bloquear usuario 18
+POST {{baseUrl}}/seguridad/bloqueos
+Content-Type: application/json
+
+{
+    "id_bloqueado": {{idB}}
+}
+
+### Comprobar conversación bloqueada
+GET {{baseUrl}}/mensajes/{{idMatchReactivar}}
+
+### Desbloquear usuario 18
+DELETE {{baseUrl}}/seguridad/bloqueos/{{idA}}/{{idB}}
+
+### Comprobar que la conversación sigue desactivada
+GET {{baseUrl}}/mensajes/{{idMatchReactivar}}
+
+### Usuario 16 vuelve a dar like
+POST {{baseUrl}}/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idB}}
+}
+
+### Usuario 18 devuelve el like
+POST {{baseUrl}}/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idA}}
+}
+
+### Recuperar conversación anterior
+GET {{baseUrl}}/mensajes/{{idMatchReactivar}}
+
+#######################################################
+
+### Consultar citas a ciegas disponibles
+GET {{baseUrl}}/ciegas/limite
+
+### Consultar si existe una sesión activa
+GET {{baseUrl}}/ciegas/sesion/activa
+
+### Deshacer el match actual
+DELETE {{baseUrl}}/social/matches/{{idMatchReactivar}}
+
+### Usuario 16 entra en la cola de citas a ciegas
+POST {{baseUrl}}/ciegas/sesiones
+
+### Usuario 18 busca una cita a ciegas
+POST {{baseUrl}}/ciegas/sesiones
+
+### Consultar estado de la cita
+GET {{baseUrl}}/ciegas/sesiones/{{idSesion}}/estado
+
+### Usuario 16 bloquea al usuario 18 durante la cita
+POST {{baseUrl}}/seguridad/bloqueos
+Content-Type: application/json
+
+{
+    "id_bloqueado": {{idB}}
+}
+
+### Consultar estado de la cita bloqueada
+GET {{baseUrl}}/ciegas/sesiones/{{idSesion}}/estado
+
+### Comprobar si existe una cita activa
+GET {{baseUrl}}/ciegas/sesion/activa
+
+### Intentar revelar la identidad del participante
+PUT {{baseUrl}}/ciegas/sesiones/{{idSesion}}/revelar
+Content-Type: application/json
+
+{
+    "aceptar": true
+}
+
+### Desbloquear usuario 18
+DELETE {{baseUrl}}/seguridad/bloqueos/{{idA}}/{{idB}}
+
+### Usuario 16 da like
+POST {{baseUrl}}/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idB}}
+}
+
+### Usuario 18 devuelve el like
+POST {{baseUrl}}/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idA}}
+}
+
+###############################################
+
+### Comprobar comunicación entre frontend y backend
+OPTIONS {{baseUrl}}/auth/login
+Origin: http://localhost:5173
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: content-type

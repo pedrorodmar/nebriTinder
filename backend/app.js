@@ -1,6 +1,7 @@
 require("dotenv").config();
 
 const express = require("express");
+const cors = require("cors");
 
 // Importar las rutas
 const adminRoutes = require("./routes/admin");
@@ -32,10 +33,15 @@ const cookieParser = require("cookie-parser");
 const app = express();
 const PORT = 2000;
 
+// Configurar CORS para permitir la comunicación con el frontend
+app.use(cors({origin: process.env.FRONTEND_URL, credentials: true}));
+
 // Middleware para recibir JSON
 app.use(express.json());
 app.use(cookieParser());
 app.use("/api/auth", authRoutes);
+
+
 
 // Registrar las rutas
 app.use("/api/admin", adminRoutes);

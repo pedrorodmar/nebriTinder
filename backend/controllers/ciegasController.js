@@ -1,7 +1,7 @@
 const ciegasQueries = require("../queries/ciegas");
 const socialQueries = require("../queries/social");
 const perfilesQueries = require("../queries/perfiles");
-const premiumQueries = require("../queries/premiumGundo"); //cambia el nombre aquí también xD
+const premiumQueries = require("../queries/premium");
 
 // Usuarios esperando una conexión a ciegas
 const colaEspera = new Map();
@@ -120,7 +120,7 @@ const obtenerDatosParticipante = async (id_usuario) => {
     };
 };
 
-const comprobarAccesoSesion = async (sesion, id_usuario) => {
+const comprobarAccesoSesion = async (sesion, id_usuario, transaction) => {
 
     if (!sesion) {
         return {
@@ -146,10 +146,7 @@ const comprobarAccesoSesion = async (sesion, id_usuario) => {
         };
     }
 
-    const bloqueo = await socialQueries.buscarBloqueo(
-        sesion.id_usuario1,
-        sesion.id_usuario2
-    );
+const bloqueo = await socialQueries.buscarBloqueo(sesion.id_usuario1, sesion.id_usuario2, transaction);
 
     if (bloqueo) {
         return {
@@ -555,10 +552,7 @@ const registrarRespuesta = async (req, res) => {
         const id_usuario = Number(req.usuario.id_usuario);
         const id_sesion = Number(req.params.id_sesion);
 
-        const {
-            id_pregunta,
-            respuesta
-        } = req.body || {};
+        const { id_pregunta, respuesta } = req.body || {};
 
         // Validar el identificador de sesión
         if (!Number.isSafeInteger(id_sesion) || id_sesion <= 0) {
@@ -588,9 +582,30 @@ const registrarRespuesta = async (req, res) => {
             });
         }
 
+        // Obtener la sesión antes de iniciar la transacción
+        const sesionInicial = await ciegasQueries.buscarSesionPorId(id_sesion);
+
+        const errorInicial = await comprobarAccesoSesion(sesionInicial, id_usuario);
+
+        if (errorInicial) {
+            return res.status(errorInicial.status).json({
+                mensaje: errorInicial.mensaje
+            });
+        }
+
         const resultado =
             await socialQueries.ejecutarTransaccion(
                 async (transaction) => {
+
+                    // Bloquear las filas de ambos participantes
+                    const usuarios = await socialQueries.bloquearUsuariosLike(sesionInicial.id_usuario1, sesionInicial.id_usuario2, transaction);
+
+                    if (usuarios.length !== 2 || usuarios.some(usuario => usuario.estado_cuenta !== "activo")) {
+                        return {
+                            status: 403,
+                            mensaje: "Alguno de los participantes no está disponible"
+                        };
+                    }
 
                     // Buscar y bloquear la sesión
                     const sesion =
@@ -600,11 +615,7 @@ const registrarRespuesta = async (req, res) => {
                         );
 
                     // Comprobar acceso
-                    const errorAcceso =
-                        await comprobarAccesoSesion(
-                            sesion,
-                            id_usuario
-                        );
+                    const errorAcceso = await comprobarAccesoSesion(sesion, id_usuario, transaction);
 
                     if (errorAcceso) {
                         return errorAcceso;
@@ -841,11 +852,7 @@ const participantesDisponibles = async (
 };
 
 // Gestionar una operación sobre una sesión a ciegas
-const gestionarSesionCiegas = async (
-    req,
-    res,
-    operacion
-) => {
+const gestionarSesionCiegas = async (req, res, operacion) => {
 
     const id_sesion = Number(req.params.id_sesion);
     const id_usuario = Number(req.usuario.id_usuario);
@@ -861,9 +868,35 @@ const gestionarSesionCiegas = async (
 
     try {
 
+        // Buscar la sesión para identificar a los participantes
+        const sesionInicial = await ciegasQueries.buscarSesionPorId(id_sesion);
+
+        if (!sesionInicial) {
+            return res.status(404).json({
+                mensaje: "Sesión no encontrada"
+            });
+        }
+
+        // Comprobar que el usuario pertenece a la sesión
+        if (Number(sesionInicial.id_usuario1) !== id_usuario && Number(sesionInicial.id_usuario2) !== id_usuario) {
+            return res.status(403).json({
+                mensaje: "No perteneces a esta sesión"
+            });
+        }
+
         const resultado =
             await socialQueries.ejecutarTransaccion(
                 async transaction => {
+                    
+                    // Bloquear primero las filas de los participantes
+                    const usuarios = await socialQueries.bloquearUsuariosLike(sesionInicial.id_usuario1, sesionInicial.id_usuario2, transaction);
+
+                    if (usuarios.length !== 2) {
+                        return {
+                            status: 404,
+                            mensaje: "Alguno de los participantes no existe"
+                        };
+                    }
 
                     const sesion =
                         await ciegasQueries.buscarSesionParaActualizar(
@@ -997,23 +1030,8 @@ const revelarIdentidad = async (req, res) => {
                 };
             }
 
-            // Comprobar si ya existe un match activo
-            let match = await socialQueries.buscarMatchActivo(
-                sesion.id_usuario1,
-                sesion.id_usuario2,
-                transaction
-            );
-
-            // Crear el match si todavía no existe
-            if (!match) {
-
-                match = await socialQueries.crearMatch({
-                    id_usuario1: sesion.id_usuario1,
-                    id_usuario2: sesion.id_usuario2,
-                    fecha_match: new Date(),
-                    estado: "Activo"
-                }, transaction);
-            }
+            // Obtener, reactivar o crear el match
+            const match = await socialQueries.obtenerOCrearMatch(sesion.id_usuario1, sesion.id_usuario2, transaction);
 
             // Finalizar la sesión
             await ciegasQueries.actualizarSesion(
