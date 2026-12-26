@@ -1,0 +1,270 @@
+### NEBRITINDER | REST CLIENT | PEDRO: USUARIOS, MATCH, BLOQUEO
+### No guardar contraseñas, JWT ni cookies reales en este archivo compartido.
+### Backend: localhost:2000. Las cookies se obtienen iniciando sesión con el flujo habitual.
+### INSTRUCCIONES: antes de ejecutar un bloque, iniciar sesión con A o B y hacer GET /api/auth/me.
+### IMPORTANTE: en la demo corta debe existir un MATCH ACTIVO entre A y B.
+### Sustituir @matchId = 0 por el id_match REAL (mirar el SQL adjunto).
+### Los ID 16 y 18 son ejemplos: verificar previamente que son cuentas activas.
+### Si ya existe un LIKE, la petición repetida puede devolver 409. No es un fallo.
+
+@base = http://localhost:2000
+@usuarioA = 16
+@usuarioB = 18
+@matchId = 12
+
+
+### LOGIN - USUARIO NORMAL 16
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "loginprueba2@ejemplo.com",
+    "password": "NebriPrueba2026!"
+}
+
+
+
+### LOGIN USUARIO 18
+POST http://localhost:2000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin.demo@ejemplo.com",
+    "password": "NebriDemo18_2026!"
+}
+
+
+### COMPROBAR USUARIO AUTENTICADO
+GET http://localhost:2000/api/auth/me
+
+
+
+### ================================================================
+### A. PREPARACIÓN LARGA: crear match entre A y B (hacer EN ENSAYO)
+### ================================================================
+
+### A1 - Con sesión de A: comprobar usuario de la cookie (200)
+GET {{base}}/api/auth/me
+
+### A2 - Con sesión de A: dar LIKE a B (201; 409 si ya existe)
+POST {{base}}/api/social/likes
+Content-Type: application/json
+
+{
+  "id_receptor": {{usuarioB}}
+}
+
+### --- AHORA INICIAR SESIÓN COMO B (desde vuestro auth.http) ---
+
+### A3 - Con sesión de B: comprobar que la cookie corresponde a B (200)
+GET {{base}}/api/auth/me
+
+### A4 - Con sesión de B: LIKE recíproco (201; si no había match, crea uno)
+### Guardar el id_match devuelto en respuesta.match.id_match o consultar SQL.
+POST {{base}}/api/social/likes
+Content-Type: application/json
+
+{
+  "id_receptor": {{usuarioA}}
+}
+
+### A5 - Con sesión de B: mensaje al match activo (201)
+### Requiere que @matchId ya tenga el ID real.
+POST {{base}}/api/mensajes
+Content-Type: application/json
+
+{
+  "id_match": {{matchId}},
+  "contenido": "Mensaje de prueba enviado por B antes del bloqueo"
+}
+
+### --- AHORA INICIAR SESIÓN COMO A ---
+
+### A6 - Con sesión de A: mensaje de respuesta (201)
+POST {{base}}/api/mensajes
+Content-Type: application/json
+
+{
+  "id_match": {{matchId}},
+  "contenido": "Respuesta de A antes del bloqueo"
+}
+
+### A7 - Con sesión de A: comprobar que el match aparece en su lista (200)
+GET {{base}}/api/social/matches/{{usuarioA}}
+
+### ================================================================
+### B. DEMO CORTA: empieza aquí si ya existe un match activo A-B
+### ================================================================
+
+### --- INICIAR SESIÓN COMO A Y VERIFICAR CON /api/auth/me ---
+
+### B1 - Crear bloqueo A -> B; esperado 201 Created
+POST {{base}}/api/seguridad/bloqueos
+Content-Type: application/json
+
+{
+  "id_bloqueado": {{usuarioB}}
+}
+
+### B2 - Mensaje durante bloqueo; esperado 403 Forbidden
+POST {{base}}/api/mensajes
+Content-Type: application/json
+
+{
+  "id_match": {{matchId}},
+  "contenido": "Este mensaje debe rechazarse porque existe un bloqueo"
+}
+
+### B3 - LIKE durante bloqueo; esperado 403 Forbidden
+### Esta comprobación se produce antes del control de likes duplicados.
+POST {{base}}/api/social/likes
+Content-Type: application/json
+
+{
+  "id_receptor": {{usuarioB}}
+}
+
+### B4 - Listar matches con bloqueo; el match con B no debe aparecer (200)
+GET {{base}}/api/social/matches/{{usuarioA}}
+
+### B5 - Intentar crear bloqueo duplicado; esperado 409 Conflict
+POST {{base}}/api/seguridad/bloqueos
+Content-Type: application/json
+
+{
+  "id_bloqueado": {{usuarioB}}
+}
+
+### B6 - Desbloquear B desde la cuenta A; esperado 200 OK
+### NUEVA RUTA tras vuestra corrección CU-11. No lleva id_bloqueador.
+DELETE {{base}}/api/seguridad/bloqueos/{{usuarioB}}
+
+### B7 - Listar matches otra vez; si seguía activo, el match vuelve a aparecer (200)
+GET {{base}}/api/social/matches/{{usuarioA}}
+
+### B8 - Conversación restaurada: enviar mensaje después del desbloqueo (201)
+### Si el match sigue activo, NO hace falta repetir los likes.
+POST {{base}}/api/mensajes
+Content-Type: application/json
+
+{
+  "id_match": {{matchId}},
+  "contenido": "Ahora el mensaje vuelve a estar permitido"
+}
+
+### B9 - Desbloquear otra vez; esperado 404 Not Found
+DELETE {{base}}/api/seguridad/bloqueos/{{usuarioB}}
+
+### ================================================================
+### C. COMPROBAR JWT (OPCIONAL, NO ALARGAR LA DEFENSA)
+### ================================================================
+### Sin cookie debe responder 401. OJO: REST Client puede reutilizar cookies.
+### Para forzar ausencia de sesión, usar CMD sin cookie:
+### curl.exe -i -X POST http://localhost:2000/api/seguridad/bloqueos -H "Content-Type: application/json" -d "{}"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### NEBRITINDER | REST CLIENT | DANI: RENOVACIÓN CON PAGO DEMO
+### Requisitos: sesión JWT válida; NODE_ENV=development en el backend;
+### suscripción propia activa, vigente, de plan DE PAGO y referencia SUB-DEMO-...
+### No hay cobro bancario real. No guardar contraseñas ni tokens en este .http.
+### NOTA: ejecutar en este orden. Cada preparación crea un nuevo pago pendiente.
+
+@base = http://localhost:2000
+
+### 00 - Comprobar qué usuario ha iniciado sesión; esperado 200
+GET {{base}}/api/auth/me
+
+### 01 - Estado de la suscripción ANTES de renovar; esperado 200
+GET {{base}}/api/suscripciones/mi-plan
+
+### 02 - PREPARAR pago pendiente (sin ampliar la suscripción); esperado 201 Created
+### Guardar la respuesta como pagoDemo; REST Client extraerá su id_pago.
+# @name pagoDemo
+POST {{base}}/api/suscripciones/renovaciones-demo/preparar
+Content-Type: application/json
+
+{}
+
+### 03 - Intentar aplicar el pago PENDIENTE; esperado 409 Conflict
+### La fecha fin de la suscripción NO debe cambiar.
+POST {{base}}/api/suscripciones/renovaciones-demo/{{pagoDemo.response.body.$.id_pago}}/aplicar
+
+
+### DANI - Confirmar el pago simulado
+### Esperado: 200 OK
+
+PATCH http://localhost:2000/api/suscripciones/renovaciones-demo/{{pagoDemo.response.body.$.id_pago}}/simular-pago
+Content-Type: application/json
+
+{
+    "estado": "confirmado"
+}
+
+### 05 - APLICAR renovación; esperado 200 OK
+### MySQL cambia suscripcion.fin y pago_suscripcion.estado='aplicado' en la misma transacción.
+POST {{base}}/api/suscripciones/renovaciones-demo/{{pagoDemo.response.body.$.id_pago}}/aplicar
+
+### 06 - Repetir el mismo pago; esperado 409 Conflict
+### Prueba de que no se puede conseguir un segundo mes reutilizando un pago.
+POST {{base}}/api/suscripciones/renovaciones-demo/{{pagoDemo.response.body.$.id_pago}}/aplicar
+
+### 07 - Comparar la nueva fecha fin con la del paso 01; esperado 200
+GET {{base}}/api/suscripciones/mi-plan
+
+### ================================================================
+### PRUEBAS OPCIONALES PARA ENSAYO, NO HACER SI NO QUEDA TIEMPO
+### ================================================================
+
+### 08 - Preparar un segundo pago para probar RECHAZO; esperado 201
+# @name pagoRechazado
+POST {{base}}/api/suscripciones/renovaciones-demo/preparar
+Content-Type: application/json
+
+{}
+
+### 09 - Simular rechazo del segundo pago; esperado 200
+PATCH {{base}}/api/suscripciones/renovaciones-demo/{{pagoRechazado.response.body.$.id_pago}}/simular-pago
+Content-Type: application/json
+
+{
+  "resultado": "rechazado"
+}
+
+### 10 - Intentar aplicar pago rechazado; esperado 409
+POST {{base}}/api/suscripciones/renovaciones-demo/{{pagoRechazado.response.body.$.id_pago}}/aplicar
+
+### 11 - Validación de ID: texto no numérico; esperado 400
+POST {{base}}/api/suscripciones/renovaciones-demo/abc/aplicar
+
+### 12 - Pago inexistente para este usuario; esperado 404
+POST {{base}}/api/suscripciones/renovaciones-demo/999999999/aplicar
+
+### 13 - JWT ausente; esperado 401 si realmente NO se envía cookie.
+### Si REST Client reutiliza cookies, comprobar con CMD en vez de esta petición:
+### curl.exe -i -X POST http://localhost:2000/api/suscripciones/renovaciones-demo/1/aplicar
