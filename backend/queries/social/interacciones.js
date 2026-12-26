@@ -25,6 +25,38 @@ const buscarBloqueo = async (id_emisor, id_receptor, transaction) => {
     });
 };
 
+// Buscar un bloqueo realizado por un usuario concreto
+const buscarBloqueoDirecto = async (id_bloqueador, id_bloqueado, transaction) => {
+
+    return await Bloqueo.findOne({
+        where: {
+            id_bloqueador,
+            id_bloqueado
+        },
+        transaction
+    });
+};
+
+// Registrar un bloqueo en la base de datos
+const crearBloqueo = async (datos, transaction) => {
+
+    return await Bloqueo.create(datos, {
+        transaction
+    });
+};
+
+// Eliminar el bloqueo realizado por un usuario
+const eliminarBloqueo = async (id_bloqueador, id_bloqueado, transaction) => {
+
+    return await Bloqueo.destroy({
+        where: {
+            id_bloqueador,
+            id_bloqueado
+        },
+        transaction
+    });
+};
+
 // Buscar una interacción entre dos usuarios
 const buscarInteraccion = async (id_emisor, id_receptor, transaction) => {
 
@@ -78,11 +110,15 @@ const obtenerBloqueos = async (id_usuario) => {
 };
 
 module.exports = {
+
     buscarUsuario,
     buscarBloqueo,
+    buscarBloqueoDirecto,
+    obtenerBloqueos,
+    crearBloqueo,
+    eliminarBloqueo,
     buscarInteraccion,
     crearInteraccion,
     actualizarInteraccion,
-    buscarLikeReciproco,
-    obtenerBloqueos
+    buscarLikeReciproco
 };

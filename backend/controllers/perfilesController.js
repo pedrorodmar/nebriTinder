@@ -1,11 +1,38 @@
 const perfilesQueries = require("../queries/perfiles");
 const socialQueries = require("../queries/social");
 
-// Obtener todos los perfiles
+// Obtener los perfiles disponibles
 const obtenerPerfiles = async (req, res) => {
     try {
-        // Obtener todos los perfiles desde MySQL
-        const perfiles = await perfilesQueries.obtenerPerfiles();
+        const id_usuario = Number(req.usuario.id_usuario);
+
+        // Obtener los bloqueos en ambas direcciones
+        const bloqueos = await socialQueries.obtenerBloqueos(id_usuario);
+
+        // Obtener los identificadores excluidos
+        const excluidos = bloqueos.map(bloqueo =>
+            Number(bloqueo.id_bloqueador) === id_usuario
+                ? Number(bloqueo.id_bloqueado)
+                : Number(bloqueo.id_bloqueador)
+        );
+
+        excluidos.push(id_usuario);
+
+        // Obtener los usuarios activos
+        const activos = await socialQueries.obtenerUsuariosActivos(excluidos);
+
+        const idsActivos = activos.map(usuario => usuario.id_usuario);
+
+        // Comprobar la configuración de privacidad
+        const visibles = await socialQueries.obtenerConfiguracionesVisibles(idsActivos);
+
+        const idsVisibles = visibles.map(configuracion => configuracion.id_usuario);
+
+        // Permitir consultar también el perfil propio
+        idsVisibles.push(id_usuario);
+
+        // Obtener los perfiles autorizados
+        const perfiles = await socialQueries.obtenerPerfilesVisibles(idsVisibles);
 
         return res.status(200).json(perfiles);
 
@@ -23,6 +50,7 @@ const obtenerPerfiles = async (req, res) => {
 const obtenerPerfilPorId = async (req, res) => {
     try {
         const id = Number(req.params.id);
+        const id_usuario = Number(req.usuario.id_usuario);
 
         // Validar el identificador
         if (!Number.isSafeInteger(id) || id <= 0) {
@@ -31,13 +59,31 @@ const obtenerPerfilPorId = async (req, res) => {
             });
         }
 
-        // Buscar el perfil por su clave primaria
+        // Buscar el perfil
         const perfil = await perfilesQueries.buscarPerfilPorId(id);
 
         if (!perfil) {
             return res.status(404).json({
                 mensaje: "Perfil no encontrado"
             });
+        }
+
+        const id_titular = Number(perfil.id_usuario);
+
+        // Comprobar permisos si se consulta un perfil ajeno
+        if (id_usuario !== id_titular) {
+
+            const usuario = await socialQueries.buscarUsuario(id_titular);
+
+            const bloqueo = await socialQueries.buscarBloqueo(id_usuario, id_titular);
+
+            const visibles = await socialQueries.obtenerConfiguracionesVisibles([id_titular]);
+
+            if (!usuario || usuario.estado_cuenta !== "activo" || bloqueo || visibles.length === 0) {
+                return res.status(403).json({
+                    mensaje: "No puedes consultar este perfil"
+                });
+            }
         }
 
         return res.status(200).json(perfil);

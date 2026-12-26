@@ -2,5 +2,6 @@ module.exports = {
     ...require("./interacciones"),
     ...require("./matches"),
     ...require("./recomendaciones"),
-    ...require("./consumoLikes")
+    ...require("./consumoLikes"),
+    ...require("./bloqueos")
 };

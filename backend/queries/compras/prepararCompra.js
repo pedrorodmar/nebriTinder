@@ -10,7 +10,7 @@ const {
 
 const {
     tieneServicioActivo
-} = require("../premiumGundo");
+} = require("../premium");
 
 
 const prepararCompraServicio = async (
