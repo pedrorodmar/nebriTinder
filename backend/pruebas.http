@@ -1,3 +1,0 @@
-
-### COMPROBAR USUARIO AUTENTICADO
-GET http://localhost:2000/api/auth/me
