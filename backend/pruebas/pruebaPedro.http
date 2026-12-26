@@ -2533,3 +2533,83 @@ OPTIONS {{baseUrl}}/auth/login
 Origin: http://localhost:5173
 Access-Control-Request-Method: POST
 Access-Control-Request-Headers: content-type
+
+### Consultar mi configuración de privacidad
+GET {{baseUrl}}/privacidad
+
+##########################################################
+
+### Consultar mi configuración
+GET {{baseUrl}}/privacidad
+
+### Ocultar mi perfil
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": false,
+    "mostrar_en_descubrimiento": false
+}
+
+### Activar modo discreto
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": true,
+    "mostrar_en_descubrimiento": true
+}
+
+### Recuperar visibilidad normal
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": false,
+    "mostrar_en_descubrimiento": true
+}
+
+##############################
+
+### Consultar mi configuración de privacidad
+GET {{baseUrl}}/privacidad
+
+### Pausar mi perfil
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": false,
+    "mostrar_en_descubrimiento": false
+}
+
+### Obtener recomendaciones con el perfil pausado
+GET {{baseUrl}}/social/recomendaciones
+
+### Dar like con el perfil pausado
+POST {{baseUrl}}/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idB}}
+}
+
+### Dar dislike con el perfil pausado
+POST {{baseUrl}}/social/dislikes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idB}}
+}
+
+### Reactivar mi perfil
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": false,
+    "mostrar_en_descubrimiento": true
+}
+
+### Obtener recomendaciones con el perfil visible
+GET {{baseUrl}}/social/recomendaciones

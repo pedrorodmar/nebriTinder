@@ -1,6 +1,7 @@
 const socialQueries = require("../queries/social");
 const perfilesQueries = require("../queries/perfiles");
 const premiumQueries = require("../queries/premium");
+const { obtenerEstadoPrivacidad, puedeVerPerfilDescubrimiento } = require("../utils/privacidad");
 
 // Días de ocultación tras retirar un like
 const DIAS_OCULTACION = 7;
@@ -106,6 +107,26 @@ const darLike = async (req, res) => {
                         };
                     }
 
+                    // Comprobar si el emisor puede realizar interacciones
+                    const privacidad = await obtenerEstadoPrivacidad(id_emisor, transaction);
+
+                    if (!privacidad.puedeExplorar) {
+                        return {
+                            status: 403,
+                            mensaje: "No puedes realizar interacciones con el perfil pausado"
+                        };
+                    }
+
+                    // Comprobar la privacidad del receptor
+                    const puedeInteractuar = await puedeVerPerfilDescubrimiento(id_emisor, id_receptor, transaction);
+
+                    if (!puedeInteractuar) {
+                        return {
+                            status: 403,
+                            mensaje: "Este perfil no está disponible para interacciones"
+                        };
+                    }
+
                     // Buscar una interacción anterior
                     const interaccionExistente =
                         await socialQueries.buscarInteraccion(
@@ -205,7 +226,6 @@ const darLike = async (req, res) => {
 
                         const id_usuario2 = Math.max(id_emisor, id_receptor);
 
-                        // Comprobar si ya existe un match
                        // Obtener, reactivar o crear el match
                         const match = await socialQueries.obtenerOCrearMatch(id_usuario1, id_usuario2, transaction);
 
@@ -362,6 +382,26 @@ const darDislike = async (req, res) => {
                 return {
                     status: 409,
                     mensaje: "Debes deshacer el match antes de dar dislike"
+                };
+            }
+
+            // Comprobar si el emisor puede realizar interacciones
+            const privacidad = await obtenerEstadoPrivacidad(id_emisor, transaction);
+
+            if (!privacidad.puedeExplorar) {
+                return {
+                    status: 403,
+                    mensaje: "No puedes realizar interacciones con el perfil pausado"
+                };
+            }
+
+            // Comprobar la privacidad del receptor
+            const puedeInteractuar = await puedeVerPerfilDescubrimiento(id_emisor, id_receptor, transaction);
+
+            if (!puedeInteractuar) {
+                return {
+                    status: 403,
+                    mensaje: "Este perfil no está disponible para interacciones"
                 };
             }
 
@@ -664,6 +704,15 @@ const obtenerRecomendaciones = async (req, res) => {
     try {
         // Obtener el usuario autenticado
         const id_usuario = req.usuario.id_usuario;
+
+        // Comprobar si el usuario puede acceder al descubrimiento
+        const privacidad = await obtenerEstadoPrivacidad(id_usuario);
+
+        if (!privacidad.puedeExplorar) {
+            return res.status(403).json({
+                mensaje: "Debes activar el descubrimiento o el modo discreto para explorar perfiles"
+            });
+        }
 
         // Obtener los filtros avanzados solicitados
         const { ciudad, tipo_relacion, id_interes } = req.query;
