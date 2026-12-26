@@ -976,9 +976,6 @@ const calcularLikesDisponibles = async (id_usuario, fecha, transaction) => {
         ? null
         : limiteBase * (hotHourActivo ? MULTIPLICADOR_LIKES_HOT_HOUR : 1);
 
-    // Obtener los likes consumidos durante el día
-    const usados = Number(consumo?.likes_usados ?? 0);
-
     // Calcular los likes restantes
     const restantes = ilimitados ? null : Math.max(0, limite - usados);
 
