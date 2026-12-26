@@ -1,5 +1,5 @@
 const minimapaQueries = require("../queries/minimapa");
-const premiumQueries = require("../queries/premiumGundo");
+const premiumQueries = require("../queries/premium");
 
 const DURACION_PRESENCIA_MINUTOS = 5;
 const MAXIMO_USUARIOS_MAPA = 50;

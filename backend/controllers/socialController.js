@@ -1,6 +1,6 @@
 const socialQueries = require("../queries/social");
 const perfilesQueries = require("../queries/perfiles");
-const premiumQueries = require("../queries/premiumGundo"); //luego cambia el nombre de las carpetas y archivos
+const premiumQueries = require("../queries/premium");
 
 // Días de ocultación tras retirar un like
 const DIAS_OCULTACION = 7;
@@ -208,23 +208,8 @@ const darLike = async (req, res) => {
                         const id_usuario2 = Math.max(id_emisor, id_receptor);
 
                         // Comprobar si ya existe un match
-                        let match =
-                            await socialQueries.buscarMatchActivo(
-                                id_usuario1,
-                                id_usuario2,
-                                transaction
-                            );
-
-                        // Crear el match
-                        if (!match) {
-
-                            match = await socialQueries.crearMatch({
-                                id_usuario1,
-                                id_usuario2,
-                                fecha_match: new Date(),
-                                estado: "Activo"
-                            }, transaction);
-                        }
+                       // Obtener, reactivar o crear el match
+                        const match = await socialQueries.obtenerOCrearMatch(id_usuario1, id_usuario2, transaction);
 
                         return {
                             status: 201,
@@ -317,15 +302,14 @@ const obtenerMatches = async (req, res) => {
     }
 };
 
+// Dar dislike
 const darDislike = async (req, res) => {
     try {
-        // Obtener el emisor desde el JWT
-        const id_emisor = req.usuario.id_usuario;
 
-        // Obtener el receptor
-        const id_receptor = Number(req.body.id_receptor);
+        const id_emisor = Number(req.usuario.id_usuario);
+        const id_receptor = Number(req.body?.id_receptor);
 
-        // Validar el ID
+        // Validar el identificador
         if (!Number.isSafeInteger(id_receptor) || id_receptor <= 0) {
             return res.status(400).json({
                 mensaje: "ID del receptor no válido"
@@ -339,93 +323,94 @@ const darDislike = async (req, res) => {
             });
         }
 
-        // Comprobar que el receptor existe y está activo
-        const receptor = await socialQueries.buscarUsuario(id_receptor);
+        const resultado = await socialQueries.ejecutarTransaccion(async (transaction) => {
 
-        if (!receptor || receptor.estado_cuenta !== "activo") {
-            return res.status(404).json({
-                mensaje: "Usuario receptor no encontrado o inactivo"
-            });
-        }
+            // Bloquear temporalmente las cuentas
+            const usuarios = await socialQueries.bloquearUsuariosLike(id_emisor, id_receptor, transaction);
 
-        // Comprobar bloqueos en ambas direcciones
-        const bloqueo = await socialQueries.buscarBloqueo(
-            id_emisor,
-            id_receptor
-        );
+            const emisor = usuarios.find(usuario => Number(usuario.id_usuario) === id_emisor);
+            const receptor = usuarios.find(usuario => Number(usuario.id_usuario) === id_receptor);
 
-        if (bloqueo) {
-            return res.status(403).json({
-                mensaje: "No puedes interactuar con este usuario"
-            });
-        }
-
-        
-        // Comprobar si ya existe una interacción
-        const interaccionExistente =
-            await socialQueries.buscarInteraccion(
-                id_emisor,
-                id_receptor
-            );
-
-        let nuevoDislike;
-
-        if (interaccionExistente) {
-
-            // Impedir dislikes duplicados
-            if (interaccionExistente.tipo === "DISLIKE") {
-                return res.status(409).json({
-                    mensaje: "Ya has dado dislike a este usuario"
-                });
+            // Comprobar el emisor
+            if (!emisor || emisor.estado_cuenta !== "activo" || emisor.rol !== "usuario") {
+                return {
+                    status: 403,
+                    mensaje: "Tu cuenta no está disponible"
+                };
             }
 
-            // Ordenar los identificadores
-            const id_usuario1 = Math.min(id_emisor, id_receptor);
-            const id_usuario2 = Math.max(id_emisor, id_receptor);
+            // Comprobar el receptor
+            if (!receptor || receptor.estado_cuenta !== "activo" || receptor.rol !== "usuario") {
+                return {
+                    status: 404,
+                    mensaje: "Usuario receptor no encontrado o inactivo"
+                };
+            }
+
+            // Comprobar bloqueos
+            const bloqueo = await socialQueries.buscarBloqueo(id_emisor, id_receptor, transaction);
+
+            if (bloqueo) {
+                return {
+                    status: 403,
+                    mensaje: "No puedes interactuar con este usuario"
+                };
+            }
 
             // Comprobar si existe un match activo
-            const matchActivo = await socialQueries.buscarMatchActivo(
-                id_usuario1,
-                id_usuario2
-            );
+            const matchActivo = await socialQueries.buscarMatchActivo(id_emisor, id_receptor, transaction);
 
             if (matchActivo) {
-                return res.status(409).json({
+                return {
+                    status: 409,
                     mensaje: "Debes deshacer el match antes de dar dislike"
-                });
+                };
             }
 
-            // Cambiar el LIKE existente a DISLIKE
-            await socialQueries.actualizarInteraccion(
-                interaccionExistente,
-                {
+            // Buscar una interacción anterior
+            const interaccion = await socialQueries.buscarInteraccion(id_emisor, id_receptor, transaction);
+
+            if (interaccion) {
+
+                // Impedir dislikes duplicados
+                if (interaccion.tipo === "DISLIKE") {
+                    return {
+                        status: 409,
+                        mensaje: "Ya has dado dislike a este usuario"
+                    };
+                }
+
+                // Actualizar la interacción existente
+                await socialQueries.actualizarInteraccion(interaccion, {
                     tipo: "DISLIKE",
                     fecha_interaccion: new Date()
-                }
-            );
+                }, transaction);
 
-            nuevoDislike = interaccionExistente;
+                return {
+                    status: 200,
+                    mensaje: "Interacción cambiada a dislike correctamente",
+                    dislike: interaccion
+                };
+            }
 
-            return res.status(200).json({
-                mensaje: "Like cambiado a dislike correctamente",
-                dislike: nuevoDislike
-            });
-
-        } else {
-
-            // Crear un dislike si no existe interacción
-            nuevoDislike = await socialQueries.crearInteraccion({
+            // Crear un nuevo dislike
+            const nuevoDislike = await socialQueries.crearInteraccion({
                 id_emisor,
                 id_receptor,
                 tipo: "DISLIKE",
                 fecha_interaccion: new Date()
-            });
+            }, transaction);
 
-            return res.status(201).json({
+            return {
+                status: 201,
                 mensaje: "Dislike registrado correctamente",
                 dislike: nuevoDislike
-            });
-        }
+            };
+        });
+
+        const { status, ...datos } = resultado;
+
+        return res.status(status).json(datos);
 
     } catch (error) {
         console.error("Error al dar dislike:", error);
@@ -439,70 +424,83 @@ const darDislike = async (req, res) => {
 // Retirar un like
 const retirarLike = async (req, res) => {
     try {
-        // Obtener el emisor desde el JWT
-        const id_emisor = req.usuario.id_usuario;
 
-        // Obtener el receptor desde la URL
+        const id_emisor = Number(req.usuario.id_usuario);
         const id_receptor = Number(req.params.id_receptor);
 
-        // Validar el ID
-        if (!Number.isSafeInteger(id_receptor) || id_receptor <= 0) {
+        // Validar el identificador
+        if (!Number.isSafeInteger(id_receptor) || id_receptor <= 0 || id_emisor === id_receptor) {
             return res.status(400).json({
                 mensaje: "ID del receptor no válido"
             });
         }
 
-        // Impedir interactuar consigo mismo
-        if (id_emisor === id_receptor) {
-            return res.status(400).json({
-                mensaje: "No puedes retirar un like a ti mismo"
-            });
-        }
+        const resultado = await socialQueries.ejecutarTransaccion(async (transaction) => {
 
-        // Buscar la interacción existente
-        const interaccion = await socialQueries.buscarInteraccion(
-                id_emisor,
-                id_receptor
-        );
+            // Bloquear temporalmente las cuentas
+            const usuarios = await socialQueries.bloquearUsuariosLike(id_emisor, id_receptor, transaction);
 
-        if (!interaccion) {
-            return res.status(404).json({
-                mensaje: "No existe ninguna interacción con este usuario"
-            });
-        }
+            if (usuarios.length !== 2) {
+                return {
+                    status: 404,
+                    mensaje: "Usuario no encontrado"
+                };
+            }
 
-        // Comprobar que la interacción es un LIKE
-        if (interaccion.tipo !== "LIKE") {
-            return res.status(409).json({
-                mensaje: "No tienes un like activo con este usuario"
-            });
-        }
+            // Comprobar bloqueos
+            const bloqueo = await socialQueries.buscarBloqueo(id_emisor, id_receptor, transaction);
 
-        // Comprobar si existe un match activo
-        const matchActivo = await socialQueries.buscarMatchActivo(
-            id_emisor,
-            id_receptor
-        );
+            if (bloqueo) {
+                return {
+                    status: 403,
+                    mensaje: "No puedes interactuar con este usuario"
+                };
+            }
 
-        if (matchActivo) {
-            return res.status(409).json({
-                mensaje: "Debes deshacer el match antes de retirar el like"
-            });
-        }
+            // Buscar la interacción existente
+            const interaccion = await socialQueries.buscarInteraccion(id_emisor, id_receptor, transaction);
 
-        // Retirar el like sin eliminar la interacción
-        await socialQueries.actualizarInteraccion(
-            interaccion,
-            {
+            if (!interaccion) {
+                return {
+                    status: 404,
+                    mensaje: "No existe ninguna interacción con este usuario"
+                };
+            }
+
+            // Comprobar que la interacción es un like
+            if (interaccion.tipo !== "LIKE") {
+                return {
+                    status: 409,
+                    mensaje: "No tienes un like activo con este usuario"
+                };
+            }
+
+            // Comprobar si existe un match activo
+            const matchActivo = await socialQueries.buscarMatchActivo(id_emisor, id_receptor, transaction);
+
+            if (matchActivo) {
+                return {
+                    status: 409,
+                    mensaje: "Debes deshacer el match antes de retirar el like"
+                };
+            }
+
+            // Marcar la interacción como retirada
+            await socialQueries.actualizarInteraccion(interaccion, {
                 tipo: "RETIRADO",
                 fecha_interaccion: new Date()
-            }
-        );
+            }, transaction);
 
-        return res.status(200).json({
-            mensaje: "Like retirado correctamente",
-            interaccion
+            return {
+                status: 200,
+                mensaje: "Like retirado correctamente",
+                interaccion
+            };
         });
+
+        const { status, ...datos } = resultado;
+
+        return res.status(status).json(datos);
 
     } catch (error) {
         console.error("Error al retirar like:", error);
@@ -529,8 +527,34 @@ const deshacerMatch = async (req, res) => {
             });
         }
 
+        // Buscar el match para identificar a los participantes
+        const matchInicial = await socialQueries.buscarMatchPorId(id_match);
+
+        if (!matchInicial) {
+            return res.status(404).json({
+                mensaje: "Match no encontrado"
+            });
+        }
+
+        // Comprobar que pertenece al match
+        if (matchInicial.id_usuario1 !== id_usuario && matchInicial.id_usuario2 !== id_usuario) {
+            return res.status(403).json({
+                mensaje: "No perteneces a este match"
+            });
+        }
+
         // Iniciar una transacción
         const resultado = await socialQueries.ejecutarTransaccion(async (t) => {
+
+            // Bloquear primero las filas de ambos usuarios
+            const usuarios = await socialQueries.bloquearUsuariosLike(matchInicial.id_usuario1, matchInicial.id_usuario2, t);
+
+            if (usuarios.length !== 2) {
+                return {
+                    status: 404,
+                    mensaje: "Alguno de los usuarios no existe"
+                };
+            }
 
             // Buscar el match
             const match = await socialQueries.buscarMatchParaActualizar(
@@ -953,10 +977,10 @@ const calcularLikesDisponibles = async (id_usuario, fecha, transaction) => {
         : limiteBase * (hotHourActivo ? MULTIPLICADOR_LIKES_HOT_HOUR : 1);
 
     // Obtener los likes consumidos durante el día
+    const usados = Number(consumo?.likes_usados ?? 0);
+
     // Calcular los likes restantes
-    const restantes = ilimitados
-        ? null
-        : Math.max(0, limite - usados);
+    const restantes = ilimitados ? null : Math.max(0, limite - usados);
 
     return {
         plan: datosPlan.plan.nombre,

@@ -1,6 +1,6 @@
 
 
-const { obtenerPlanUsuario } = require("../queries/premiumGundo");
+const { obtenerPlanUsuario } = require("../queries/premium");
 
 const {
     obtenerHistorialSuscripciones,

@@ -69,7 +69,7 @@ const login = async (req, res) => {
         res.cookie("nebritinder_token", token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
-            //sameSite: "lax",  //permite navegar desde un enlace externo
+            sameSite: "lax",
             maxAge: 2 * 60 * 60 * 1000,
             path: "/"
         });
