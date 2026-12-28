@@ -65,6 +65,8 @@ const darLike = async (req, res) => {
                             id_receptor,
                             transaction
                         );
+                    
+                    
 
                     const emisor = usuarios.find(
                         usuario =>
@@ -999,7 +1001,9 @@ const calcularLikesDisponibles = async (id_usuario, fecha, transaction) => {
             fecha,
             transaction
         );
-
+    const usados = consumo
+        ? Number(consumo.likes_usados)
+        : 0;
 // Comprobar si el usuario tiene Hot Hour vigente
     const hotHourActivo =
         await premiumQueries.tieneServicioActivo(
@@ -1020,9 +1024,6 @@ const calcularLikesDisponibles = async (id_usuario, fecha, transaction) => {
     const limite = ilimitados
         ? null
         : limiteBase * (hotHourActivo ? MULTIPLICADOR_LIKES_HOT_HOUR : 1);
-
-    // Obtener los likes consumidos durante el día
-    const usados = Number(consumo?.likes_usados ?? 0);
 
     // Calcular los likes restantes
     const restantes = ilimitados ? null : Math.max(0, limite - usados);
