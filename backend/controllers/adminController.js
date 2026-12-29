@@ -1,6 +1,6 @@
 const adminQueries = require("../queries/admin");
 const perfilesQueries = require("../queries/perfiles");
-const { garantizarFotografiaPrincipal } = require("../utils/fotografias");
+const { garantizarFotografiaPrincipal } = require("../utils/fotografia");
 
 const LIMITE = 50;
 

@@ -1,8 +1,8 @@
 -- NebriTinder: unificación de nebritinder2 y nebritinder_limpia
 -- Importar en una base nueva. No elimina ni modifica las originales.
 -- Si ya existe nebritinder_unificada, utilizar otra base vacía (cambiar CREATE DATABASE y USE).
-CREATE DATABASE `nebritinder_unificada` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `nebritinder_unificada`;
+CREATE DATABASE `nebritinder2` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `nebritinder2`;
 SET NAMES utf8mb4;
 SET SQL_MODE = 'STRICT_TRANS_TABLES,NO_AUTO_VALUE_ON_ZERO';
 SET time_zone = '+00:00';
