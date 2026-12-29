@@ -2,6 +2,7 @@ const { sequelize } = require("../models");
 const perfilesQueries = require("../queries/perfiles");
 const socialQueries = require("../queries/social");
 const { puedeConsultarPerfil } = require("../utils/privacidad");
+const { garantizarFotografiaPrincipal } = require("../utils/fotografia");
 
 const sharp = require("sharp");
 
@@ -481,9 +482,115 @@ const cambiarFotografiaPrincipal = async (req, res) => {
     }
 };
 
+// Eliminar una fotografía del perfil
+const eliminarFotografia = async (req, res) => {
+
+    try {
+
+        const id_usuario = Number(req.usuario.id_usuario);
+        const id_foto = Number(req.params.id_foto);
+
+        // Validar el identificador de la fotografía
+        if (!Number.isSafeInteger(id_foto) || id_foto <= 0) {
+            return res.status(400).json({
+                mensaje: "ID de fotografía no válido"
+            });
+        }
+
+        // Ejecutar la eliminación dentro de una transacción
+        const resultado = await sequelize.transaction(async (transaction) => {
+
+            // Bloquear temporalmente el perfil
+            const perfil = await perfilesQueries.bloquearPerfilUsuario(id_usuario, transaction);
+
+            if (!perfil) {
+                return {
+                    status: 404,
+                    mensaje: "Perfil no encontrado"
+                };
+            }
+
+            // Buscar y bloquear la fotografía
+            const fotografia = await perfilesQueries.buscarFotografiaPorId(id_foto, transaction);
+
+            if (!fotografia) {
+                return {
+                    status: 404,
+                    mensaje: "Fotografía no encontrada"
+                };
+            }
+
+            // Comprobar la propiedad de la fotografía
+            if (Number(fotografia.id_perfil) !== Number(perfil.id_perfil)) {
+                return {
+                    status: 403,
+                    mensaje: "No puedes eliminar fotografías de otro usuario"
+                };
+            }
+
+            // Conservar el identificador de Cloudinary
+            const public_id = fotografia.public_id;
+
+            // Eliminar el registro de MySQL
+            await perfilesQueries.eliminarFotografia(fotografia, transaction);
+
+            // Garantizar una fotografía principal válida
+            const principal = await garantizarFotografiaPrincipal(perfil.id_perfil, transaction);
+
+            // Obtener el número de fotografías restantes
+            const total = await perfilesQueries.contarFotografiasPerfil(perfil.id_perfil, transaction);
+
+            return {
+                status: 200,
+                mensaje: "Fotografía eliminada correctamente",
+                id_foto,
+                id_foto_principal: principal?.id_foto ?? null,
+                fotografias_restantes: total,
+                public_id
+            };
+        });
+
+        const { status, public_id, ...datos } = resultado;
+
+        // Eliminar el recurso de Cloudinary tras confirmar MySQL
+        if (status === 200 && public_id) {
+
+            try {
+
+                await eliminarFotografiaCloudinary(public_id);
+
+            } catch (errorCloudinary) {
+
+                console.error(
+                    "Pendiente eliminar fotografía de Cloudinary:",
+                    public_id,
+                    errorCloudinary.message
+                );
+
+                return res.status(202).json({
+                    ...datos,
+                    mensaje: "Fotografía retirada del perfil. Eliminación en Cloudinary pendiente",
+                    eliminacion_pendiente: true
+                });
+            }
+        }
+
+        return res.status(status).json(datos);
+
+    } catch (error) {
+
+        console.error("Error al eliminar fotografía:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al eliminar la fotografía"
+        });
+    }
+};
+
 module.exports = {
     subirFotografia,
     obtenerFotografiasPerfil,
     visualizarFotografia,
-    cambiarFotografiaPrincipal
+    cambiarFotografiaPrincipal,
+    eliminarFotografia
 };

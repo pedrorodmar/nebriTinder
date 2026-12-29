@@ -30,6 +30,30 @@ const garantizarFotografiaPrincipal = async (id_perfil, transaction) => {
     return sustituta;
 };
 
+// Obtener las rutas de las fotografías principales de varios perfiles
+const obtenerMapaFotografias = async (idsPerfiles) => {
+
+    // Eliminar identificadores duplicados
+    const idsUnicos = [...new Set(idsPerfiles.map(Number))];
+
+    // Obtener las fotografías principales
+    const fotografias = await perfilesQueries.obtenerFotografiasPrincipales(idsUnicos);
+
+    // Relacionar cada perfil con su fotografía principal
+    const mapaFotografias = new Map();
+
+    for (const fotografia of fotografias) {
+
+        mapaFotografias.set(
+            Number(fotografia.id_perfil),
+            `/api/fotografias/${fotografia.id_foto}/imagen`
+        );
+    }
+
+    return mapaFotografias;
+};
+
 module.exports = {
-    garantizarFotografiaPrincipal
+    garantizarFotografiaPrincipal,
+    obtenerMapaFotografias
 };
