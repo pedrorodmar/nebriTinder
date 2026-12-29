@@ -24,6 +24,7 @@ const minimapaRoutes = require("./routes/minimapa");
 const suscripcionesRoutes = require("./routes/suscripciones");
 const pagosSuscripcionRoutes = require("./routes/pagosSuscripcion");
 const privacidadRoutes = require("./routes/privacidad");
+const fotografiasRoutes = require("./routes/fotografias");
 
 
 
@@ -64,7 +65,7 @@ app.use("/api/minimapa", minimapaRoutes);
 app.use("/api/suscripciones", suscripcionesRoutes);
 app.use("/api/suscripciones", pagosSuscripcionRoutes);
 app.use("/api/privacidad", privacidadRoutes);
-
+app.use("/api/fotografias", fotografiasRoutes);
 
 
 

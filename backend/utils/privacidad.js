@@ -49,7 +49,34 @@ const puedeVerPerfilDescubrimiento = async (id_visitante, id_titular, transactio
     return interaccion?.tipo === "LIKE";
 };
 
+// Comprobar si un usuario puede consultar un perfil
+const puedeConsultarPerfil = async (id_visitante, id_titular, transaction) => {
+
+    // Permitir consultar el perfil propio
+    if (id_visitante === id_titular) {
+        return true;
+    }
+
+    // Comprobar bloqueos en ambas direcciones
+    const bloqueo = await socialQueries.buscarBloqueo(id_visitante, id_titular, transaction);
+
+    if (bloqueo) {
+        return false;
+    }
+
+    // Permitir consultar perfiles de matches activos
+    const matchActivo = await socialQueries.buscarMatchActivo(id_visitante, id_titular, transaction);
+
+    if (matchActivo) {
+        return true;
+    }
+
+    // Aplicar las restricciones habituales de privacidad
+    return await puedeVerPerfilDescubrimiento(id_visitante, id_titular, transaction);
+};
+
 module.exports = {
     obtenerEstadoPrivacidad,
-    puedeVerPerfilDescubrimiento
+    puedeVerPerfilDescubrimiento,
+    puedeConsultarPerfil
 };

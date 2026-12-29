@@ -1,5 +1,6 @@
 const perfilesQueries = require("../queries/perfiles");
 const socialQueries = require("../queries/social");
+const { puedeConsultarPerfil } = require("../utils/privacidad");
 
 // Obtener todos los intereses disponibles
 const obtenerIntereses = async (req, res) => {
@@ -40,29 +41,24 @@ const obtenerInteresesPerfil = async (req, res) => {
             });
         }
 
-        // Comprobar permisos si estamos consultando un perfil ajeno
-        if (perfil.id_usuario !== id_usuario) {
+        // Comprobar permisos al consultar un perfil ajeno
+        const id_titular = Number(perfil.id_usuario);
 
-            const usuario = await socialQueries.buscarUsuario(
-                perfil.id_usuario
-            );
+        if (id_titular !== Number(id_usuario)) {
 
-            const bloqueo = await socialQueries.buscarBloqueo(
-                id_usuario,
-                perfil.id_usuario
-            );
+            // Comprobar que la cuenta está activa
+            const usuario = await socialQueries.buscarUsuario(id_titular);
 
-            const configuraciones =
-                await socialQueries.obtenerConfiguracionesVisibles(
-                    [perfil.id_usuario]
-                );
+            if (!usuario || usuario.estado_cuenta !== "activo") {
+                return res.status(403).json({
+                    mensaje: "Este usuario no está disponible"
+                });
+            }
 
-            if (
-                !usuario ||
-                usuario.estado_cuenta !== "activo" ||
-                bloqueo ||
-                configuraciones.length === 0
-            ) {
+            // Comprobar bloqueos, matches y privacidad
+            const puedeConsultar = await puedeConsultarPerfil(Number(id_usuario), id_titular);
+
+            if (!puedeConsultar) {
                 return res.status(403).json({
                     mensaje: "No puedes consultar los intereses de este perfil"
                 });

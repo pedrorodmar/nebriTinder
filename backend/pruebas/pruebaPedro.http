@@ -1854,7 +1854,7 @@ Content-Type: application/json
 ########
 
 ### LOGIN ADMINISTRADOR
-POST {{baseUrl}}/api/auth/login
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
@@ -2213,18 +2213,55 @@ GET {{baseUrl}}/api/minimapa/usuarios
 @idMatch = 13
 @idMatchNuevo = 14
 @idMatchReactivar = 14
+###ID_DEL_MATCH_ENTRE_15_Y_16
+@idMatchAnterior = 12
 @idSesion = 10
+@idPremium = 3
 
 @idA = 16
 @idB = 18
+@idC = 15
 @idPerfilA = 16
 @idPerfilB = 17
+
+###Fotografias 16
+@idFoto1 = 21
+@idFoto2 = 22
+@idFoto3 = 23
+@idFoto4 = 24
+@idFoto5 = 25
+@idFoto6 = 26
 
 @emailUsuario1 = prueba16@ejemplo.com
 @passwordUsuario1 = NebriPrueba16!
 
 @emailUsuario2 = prueba-suspension@ejemplo.com
 @passwordUsuario2 = NebriSuspension18!
+
+@emailUsuario3 = prueba15@ejemplo.com
+@passwordUsuario3 = NebriPrueba15!
+
+
+### LOGIN ADMIN
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin@ejemplo.com",
+    "password": "NebriAdmin17!"
+}
+
+### LOGIN USUARIO 15
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario3}}",
+    "password": "{{passwordUsuario3}}"
+}
+
+### LOGOUT USUARIO 15
+POST {{baseUrl}}/auth/logout
 
 ### LOGIN USUARIO 16
 POST {{baseUrl}}/auth/login
@@ -2613,3 +2650,261 @@ Content-Type: application/json
 
 ### Obtener recomendaciones con el perfil visible
 GET {{baseUrl}}/social/recomendaciones
+
+###############################################################
+
+### Consultar disponibilidad del modo discreto
+GET {{baseUrl}}/privacidad
+
+### Activar el modo discreto
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": true,
+    "mostrar_en_descubrimiento": false
+}
+
+### Comprobar recomendaciones antes del like
+GET {{baseUrl}}/social/recomendaciones
+
+### Bloquear al usuario 18
+POST {{baseUrl}}/seguridad/bloqueos
+Content-Type: application/json
+
+{
+    "id_bloqueado": {{idB}}
+}
+
+### Desbloquear al usuario 18
+DELETE {{baseUrl}}/seguridad/bloqueos/{{idA}}/{{idB}}
+
+### Consultar privacidad del usuario 16
+GET {{baseUrl}}/privacidad
+
+### Activar modo discreto
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": true,
+    "mostrar_en_descubrimiento": false
+}
+### Consultar mi plan
+GET {{baseUrl}}/suscripciones/mi-plan
+
+### Obtener planes
+GET {{baseUrl}}/planes
+
+### Contratar Premium en modo demo
+POST {{baseUrl}}/suscripciones/contratar-demo
+Content-Type: application/json
+
+{
+    "id_plan": {{idPremium}}
+}
+
+### Activar modo discreto
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": true,
+    "mostrar_en_descubrimiento": false
+}
+
+### Dar like al usuario 18 desde el modo discreto
+POST {{baseUrl}}/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idB}}
+}
+
+### Consultar recomendaciones después de recibir el like
+GET {{baseUrl}}/social/recomendaciones
+
+### Devolver el like al usuario 16
+POST {{baseUrl}}/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idA}}
+}
+
+### Obtener matches del usuario 18
+GET {{baseUrl}}/social/matches/{{idB}}
+
+### Consultar el perfil discreto del usuario 16
+GET {{baseUrl}}/perfiles/{{idPerfilA}}
+
+### Pausar completamente mi perfil
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": false,
+    "mostrar_en_descubrimiento": false
+}
+
+### Consultar el perfil pausado del usuario 16
+GET {{baseUrl}}/perfiles/{{idPerfilA}}
+
+### Consultar los matches del usuario 18
+GET {{baseUrl}}/social/matches/{{idB}}
+
+### Consultar un perfil pausado sin tener match
+GET {{baseUrl}}/perfiles/{{idPerfilA}}
+
+### CONSULTAR PERFIL PAUSADO SIN MATCH
+GET {{baseUrl}}/perfiles/{{idPerfilA}}
+### Deshacer match entre 15 y 16
+DELETE {{baseUrl}}/social/matches/{{idMatchAnterior}}
+
+###############################################################
+
+### Consultar intereses de un perfil pausado sin match
+GET {{baseUrl}}/intereses/perfil/{{idPerfilA}}
+
+################################################################
+
+### SUBIR FOTOGRAFÍA 1
+POST {{baseUrl}}/fotografias
+Content-Type: multipart/form-data; boundary=NebriTinderBoundary
+
+--NebriTinderBoundary
+Content-Disposition: form-data; name="fotografia"; filename="foto1.png"
+Content-Type: image/png
+
+< ./imagenes/foto1.png
+--NebriTinderBoundary--
+
+
+### SUBIR FOTOGRAFÍA 2
+POST {{baseUrl}}/fotografias
+Content-Type: multipart/form-data; boundary=NebriTinderBoundary
+
+--NebriTinderBoundary
+Content-Disposition: form-data; name="fotografia"; filename="foto2.png"
+Content-Type: image/png
+
+< ./imagenes/foto2.png
+--NebriTinderBoundary--
+
+
+### SUBIR FOTOGRAFÍA 3
+POST {{baseUrl}}/fotografias
+Content-Type: multipart/form-data; boundary=NebriTinderBoundary
+
+--NebriTinderBoundary
+Content-Disposition: form-data; name="fotografia"; filename="foto3.png"
+Content-Type: image/png
+
+< ./imagenes/foto3.png
+--NebriTinderBoundary--
+
+### SUBIR FOTOGRAFÍA SIN ARCHIVO
+POST {{baseUrl}}/fotografias
+Content-Type: application/json
+
+{}
+
+### SUBIR ARCHIVO NO PERMITIDO
+POST {{baseUrl}}/fotografias
+Content-Type: multipart/form-data; boundary=NebriTinderBoundary
+
+--NebriTinderBoundary
+Content-Disposition: form-data; name="fotografia"; filename="prueba.txt"
+Content-Type: text/plain
+
+< ./imagenes/prueba.txt
+--NebriTinderBoundary--
+
+### SUBIR ARCHIVO CON FORMATO FALSO
+POST {{baseUrl}}/fotografias
+Content-Type: multipart/form-data; boundary=NebriTinderBoundary
+
+--NebriTinderBoundary
+Content-Disposition: form-data; name="fotografia"; filename="prueba.png"
+Content-Type: image/png
+
+< ./imagenes/prueba.txt
+--NebriTinderBoundary--
+
+### CONSULTAR MIS FOTOGRAFÍAS
+GET {{baseUrl}}/fotografias/perfil/{{idPerfilA}}
+
+
+### APROBAR FOTOGRAFÍA 1
+PUT {{baseUrl}}/admin/fotografias/{{idFoto1}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "aprobada"
+}
+
+### APROBAR FOTOGRAFÍA 2
+PUT {{baseUrl}}/admin/fotografias/{{idFoto2}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "aprobada"
+}
+
+### APROBAR FOTOGRAFÍA 3
+PUT {{baseUrl}}/admin/fotografias/{{idFoto3}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "aprobada"
+}
+
+### RECHAZAR FOTOGRAFÍA 4
+PUT {{baseUrl}}/admin/fotografias/{{idFoto4}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "rechazada"
+}
+
+### VISUALIZAR FOTOGRAFÍA PROPIA APROBADA
+GET {{baseUrl}}/fotografias/{{idFoto1}}/imagen
+
+### VISUALIZAR FOTOGRAFÍA
+GET {{baseUrl}}/fotografias/21/imagen
+
+### VISUALIZAR FOTOGRAFÍA PROPIA RECHAZADA
+GET {{baseUrl}}/fotografias/{{idFoto4}}/imagen
+
+### VISUALIZAR FOTOGRAFÍA PROPIA PENDIENTE
+GET {{baseUrl}}/fotografias/{{idFoto5}}/imagen
+
+### VISUALIZAR FOTOGRAFÍA APROBADA CON MATCH
+GET {{baseUrl}}/fotografias/{{idFoto1}}/imagen
+
+### VISUALIZAR FOTOGRAFÍA RECHAZADA CON MATCH
+GET {{baseUrl}}/fotografias/{{idFoto4}}/imagen
+
+### VISUALIZAR FOTOGRAFÍA PENDIENTE CON MATCH
+GET {{baseUrl}}/fotografias/{{idFoto5}}/imagen
+
+### VISUALIZAR FOTOGRAFÍA DE PERFIL PAUSADO SIN MATCH
+GET {{baseUrl}}/fotografias/{{idFoto1}}/imagen
+
+### ESTABLECER FOTOGRAFÍA PRINCIPAL
+PATCH {{baseUrl}}/fotografias/{{idFoto1}}/principal
+
+### CAMBIAR FOTOGRAFÍA PRINCIPAL
+PATCH {{baseUrl}}/fotografias/{{idFoto2}}/principal
+
+### ESTABLECER FOTOGRAFÍA RECHAZADA COMO PRINCIPAL
+PATCH {{baseUrl}}/fotografias/{{idFoto4}}/principal
+
+### ESTABLECER FOTOGRAFÍA PENDIENTE COMO PRINCIPAL
+PATCH {{baseUrl}}/fotografias/{{idFoto5}}/principal
+
+### MODIFICAR FOTOGRAFÍA PRINCIPAL DE OTRO USUARIO
+PATCH {{baseUrl}}/fotografias/{{idFoto3}}/principal
+
+### COMPROBAR USUARIO AUTENTICADO
+GET {{baseUrl}}/auth/me

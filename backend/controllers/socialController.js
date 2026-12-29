@@ -837,20 +837,34 @@ const obtenerRecomendaciones = async (req, res) => {
             usuario => usuario.id_usuario
         );
 
-        // 5. Comprobar la configuración de privacidad
-        const configuraciones =
-            await socialQueries.obtenerConfiguracionesVisibles(
-                idsActivos
-            );
+        // 5. Obtener los usuarios visibles públicamente
+        const configuraciones = await socialQueries.obtenerConfiguracionesVisibles(idsActivos);
 
-        const idsVisibles = configuraciones.map(
-            configuracion => configuracion.id_usuario
+        const idsVisibles = new Set(
+            configuraciones.map(configuracion => Number(configuracion.id_usuario))
         );
+
+        // Obtener los likes recibidos de posibles candidatos
+        const likesRecibidos = await socialQueries.obtenerLikesRecibidos(id_usuario, idsActivos);
+
+        // Incorporar los perfiles discretos autorizados
+        for (const like of likesRecibidos) {
+
+            const id_emisor = Number(like.id_emisor);
+
+            if (idsVisibles.has(id_emisor)) {
+                continue;
+            }
+
+            const puedeVer = await puedeVerPerfilDescubrimiento(id_usuario, id_emisor);
+
+            if (puedeVer) {
+                idsVisibles.add(id_emisor);
+            }
+        }
 
         // 6. Obtener los perfiles disponibles
-        const perfiles = await socialQueries.obtenerPerfilesVisibles(
-            idsVisibles
-        );
+        const perfiles = await socialQueries.obtenerPerfilesVisibles([...idsVisibles]);
 
         // 7. Aplicar las preferencias del usuario
         let perfilesRecomendados = perfiles;
