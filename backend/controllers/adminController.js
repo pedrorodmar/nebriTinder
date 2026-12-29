@@ -1,4 +1,6 @@
 const adminQueries = require("../queries/admin");
+const perfilesQueries = require("../queries/perfiles");
+const { garantizarFotografiaPrincipal } = require("../utils/fotografias");
 
 const LIMITE = 50;
 
@@ -621,68 +623,85 @@ const moderarPerfil = async (req, res) => {
     );
 };
 
+// Aprobar o rechazar una fotografía
 const moderarFotografia = async (req, res) => {
 
     const { estado_moderacion } = req.body || {};
 
-    if (
-        !["aprobada", "rechazada"].includes(estado_moderacion)
-    ) {
+    // Validar el estado de moderación
+    if (!["aprobada", "rechazada"].includes(estado_moderacion)) {
         return res.status(400).json({
             mensaje: "Estado de moderación incorrecto"
         });
     }
 
-    return gestionarRegistro(
-        req,
-        res,
-        "id_foto",
-        async (id_foto, transaction) => {
+    return gestionarRegistro(req, res, "id_foto", async (id_foto, transaction) => {
 
-            const fotografia =
-                await adminQueries.buscarFotografiaAdmin(
-                    id_foto,
-                    transaction
-                );
+        // Obtener el perfil al que pertenece la fotografía
+        const referencia = await perfilesQueries.buscarFotografiaPorId(id_foto);
 
-            if (!fotografia) {
-                return {
-                    status: 404,
-                    mensaje: "Fotografía no encontrada"
-                };
-            }
-
-            if (
-                fotografia.estado_moderacion === estado_moderacion
-            ) {
-                return {
-                    status: 409,
-                    mensaje: "La fotografía ya tiene ese estado"
-                };
-            }
-
-            const datos = {
-                estado_moderacion
-            };
-
-            // Una fotografía rechazada no puede ser principal
-            if (estado_moderacion === "rechazada") {
-                datos.es_principal = false;
-            }
-
-            await adminQueries.actualizarContenidoAdmin(
-                fotografia,
-                datos,
-                transaction
-            );
-
+        if (!referencia) {
             return {
-                status: 200,
-                mensaje: "Fotografía moderada correctamente",
-                fotografia
+                status: 404,
+                mensaje: "Fotografía no encontrada"
             };
         }
-    );
+
+        // Bloquear temporalmente el perfil
+        const perfil = await adminQueries.buscarPerfilAdmin(referencia.id_perfil, transaction);
+
+        if (!perfil) {
+            return {
+                status: 404,
+                mensaje: "Perfil no encontrado"
+            };
+        }
+
+        // Bloquear y comprobar nuevamente la fotografía
+        const fotografia = await adminQueries.buscarFotografiaAdmin(id_foto, transaction);
+
+        if (!fotografia || fotografia.id_perfil !== perfil.id_perfil) {
+            return {
+                status: 404,
+                mensaje: "Fotografía no encontrada"
+            };
+        }
+
+        // Evitar repetir el mismo estado
+        if (fotografia.estado_moderacion === estado_moderacion) {
+            return {
+                status: 409,
+                mensaje: "La fotografía ya tiene ese estado"
+            };
+        }
+
+        const datos = {
+            estado_moderacion
+        };
+
+        // Impedir que una fotografía rechazada sea principal
+        if (estado_moderacion === "rechazada") {
+            datos.es_principal = false;
+        }
+
+        // Actualizar el estado de moderación
+        await adminQueries.actualizarContenidoAdmin(fotografia, datos, transaction);
+
+        // Garantizar una fotografía principal válida
+        const principal = await garantizarFotografiaPrincipal(perfil.id_perfil, transaction);
+
+        return {
+            status: 200,
+            mensaje: "Fotografía moderada correctamente",
+            fotografia: {
+                id_foto: fotografia.id_foto,
+                id_perfil: fotografia.id_perfil,
+                estado_moderacion: fotografia.estado_moderacion,
+                es_principal: principal?.id_foto === fotografia.id_foto
+            },
+            id_foto_principal: principal?.id_foto ?? null
+        };
+    });
 };
 
 const desactivarMatchAdmin = async (req, res) => {

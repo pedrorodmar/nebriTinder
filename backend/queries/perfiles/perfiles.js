@@ -32,7 +32,15 @@ const eliminarPerfil = async (perfil) => {
     return await perfil.destroy();
 };
 
+// Bloquear temporalmente el perfil del usuario
+const bloquearPerfilUsuario = async (id_usuario, transaction) => {
 
+    return await Perfil.findOne({
+        where: { id_usuario },
+        transaction,
+        lock: transaction.LOCK.UPDATE
+    });
+};
 
 module.exports = {
     obtenerPerfiles,
@@ -41,5 +49,5 @@ module.exports = {
     crearPerfil,
     actualizarPerfil,
     eliminarPerfil,
-    
+    bloquearPerfilUsuario
 };

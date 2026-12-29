@@ -88,10 +88,26 @@ const obtenerIdsPerfilesPorInteres = async (id_interes) => {
     return perfiles.map(perfil => perfil.id_perfil);
 };
 
+// Obtener los likes recibidos de los usuarios candidatos
+const obtenerLikesRecibidos = async (id_usuario, idsActivos) => {
+
+    return await Interaccion.findAll({
+        attributes: ["id_emisor"],
+        where: {
+            id_receptor: id_usuario,
+            tipo: "LIKE",
+            id_emisor: {
+                [Op.in]: idsActivos
+            }
+        }
+    });
+};
+
 module.exports = {
     obtenerInteraccionesExcluidas,
     obtenerUsuariosActivos,
     obtenerConfiguracionesVisibles,
     obtenerPerfilesVisibles,
-    obtenerIdsPerfilesPorInteres
+    obtenerIdsPerfilesPorInteres,
+    obtenerLikesRecibidos
 };

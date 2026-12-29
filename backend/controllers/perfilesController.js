@@ -1,5 +1,6 @@
 const perfilesQueries = require("../queries/perfiles");
 const socialQueries = require("../queries/social");
+const { puedeConsultarPerfil } = require("../utils/privacidad");
 
 // Obtener los perfiles disponibles
 const obtenerPerfiles = async (req, res) => {
@@ -77,11 +78,12 @@ const obtenerPerfilPorId = async (req, res) => {
 
             const bloqueo = await socialQueries.buscarBloqueo(id_usuario, id_titular);
 
-            const visibles = await socialQueries.obtenerConfiguracionesVisibles([id_titular]);
+            // Comprobar si el usuario puede consultar el perfil
+            const puedeConsultar = await puedeConsultarPerfil(Number(req.usuario.id_usuario), Number(id_titular));
 
-            if (!usuario || usuario.estado_cuenta !== "activo" || bloqueo || visibles.length === 0) {
+            if (!puedeConsultar) {
                 return res.status(403).json({
-                    mensaje: "No puedes consultar este perfil"
+                    mensaje: "Este perfil no está disponible"
                 });
             }
         }

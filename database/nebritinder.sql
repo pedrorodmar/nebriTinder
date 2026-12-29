@@ -407,13 +407,15 @@ CREATE TABLE `fotografia` (
   `id_foto` int(10) UNSIGNED NOT NULL,
   `id_perfil` int(10) UNSIGNED NOT NULL,
   `url_foto` varchar(500) NOT NULL,
+  `public_id` varchar(255) DEFAULT NULL,
   `es_principal` tinyint(1) NOT NULL,
   `fecha_subida` datetime NOT NULL,
   `estado_moderacion` enum('pendiente','aprobada','rechazada') NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ALTER TABLE `fotografia`
   ADD PRIMARY KEY (`id_foto`),
-  ADD KEY `fk_fotografia_id_perfil` (`id_perfil`);
+  ADD KEY `fk_fotografia_id_perfil` (`id_perfil`),
+  ADD UNIQUE KEY `uq_fotografia_public_id` (`public_id`);
 ALTER TABLE `fotografia`
   MODIFY `id_foto` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
 ALTER TABLE `fotografia`
