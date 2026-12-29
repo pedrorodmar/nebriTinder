@@ -20,4 +20,7 @@ router.get("/:id_foto/imagen", fotografiasController.visualizarFotografia);
 // Cambiar la fotografía principal
 router.patch("/:id_foto/principal", fotografiasController.cambiarFotografiaPrincipal);
 
+// Eliminar una fotografía del perfil
+router.delete("/:id_foto", fotografiasController.eliminarFotografia);
+
 module.exports = router;

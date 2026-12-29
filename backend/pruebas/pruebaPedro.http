@@ -2053,7 +2053,7 @@ POST {{baseUrl}}/api/auth/logout
 #################
 
 ### LOGIN USUARIO AJENO A LA SESION
-POST {{baseUrl}}/api/auth/login
+POST {{baseUrl}}auth/login
 Content-Type: application/json
 
 {
@@ -2217,6 +2217,7 @@ GET {{baseUrl}}/api/minimapa/usuarios
 @idMatchAnterior = 12
 @idSesion = 10
 @idPremium = 3
+@idMensajePendiente = 22
 
 @idA = 16
 @idB = 18
@@ -2243,7 +2244,7 @@ GET {{baseUrl}}/api/minimapa/usuarios
 
 
 ### LOGIN ADMIN
-POST {{baseUrl}}/api/auth/login
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
@@ -2871,13 +2872,13 @@ Content-Type: application/json
 GET {{baseUrl}}/fotografias/{{idFoto1}}/imagen
 
 ### VISUALIZAR FOTOGRAFÍA
-GET {{baseUrl}}/fotografias/21/imagen
+GET {{baseUrl}}/fotografias/28/imagen
 
 ### VISUALIZAR FOTOGRAFÍA PROPIA RECHAZADA
 GET {{baseUrl}}/fotografias/{{idFoto4}}/imagen
 
 ### VISUALIZAR FOTOGRAFÍA PROPIA PENDIENTE
-GET {{baseUrl}}/fotografias/{{idFoto5}}/imagen
+GET {{baseUrl}}/fotografias/{{idFoto1}}/imagen
 
 ### VISUALIZAR FOTOGRAFÍA APROBADA CON MATCH
 GET {{baseUrl}}/fotografias/{{idFoto1}}/imagen
@@ -2908,3 +2909,137 @@ PATCH {{baseUrl}}/fotografias/{{idFoto3}}/principal
 
 ### COMPROBAR USUARIO AUTENTICADO
 GET {{baseUrl}}/auth/me
+
+### RECHAZAR FOTOGRAFÍA PRINCIPAL
+PUT {{baseUrl}}/admin/fotografias/{{idFoto2}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "rechazada"
+}
+
+### APROBAR FOTOGRAFÍA SECUNDARIA
+PUT {{baseUrl}}/admin/fotografias/{{idFoto5}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "aprobada"
+}
+
+### VOLVER A APROBAR LA ANTIGUA PRINCIPAL
+PUT {{baseUrl}}/admin/fotografias/{{idFoto2}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "aprobada"
+}
+
+### ELIMINAR FOTOGRAFÍA AJENA
+DELETE {{baseUrl}}/fotografias/{{idFoto1}}
+
+### ELIMINAR FOTOGRAFÍA RECHAZADA
+DELETE {{baseUrl}}/fotografias/{{idFoto3}}
+
+
+### SUBIR NUEVA FOTOGRAFÍA TRAS ELIMINAR
+POST {{baseUrl}}/fotografias
+Content-Type: multipart/form-data; boundary=NebriTinderBoundary
+
+--NebriTinderBoundary
+Content-Disposition: form-data; name="fotografia"; filename="foto1.png"
+Content-Type: image/png
+
+< ./imagenes/foto1.png
+--NebriTinderBoundary--
+
+####################################
+
+### ADMIN - VISUALIZAR FOTOGRAFÍA PENDIENTE
+GET {{baseUrl}}/admin/fotografias/{{idFoto6}}/imagen
+
+### ADMIN - VISUALIZAR FOTOGRAFÍA APROBADA
+GET {{baseUrl}}/admin/fotografias/{{idFoto5}}/imagen
+
+### ADMIN - VISUALIZAR FOTOGRAFÍA INEXISTENTE
+GET {{baseUrl}}/admin/fotografias/999999/imagen
+
+##########usuario 16
+
+### USUARIO NORMAL - INTENTAR VISUALIZAR DESDE ADMINISTRACIÓN
+GET {{baseUrl}}/admin/fotografias/{{idFoto6}}/imagen
+
+### REACTIVAR DESCUBRIMIENTO DEL USUARIO 16
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": false,
+    "mostrar_en_descubrimiento": true
+}
+
+### OBTENER RECOMENDACIONES CON FOTOGRAFÍAS
+GET {{baseUrl}}/social/recomendaciones
+
+### VISUALIZAR FOTOGRAFÍA DE DESCUBRIMIENTO
+GET {{baseUrl}}/fotografias/{{idFoto2}}/imagen
+
+###############################################################3
+
+### OBTENER MATCHES CON INFORMACIÓN DEL PERFIL
+GET {{baseUrl}}/social/matches/{{idB}}
+
+### OBTENER MATCHES DESDE EL OTRO USUARIO
+GET {{baseUrl}}/social/matches/{{idA}}
+
+### OBTENER MATCHES CON RESUMEN DE CONVERSACIONES
+GET {{baseUrl}}/social/matches/{{idA}}
+
+### MARCAR MENSAJE COMO LEÍDO
+PUT {{baseUrl}}/mensajes/{{idMensajePendiente}}/leer
+### COMPROBAR ACTUALIZACIÓN DE MENSAJES SIN LEER
+GET {{baseUrl}}/social/matches/{{idA}}
+
+##############################################################
+
+### ENVIAR MENSAJE 1
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatchNuevo}},
+    "contenido": "Buenas Pedro"
+}
+
+### ENVIAR MENSAJE 2
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatchNuevo}},
+    "contenido": "¿Qué tal llevas el backend?"
+}
+
+### ENVIAR MENSAJE 3
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatchNuevo}},
+    "contenido": "GAS GAS GAS"
+}
+
+### CONSULTAR MENSAJES PENDIENTES
+GET {{baseUrl}}/social/matches/{{idA}}
+
+### MARCAR CONVERSACIÓN COMPLETA COMO LEÍDA
+PATCH {{baseUrl}}/mensajes/match/{{idMatchNuevo}}/leer
+
+### REPETIR LECTURA DE CONVERSACIÓN
+PATCH {{baseUrl}}/mensajes/match/{{idMatchNuevo}}/leer
+
+### MARCAR CONVERSACIÓN AJENA COMO LEÍDA
+PATCH {{baseUrl}}/mensajes/match/{{idMatchNuevo}}/leer
+
+########################################################
+### CONSULTAR SESIÓN A CIEGAS AJENA
+GET {{baseUrl}}/ciegas/sesiones/{{idSesion}}/estado

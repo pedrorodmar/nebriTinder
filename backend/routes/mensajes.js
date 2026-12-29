@@ -17,4 +17,7 @@ router.get("/:id_match", mensajesController.obtenerMensajes);
 // Marcar mensaje como leído
 router.put("/:id_mensaje/leer", mensajesController.marcarComoLeido);
 
+// Marcar una conversación completa como leída
+router.patch("/match/:id_match/leer", mensajesController.marcarConversacionLeida);
+
 module.exports = router;

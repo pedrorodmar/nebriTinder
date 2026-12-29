@@ -113,6 +113,32 @@ const eliminarFotografia = async (fotografia, transaction) => {
     });
 };
 
+// Obtener las fotografías principales de varios perfiles
+const obtenerFotografiasPrincipales = async (idsPerfiles) => {
+
+    if (idsPerfiles.length === 0) {
+        return [];
+    }
+
+    return await Fotografia.findAll({
+        attributes: [
+            "id_foto",
+            "id_perfil"
+        ],
+        where: {
+            id_perfil: {
+                [Op.in]: idsPerfiles
+            },
+            es_principal: true,
+            estado_moderacion: "aprobada",
+            public_id: {
+                [Op.ne]: null,
+                [Op.notIn]: [""]
+            }
+        }
+    });
+};
+
 module.exports = {
     obtenerFotografiasPerfil,
     buscarFotografiaPorId,
@@ -122,5 +148,6 @@ module.exports = {
     desmarcarFotografiaPrincipal,
     establecerFotografiaPrincipal,
     buscarFotografiaSustituta,
-    eliminarFotografia
+    eliminarFotografia,
+    obtenerFotografiasPrincipales
 };
