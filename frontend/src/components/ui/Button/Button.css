@@ -1,0 +1,63 @@
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-2);
+  min-height: var(--login-button-height);
+  padding: 12px 20px;
+  border-radius: var(--radius-button);
+  border: 1px solid transparent;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+  transition: opacity var(--transicion-rapida), transform var(--transicion-rapida),
+    background-color var(--transicion-rapida), border-color var(--transicion-rapida);
+}
+
+.ui-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ui-btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.ui-btn--full {
+  width: 100%;
+}
+
+.ui-btn--primary {
+  background: var(--gradient-primary);
+  color: var(--color-marca-texto);
+}
+
+.ui-btn--primary:not(:disabled):hover {
+  background: var(--gradient-hover-bright);
+}
+
+.ui-btn--secondary {
+  background-color: var(--color-superficie-alt);
+  color: var(--color-texto);
+  border-color: var(--color-borde);
+}
+
+.ui-btn--secondary:not(:disabled):hover {
+  background-color: var(--color-borde);
+}
+
+.ui-btn--ghost {
+  min-height: 40px;
+  background-color: transparent;
+  color: var(--color-texto-secundario);
+}
+
+.ui-btn--ghost:not(:disabled):hover {
+  background-color: var(--color-superficie-alt);
+  color: var(--color-texto);
+}
+
+.ui-btn--danger {
+  background-color: var(--color-error);
+  color: var(--color-blanco);
+}

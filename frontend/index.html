@@ -1,16 +1,35 @@
-
-<!DOCTYPE html>
-<html lang="es" data-theme="hot-hour" >
+<!doctype html>
+<html lang="es" data-theme="perla">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="NebriTinder: conecta con gente cerca de ti, participa en eventos y gestiona tu perfil con privacidad."
+    />
     <title>NebriTinder</title>
+    <!-- Descomenta cuando añadas el icono en frontend/public/favicon.svg -->
+    <!-- <link rel="icon" type="image/svg+xml" href="/favicon.svg" /> -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        var temasValidos = ["perla", "oscuro", "lavanda", "discreto", "hot-hour"];
+        try {
+          var guardado = localStorage.getItem("nebritinder-theme");
+          if (temasValidos.indexOf(guardado) !== -1) {
+            document.documentElement.setAttribute("data-theme", guardado);
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-
-<body>
-
-  <div id="root"></div>
-
-  <script type="module" src="/src/main.jsx"></script>
-</body>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>
