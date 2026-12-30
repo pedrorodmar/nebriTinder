@@ -4,6 +4,7 @@ const premiumQueries = require("../queries/premium");
 const { obtenerEstadoPrivacidad, puedeVerPerfilDescubrimiento } = require("../utils/privacidad");
 const { obtenerMapaFotografias } = require("../utils/fotografia");
 const mensajesQueries = require("../queries/mensajes");
+const { calcularEdad, EDAD_MINIMA } = require("../utils/edad");
 
 
 // Días de ocultación tras retirar un like
@@ -11,29 +12,6 @@ const DIAS_OCULTACION = 7;
 
 // Multiplicador del límite diario de likes durante Hot Hour
 const MULTIPLICADOR_LIKES_HOT_HOUR = 2;
-
-// Calcular la edad a partir de la fecha de nacimiento
-const calcularEdad = (fecha_nacimiento) => {
-    const hoy = new Date();
-    const nacimiento = new Date(fecha_nacimiento);
-
-    let edad = hoy.getFullYear() - nacimiento.getUTCFullYear();
-
-    const diferenciaMeses =
-        hoy.getMonth() - nacimiento.getUTCMonth();
-
-    if (
-        diferenciaMeses < 0 ||
-        (
-            diferenciaMeses === 0 &&
-            hoy.getDate() < nacimiento.getUTCDate()
-        )
-    ) {
-        edad--;
-    }
-
-    return edad;
-};
 
 // Dar like a otro usuario
 const darLike = async (req, res) => {
@@ -968,27 +946,33 @@ const obtenerRecomendaciones = async (req, res) => {
         // 6. Obtener los perfiles disponibles
         const perfiles = await socialQueries.obtenerPerfilesVisibles([...idsVisibles]);
 
-        // 7. Aplicar las preferencias del usuario
-        let perfilesRecomendados = perfiles;
+        // 7. Aplicar restricciones de edad y preferencias
+        let perfilesRecomendados = perfiles.filter(perfil => {
 
-        if (preferencias) {
-            perfilesRecomendados = perfiles.filter(perfil => {
+            const edad = calcularEdad(perfil.fecha_nacimiento);
 
-                const edad = calcularEdad(perfil.fecha_nacimiento);
-            
-                // Comprobar el rango de edad
-                const cumpleEdad =
-                    edad >= preferencias.edad_minima &&
-                    edad <= preferencias.edad_maxima;
+            // Impedir recomendar perfiles de menores de edad
+            if (!Number.isFinite(edad) || edad < EDAD_MINIMA) {
+                return false;
+            }
 
-                // Comprobar el género buscado
-                const cumpleGenero =
-                    preferencias.genero_buscado === "todos" ||
-                    perfil.genero === preferencias.genero_buscado;
+            // Permitir perfiles válidos si no existen preferencias
+            if (!preferencias) {
+                return true;
+            }
 
-                return cumpleEdad && cumpleGenero;
-            });
-        }
+            // Comprobar el rango de edad
+            const cumpleEdad =
+                edad >= preferencias.edad_minima &&
+                edad <= preferencias.edad_maxima;
+
+            // Comprobar el género buscado
+            const cumpleGenero =
+                preferencias.genero_buscado === "todos" ||
+                perfil.genero === preferencias.genero_buscado;
+
+            return cumpleEdad && cumpleGenero;
+        });
 
         // 8. Aplicar los filtros avanzados solicitados
         // Filtrar por ciudad

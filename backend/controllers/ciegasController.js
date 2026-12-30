@@ -2,6 +2,8 @@ const ciegasQueries = require("../queries/ciegas");
 const socialQueries = require("../queries/social");
 const perfilesQueries = require("../queries/perfiles");
 const premiumQueries = require("../queries/premium");
+const { calcularEdad, EDAD_MINIMA } = require("../utils/edad");
+
 
 // Usuarios esperando una conexión a ciegas
 const colaEspera = new Map();
@@ -65,37 +67,22 @@ const obtenerPreguntas = async (req, res) => {
     }
 };
 
-const calcularEdad = (fecha_nacimiento) => {
-
-    const nacimiento = new Date(fecha_nacimiento);
-    const hoy = new Date();
-
-    let edad = hoy.getFullYear() - nacimiento.getUTCFullYear();
-
-    const mes = hoy.getMonth() - nacimiento.getUTCMonth();
-
-    if (
-        mes < 0 ||
-        (mes === 0 && hoy.getDate() < nacimiento.getUTCDate())
-    ) {
-        edad--;
-    }
-
-    return edad;
-};
-
+// Comprobar si un perfil cumple las preferencias del usuario
 const cumplePreferencias = (perfil, preferencias) => {
 
     const edad = calcularEdad(perfil.fecha_nacimiento);
 
-    if (!Number.isFinite(edad) || edad < 18) {
+    // Comprobar la edad mínima permitida
+    if (!Number.isFinite(edad) || edad < EDAD_MINIMA) {
         return false;
     }
 
+    // Permitir perfiles sin preferencias configuradas
     if (!preferencias) {
         return true;
     }
 
+    // Comprobar el rango de edad
     if (
         edad < preferencias.edad_minima ||
         edad > preferencias.edad_maxima
@@ -103,6 +90,7 @@ const cumplePreferencias = (perfil, preferencias) => {
         return false;
     }
 
+    // Comprobar el género buscado
     if (
         preferencias.genero_buscado !== "todos" &&
         preferencias.genero_buscado !== perfil.genero

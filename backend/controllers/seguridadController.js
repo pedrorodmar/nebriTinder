@@ -1,4 +1,4 @@
-const { sequelize, Usuario, Denuncia } = require("../models");
+const { sequelize } = require("../models");
 const socialQueries = require("../queries/social");
 
 
@@ -191,91 +191,175 @@ const desbloquearUsuario = async (req, res) => {
 };
 
 
+// Denunciar a un usuario
 const denunciarUsuario = async (req, res) => {
-
-
-    const id_denunciante = req.usuario.id_usuario;
-
-    const id_denunciado = Number(req.body?.id_denunciado);
-
-    const motivo = typeof req.body?.motivo === "string"
-        ? req.body.motivo.trim()
-        : "";
-
-    const descripcion = typeof req.body?.descripcion === "string"
-        ? req.body.descripcion.trim()
-        : "";
-
-    // Validar el usuario denunciado
-    if (
-        !Number.isSafeInteger(id_denunciado) ||
-        id_denunciado <= 0
-    ) {
-        return res.status(400).json({
-            mensaje: "ID de usuario denunciado no valido"
-        });
-    }
-
-    if (Number(id_denunciante) === id_denunciado) {
-        return res.status(400).json({
-            mensaje: "No puedes denunciarte a ti mismo"
-        });
-    }
-
-    // Validar motivo
-    if (!motivo || motivo.length > 100) {
-        return res.status(400).json({
-            mensaje: "El motivo debe tener entre 1 y 100 caracteres"
-        });
-    }
-
-    // Validar descripcion
-    if (!descripcion) {
-        return res.status(400).json({
-            mensaje: "La descripcion es obligatoria"
-        });
-    }
 
     try {
 
-        // Comprobar que el usuario denunciado existe
-        const usuarioDenunciado = await Usuario.findByPk(
-            id_denunciado
-        );
+        // Obtener la identidad del usuario autenticado
+        const id_denunciante = Number(req.usuario.id_usuario);
 
-        if (!usuarioDenunciado) {
-            return res.status(404).json({
-                mensaje: "El usuario denunciado no existe"
+        // Obtener los datos recibidos
+        const id_denunciado = req.body?.id_denunciado;
+
+        const motivo = typeof req.body?.motivo === "string"
+            ? req.body.motivo.trim()
+            : "";
+
+        const descripcion = typeof req.body?.descripcion === "string"
+            ? req.body.descripcion.trim()
+            : "";
+
+        // Evitar almacenar información sensible en caché
+        res.set("Cache-Control", "no-store");
+
+        // Validar el identificador del usuario denunciado
+        if (
+            !Number.isSafeInteger(id_denunciado) ||
+            id_denunciado <= 0 ||
+            id_denunciado > 4294967295
+        ) {
+            return res.status(400).json({
+                mensaje: "ID de usuario denunciado no válido"
             });
         }
 
-        // Guardar la denuncia en MySQL
-        const denuncia = await Denuncia.create({
-            id_denunciante,
-            id_denunciado,
-            motivo,
-            descripcion,
-            fecha_denuncia: new Date(),
-            estado: "pendiente",
-            id_administrador: null
-        });
+        // Impedir que un usuario se denuncie a sí mismo
+        if (id_denunciante === id_denunciado) {
+            return res.status(400).json({
+                mensaje: "No puedes denunciarte a ti mismo"
+            });
+        }
 
-        res.set("Cache-Control", "no-store");
+        // Impedir la suplantación del denunciante
+        if (
+            req.body?.id_denunciante !== undefined &&
+            req.body.id_denunciante !== id_denunciante
+        ) {
+            return res.status(403).json({
+                mensaje: "No puedes denunciar en nombre de otro usuario"
+            });
+        }
 
-        return res.status(201).json({
-            mensaje: "Denuncia registrada correctamente",
-            denuncia: {
-                id_denuncia: denuncia.id_denuncia,
-                id_denunciante: denuncia.id_denunciante,
-                id_denunciado: denuncia.id_denunciado,
-                motivo: denuncia.motivo,
-                descripcion: denuncia.descripcion,
-                fecha_denuncia: denuncia.fecha_denuncia,
-                estado: denuncia.estado
+        // Validar el motivo de la denuncia
+        if (!motivo || [...motivo].length > 100) {
+            return res.status(400).json({
+                mensaje: "El motivo debe tener entre 1 y 100 caracteres"
+            });
+        }
+
+        // Comprobar que la descripción sea obligatoria
+        if (!descripcion) {
+            return res.status(400).json({
+                mensaje: "La descripción es obligatoria"
+            });
+        }
+
+        // Comprobar la capacidad del campo TEXT de MySQL
+        if (Buffer.byteLength(descripcion, "utf8") > 65535) {
+            return res.status(400).json({
+                mensaje: "La descripción es demasiado larga"
+            });
+        }
+
+        // Ejecutar la denuncia dentro de una transacción
+        const resultado = await socialQueries.ejecutarTransaccion(
+            async (transaction) => {
+
+                // Bloquear temporalmente las filas de ambos usuarios
+                const usuarios =
+                    await socialQueries.bloquearUsuariosLike(
+                        id_denunciante,
+                        id_denunciado,
+                        transaction
+                    );
+
+                // Obtener los usuarios implicados
+                const denunciante = usuarios.find(
+                    usuario =>
+                        Number(usuario.id_usuario) === id_denunciante
+                );
+
+                const denunciado = usuarios.find(
+                    usuario =>
+                        Number(usuario.id_usuario) === id_denunciado
+                );
+
+                // Comprobar que el denunciante está activo
+                if (
+                    !denunciante ||
+                    denunciante.estado_cuenta !== "activo"
+                ) {
+                    return {
+                        status: 403,
+                        mensaje: "Tu cuenta no está disponible"
+                    };
+                }
+
+                // Comprobar que el usuario denunciado existe
+                if (!denunciado) {
+                    return {
+                        status: 404,
+                        mensaje: "El usuario denunciado no existe"
+                    };
+                }
+
+                // Comprobar si existe una denuncia activa
+                const denunciaExistente =
+                    await socialQueries.buscarDenunciaActiva(
+                        id_denunciante,
+                        id_denunciado,
+                        motivo,
+                        transaction
+                    );
+
+                // Impedir denuncias duplicadas pendientes o en revisión
+                if (denunciaExistente) {
+                    return {
+                        status: 409,
+                        mensaje: "Ya tienes una denuncia activa por este motivo"
+                    };
+                }
+
+                // Registrar la denuncia en MySQL
+                const denuncia =
+                    await socialQueries.crearDenuncia(
+                        {
+                            id_denunciante,
+                            id_denunciado,
+                            motivo,
+                            descripcion,
+                            fecha_denuncia: new Date(),
+                            estado: "pendiente",
+                            id_administrador: null
+                        },
+                        transaction
+                    );
+
+                // Devolver únicamente los campos permitidos
+                return {
+                    status: 201,
+                    mensaje: "Denuncia registrada correctamente",
+                    denuncia: {
+                        id_denuncia: denuncia.id_denuncia,
+                        id_denunciante: denuncia.id_denunciante,
+                        id_denunciado: denuncia.id_denunciado,
+                        motivo: denuncia.motivo,
+                        descripcion: denuncia.descripcion,
+                        fecha_denuncia: denuncia.fecha_denuncia,
+                        estado: denuncia.estado
+                    }
+                };
             }
-        });
+        );
+
+        // Devolver el resultado al cliente
+        const { status, ...datos } = resultado;
+
+        return res.status(status).json(datos);
 
     } catch (error) {
+
         console.error("Error al registrar denuncia:", error);
 
         return res.status(500).json({

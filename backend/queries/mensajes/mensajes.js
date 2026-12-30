@@ -1,20 +1,70 @@
 const { Mensaje, sequelize } = require("../../models");
-const { QueryTypes } = require("sequelize");
+const { QueryTypes, Op } = require("sequelize");
 
 // Crear un nuevo mensaje
 const crearMensaje = async (datos, transaction) => {
     return await Mensaje.create(datos, { transaction });
 };
 
-// Obtener todos los mensajes de un match
-const obtenerMensajes = async (id_match) => {
-    return await Mensaje.findAll({
-        where: { id_match },
+// Obtener los mensajes paginados de una conversación
+const obtenerMensajes = async (
+    id_match,
+    limite = 30,
+    cursor = null
+) => {
+
+    // Filtrar los mensajes de la conversación
+    const condiciones = {
+        id_match
+    };
+
+    // Recuperar los mensajes anteriores al cursor
+    if (cursor) {
+
+        condiciones[Op.or] = [
+            {
+                fecha_envio: {
+                    [Op.lt]: cursor.fecha_envio
+                }
+            },
+            {
+                fecha_envio: cursor.fecha_envio,
+                id_mensaje: {
+                    [Op.lt]: cursor.id_mensaje
+                }
+            }
+        ];
+    }
+
+    // Obtener un mensaje adicional para comprobar
+    // si quedan mensajes anteriores
+    const mensajes = await Mensaje.findAll({
+        where: condiciones,
         order: [
-            ["fecha_envio", "ASC"],
-            ["id_mensaje", "ASC"]
-        ]
+            ["fecha_envio", "DESC"],
+            ["id_mensaje", "DESC"]
+        ],
+        limit: limite + 1
     });
+
+    // Comprobar si existen más mensajes
+    const hayMas = mensajes.length > limite;
+
+    // Eliminar el registro adicional
+    if (hayMas) {
+        mensajes.pop();
+    }
+
+    // Ordenar cronológicamente para el frontend
+    mensajes.reverse();
+
+    return {
+        mensajes,
+        hayMas,
+        siguienteCursor: hayMas
+            ? mensajes[0].id_mensaje
+            : null
+    };
 };
 
 // Buscar un mensaje por su ID
