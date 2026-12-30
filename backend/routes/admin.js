@@ -37,6 +37,9 @@ router.put("/denuncias/:id_denuncia", adminController.gestionarDenuncia);
 // Moderar la descripción de un perfil
 router.put("/perfiles/:id_perfil/moderar", adminController.moderarPerfil);
 
+// Visualizar una fotografía desde administración
+router.get("/fotografias/:id_foto/imagen", adminController.visualizarFotografiaAdmin);
+
 // Aprobar o rechazar una fotografía
 router.put("/fotografias/:id_foto", adminController.moderarFotografia);
 

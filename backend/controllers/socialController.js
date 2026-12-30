@@ -2,6 +2,9 @@ const socialQueries = require("../queries/social");
 const perfilesQueries = require("../queries/perfiles");
 const premiumQueries = require("../queries/premium");
 const { obtenerEstadoPrivacidad, puedeVerPerfilDescubrimiento } = require("../utils/privacidad");
+const { obtenerMapaFotografias } = require("../utils/fotografia");
+const mensajesQueries = require("../queries/mensajes");
+
 
 // Días de ocultación tras retirar un like
 const DIAS_OCULTACION = 7;
@@ -311,7 +314,106 @@ const obtenerMatches = async (req, res) => {
             return !usuariosBloqueados.has(otroUsuario);
         });
 
-        return res.status(200).json(matchesFiltrados);
+        // Obtener los identificadores de los otros usuarios
+        const idsUsuarios = matchesFiltrados.map(match => {
+
+            return Number(match.id_usuario1) === Number(id)
+                ? Number(match.id_usuario2)
+                : Number(match.id_usuario1);
+        });
+
+        // Obtener los perfiles de los usuarios activos
+        const perfiles = await perfilesQueries.obtenerPerfilesPorUsuarios(idsUsuarios);
+
+        // Relacionar cada usuario con su perfil
+        const mapaPerfiles = new Map();
+
+        for (const perfil of perfiles) {
+            mapaPerfiles.set(Number(perfil.id_usuario), perfil);
+        }
+
+        // Obtener los identificadores de los perfiles
+        const idsPerfiles = perfiles.map(perfil => perfil.id_perfil);
+
+        // Obtener las fotografías principales
+        const mapaFotografias = await obtenerMapaFotografias(idsPerfiles);
+
+        // Obtener los identificadores de los matches
+        const idsMatches = matchesFiltrados.map(match => match.id_match);
+
+        // Obtener el resumen de las conversaciones
+        const conversaciones = await mensajesQueries.obtenerResumenConversaciones(idsMatches, id);
+
+        // Relacionar cada match con su conversación
+        const mapaConversaciones = new Map();
+
+        for (const conversacion of conversaciones) {
+            mapaConversaciones.set(String(conversacion.id_match), conversacion);
+        }
+
+        // Preparar los matches para el frontend
+        const resultado = [];
+
+        for (const match of matchesFiltrados) {
+
+            // Identificar al otro participante
+            const id_otro_usuario = Number(match.id_usuario1) === Number(id)
+                ? Number(match.id_usuario2)
+                : Number(match.id_usuario1);
+
+            // Obtener el perfil correspondiente
+            const perfil = mapaPerfiles.get(id_otro_usuario);
+
+            // Excluir usuarios sin perfil disponible
+            if (!perfil) {
+                continue;
+            }
+
+            // Obtener el resumen de la conversación
+            const conversacion = mapaConversaciones.get(String(match.id_match));
+
+            // Incorporar los datos del usuario y su conversación
+            resultado.push({
+                ...match.toJSON(),
+
+                usuario: {
+                    id_usuario: perfil.id_usuario,
+                    id_perfil: perfil.id_perfil,
+                    nombre: perfil.nombre,
+                    fotografia_principal: mapaFotografias.get(Number(perfil.id_perfil)) ?? null
+                },
+
+                ultimo_mensaje: conversacion?.id_mensaje != null
+                    ? {
+                        id_mensaje: conversacion.id_mensaje,
+                        contenido: conversacion.contenido,
+                        id_emisor: conversacion.id_emisor,
+                        fecha_envio: conversacion.fecha_envio
+                    }
+                    : null,
+
+                mensajes_sin_leer: Number(conversacion?.mensajes_sin_leer ?? 0)
+            });
+        }
+
+        // Ordenar conversaciones por actividad más reciente
+        resultado.sort((a, b) => {
+
+            const fechaA = new Date(
+                a.ultimo_mensaje?.fecha_envio ?? a.fecha_match
+            );
+
+            const fechaB = new Date(
+                b.ultimo_mensaje?.fecha_envio ?? b.fecha_match
+            );
+
+            return fechaB.getTime() - fechaA.getTime();
+        });
+
+        // Evitar almacenar información privada en caché
+        res.set("Cache-Control", "no-store");
+
+        return res.status(200).json(resultado);
 
     } catch (error) {
         console.error("Error al obtener matches:", error);
@@ -954,19 +1056,33 @@ const obtenerRecomendaciones = async (req, res) => {
         // Colocar primero los perfiles con Hot Hour activo
         perfilesRecomendados = [...perfilesHotHour, ...perfilesNormales];
 
-        // 10. Preparar los datos para el frontend
+        // 10. Obtener los identificadores de los perfiles recomendados
+        const idsPerfiles = perfilesRecomendados.map(perfil => perfil.id_perfil);
+
+        // 11. Obtener las fotografías principales en una única consulta
+        const mapaFotografias = await obtenerMapaFotografias(idsPerfiles);
+
+        // 12. Preparar los datos para el frontend
         const resultado = perfilesRecomendados.map(perfil => {
+
             const datos = perfil.toJSON();
 
+            // Calcular la edad del usuario
             datos.edad = calcularEdad(datos.fecha_nacimiento);
 
-            // No mostrar la fecha de nacimiento completa
+            // Incorporar la fotografía principal
+            datos.fotografia_principal = mapaFotografias.get(Number(datos.id_perfil)) ?? null;
+
+            // Evitar mostrar la fecha de nacimiento completa
             delete datos.fecha_nacimiento;
 
             return datos;
         });
 
-return res.status(200).json(resultado);
+        // Evitar almacenar recomendaciones privadas en caché
+        res.set("Cache-Control", "no-store");
+
+        return res.status(200).json(resultado);
 
     } catch (error) {
         console.error("Error al obtener recomendaciones:", error);

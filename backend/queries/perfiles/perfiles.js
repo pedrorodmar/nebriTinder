@@ -1,4 +1,5 @@
-const { Perfil } = require("../../models");
+const { Perfil, Usuario } = require("../../models");
+const { Op } = require("sequelize");
 
 // Obtener todos los perfiles
 const obtenerPerfiles = async () => {
@@ -11,9 +12,11 @@ const buscarPerfilPorId = async (id) => {
 };
 
 // Buscar un perfil mediante el ID del usuario
-const buscarPerfilPorUsuario = async (id_usuario) => {
+const buscarPerfilPorUsuario = async (id_usuario, transaction) => {
+
     return await Perfil.findOne({
-        where: { id_usuario }
+        where: { id_usuario },
+        transaction
     });
 };
 
@@ -42,6 +45,37 @@ const bloquearPerfilUsuario = async (id_usuario, transaction) => {
     });
 };
 
+// Obtener los perfiles de varios usuarios activos
+const obtenerPerfilesPorUsuarios = async (idsUsuarios) => {
+
+    if (idsUsuarios.length === 0) {
+        return [];
+    }
+
+    return await Perfil.findAll({
+        attributes: [
+            "id_perfil",
+            "id_usuario",
+            "nombre"
+        ],
+        where: {
+            id_usuario: {
+                [Op.in]: idsUsuarios
+            }
+        },
+        include: [{
+            model: Usuario,
+            as: "usuario",
+            attributes: [],
+            required: true,
+            where: {
+                estado_cuenta: "activo",
+                rol: "usuario"
+            }
+        }]
+    });
+};
+
 module.exports = {
     obtenerPerfiles,
     buscarPerfilPorId,
@@ -49,5 +83,6 @@ module.exports = {
     crearPerfil,
     actualizarPerfil,
     eliminarPerfil,
-    bloquearPerfilUsuario
+    bloquearPerfilUsuario,
+    obtenerPerfilesPorUsuarios
 };
