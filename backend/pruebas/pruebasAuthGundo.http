@@ -1,0 +1,432 @@
+### =========================================================================
+### VARIABLES (sustituir al vuelo según las respuestas y la consola)
+### =========================================================================
+@baseUrl = http://localhost:2000
+@emailPrueba = auth.gundo.test3@ejemplo.com
+@emailPruebaNuevo = auth.gundo.nuevo3@ejemplo.com
+@emailInexistente = no.existe.gundo@ejemplo.com
+@emailInactivo = registroactualizado@ejemplo.com
+@passwordInicial = TestGundo123!
+@passwordCambiada = TestGundo456!
+@passwordRestablecida = TestGundo789!
+@tokenInexistente = 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+
+# Rellenar según las respuestas y los logs [CORREO DEV - ...] de la consola:
+@idUsuarioPrueba = 30
+@tokenVerificacionCaducado = cb2c32e666e59618477e9d318277f2aca35f6624de477f195e85f16ddb3c247b
+@tokenVerificacionInvalidado = 6df08db2d6b78cbeb27a18c98806cc4de24e9f69532ebe3f142a9364324af7ec
+@tokenVerificacionValido = e4101cb787f2bc0ec6e582bef005c3c82acd6d1f03d97cd25b2cacaa274ae4be
+@tokenRecuperacionInvalidadoEmail = 34718a7f67dd81a337e7e3962d3eb523727071440837365ee2fd6a514ff03be4
+@tokenRecuperacionInvalidadoPass = 5f98534819d93b37f6ab6cced07c862d3b08db945e1476faa13cd6d1cbf95145
+@tokenRecuperacionCaducado = 1300162741f4f301fa0636ffab24abde25c8904ca5b2ac6ccc3fc62e7dd80408
+@tokenRecuperacionValido = 0fee8826b82d46e6d94f10d5456dadaf4d6abe1906cf8d7ee1a7f1450f447bf8
+
+# Pegar SOLO el valor del JWT (entre "nebritinder_token=" y el primer ";"):
+@jwtAntiguo = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZF91c3VhcmlvIjozMCwidG9rZW5fdmVyc2lvbiI6MiwiaWF0IjoxNzk4NjI5MDM3LCJleHAiOjE3OTg2MzYyMzd9.jTYGG5HGigQx95mA6lVMOMZxryvGZz5gzqxQUbJGQXU
+@jwtTrasCambio = PEGAR_JWT_LOGIN_2K
+
+### =========================================================================
+### 0. PREPARACIÓN (usuario aislado; no toca ids 16, 17, 18, 19 ni 20)
+### =========================================================================
+
+### 0a. Crear usuario propio (201) -> copiar usuario.id_usuario en @idUsuarioPrueba
+POST {{baseUrl}}/api/usuarios
+Content-Type: application/json
+
+{
+  "email": "{{emailPrueba}}",
+  "password": "{{passwordInicial}}"
+}
+
+### 0b. Login permitido aunque email_verificado === false (200) -> copiar Set-Cookie en @jwtAntiguo
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{emailPrueba}}",
+  "password": "{{passwordInicial}}"
+}
+
+### 0c. GET /api/auth/me con email_verificado: false (200)
+GET {{baseUrl}}/api/auth/me
+
+### 0d. Intentar modificar otro usuario (403 -> id 1 es dani@gmail.com)
+PUT {{baseUrl}}/api/usuarios/1
+Content-Type: application/json
+
+{
+  "email": "intento@ejemplo.com"
+}
+
+### =========================================================================
+### 1. VERIFICACIÓN DE EMAIL + INVALIDACIÓN CRUZADA AL CAMBIAR EMAIL
+### =========================================================================
+
+### 1a. Solicitar sin sesión (401)
+POST {{baseUrl}}/api/auth/verificacion-email/solicitar
+Cookie:
+
+### 1b. Solicitar token para probar caducidad 410 (200, sin token en JSON)
+# Copiar token de consola en @tokenVerificacionCaducado
+POST {{baseUrl}}/api/auth/verificacion-email/solicitar
+
+### 1c. Reintentar antes de 60 s -> Cooldown (429 + cabecera Retry-After)
+POST {{baseUrl}}/api/auth/verificacion-email/solicitar
+
+### 1d. Confirmar con formato inválido (400)
+POST {{baseUrl}}/api/auth/verificacion-email/confirmar
+Content-Type: application/json
+
+{
+  "token": "abc123"
+}
+
+### 1e. Confirmar con token 64 hex inexistente (404)
+POST {{baseUrl}}/api/auth/verificacion-email/confirmar
+Content-Type: application/json
+
+{
+  "token": "{{tokenInexistente}}"
+}
+
+### 1f. Confirmar verificación caducada (410)
+# NOTA: Hay un desfase horario entre UTC (Sequelize) y CET/CEST (MySQL en local).
+# Por eso se usa INTERVAL 1 DAY en lugar de 1 MINUTE para asegurar la caducidad
+# sin tocar la configuración global de zona horaria del proyecto.
+# ANTES de ejecutar, lanza en phpMyAdmin (nebritinder2):
+#   UPDATE verificacion_cuenta
+#   SET fecha_expiracion = DATE_SUB(NOW(), INTERVAL 1 DAY)
+#   WHERE id_usuario = (SELECT id_usuario FROM usuario WHERE email = 'auth.gundo.test3@ejemplo.com')
+#     AND estado = 'pendiente';
+POST {{baseUrl}}/api/auth/verificacion-email/confirmar
+Content-Type: application/json
+
+{
+  "token": "{{tokenVerificacionCaducado}}"
+}
+
+### 1g. (Esperar >= 60 s desde 1b) Pedir nuevo token de verificación (200) -> @tokenVerificacionInvalidado
+# Además invalida la fila de 1b pasándola a estado='rechazada'.
+POST {{baseUrl}}/api/auth/verificacion-email/solicitar
+
+### 1h. Comprobar que el token de 1b ahora da 409 (rechazado por el nuevo envío)
+POST {{baseUrl}}/api/auth/verificacion-email/confirmar
+Content-Type: application/json
+
+{
+  "token": "{{tokenVerificacionCaducado}}"
+}
+
+### 1i. Pedir token de recuperación ANTES de cambiar el email (200 genérico)
+# Copiar token de consola en @tokenRecuperacionInvalidadoEmail
+POST {{baseUrl}}/api/auth/recuperar-password
+Content-Type: application/json
+
+{
+  "email": "{{emailPrueba}}"
+}
+
+### 1j. CAMBIAR EMAIL (200) -> invalida AMBOS tokens pendientes (verificación + recuperación)
+PUT {{baseUrl}}/api/usuarios/{{idUsuarioPrueba}}
+Content-Type: application/json
+
+{
+  "email": "{{emailPruebaNuevo}}"
+}
+
+### 1k. Confirmar @tokenVerificacionInvalidado invalidado por cambio de email (409)
+POST {{baseUrl}}/api/auth/verificacion-email/confirmar
+Content-Type: application/json
+
+{
+  "token": "{{tokenVerificacionInvalidado}}"
+}
+
+### 1l. Restablecer con @tokenRecuperacionInvalidadoEmail invalidado por cambio de email (409)
+POST {{baseUrl}}/api/auth/restablecer-password
+Content-Type: application/json
+
+{
+  "token": "{{tokenRecuperacionInvalidadoEmail}}",
+  "password_nueva": "{{passwordRestablecida}}",
+  "confirmar_password": "{{passwordRestablecida}}"
+}
+
+### 1m. (Esperar >= 60 s desde 1g) Solicitar verificación válida (200) -> @tokenVerificacionValido
+POST {{baseUrl}}/api/auth/verificacion-email/solicitar
+
+### 1n. Confirmar verificación correcta (200) -> email_verificado=1 + notificación SEGURIDAD
+POST {{baseUrl}}/api/auth/verificacion-email/confirmar
+Content-Type: application/json
+
+{
+  "token": "{{tokenVerificacionValido}}"
+}
+
+### 1o. Reutilizar el token ya validado (409)
+POST {{baseUrl}}/api/auth/verificacion-email/confirmar
+Content-Type: application/json
+
+{
+  "token": "{{tokenVerificacionValido}}"
+}
+
+### 1p. Solicitar verificación cuando ya está verificado (409)
+POST {{baseUrl}}/api/auth/verificacion-email/solicitar
+
+### 1q. Comprobar /me con email nuevo y email_verificado: true (200)
+GET {{baseUrl}}/api/auth/me
+
+### =========================================================================
+### 2. CAMBIAR CONTRASEÑA (usuario autenticado)
+### =========================================================================
+
+### 2a. Sin sesión (401)
+PUT {{baseUrl}}/api/auth/cambiar-password
+Cookie:
+Content-Type: application/json
+
+{
+  "password_actual": "{{passwordInicial}}",
+  "password_nueva": "{{passwordCambiada}}",
+  "confirmar_password": "{{passwordCambiada}}"
+}
+
+### 2b. Nueva contraseña < 8 caracteres (400)
+PUT {{baseUrl}}/api/auth/cambiar-password
+Content-Type: application/json
+
+{
+  "password_actual": "{{passwordInicial}}",
+  "password_nueva": "corta",
+  "confirmar_password": "corta"
+}
+
+### 2c. Confirmación no coincide (400)
+PUT {{baseUrl}}/api/auth/cambiar-password
+Content-Type: application/json
+
+{
+  "password_actual": "{{passwordInicial}}",
+  "password_nueva": "{{passwordCambiada}}",
+  "confirmar_password": "OtraPassword999!"
+}
+
+### 2d. Nueva igual a la actual (400)
+PUT {{baseUrl}}/api/auth/cambiar-password
+Content-Type: application/json
+
+{
+  "password_actual": "{{passwordInicial}}",
+  "password_nueva": "{{passwordInicial}}",
+  "confirmar_password": "{{passwordInicial}}"
+}
+
+### 2e. Contraseña actual incorrecta (401)
+PUT {{baseUrl}}/api/auth/cambiar-password
+Content-Type: application/json
+
+{
+  "password_actual": "NoEsLaCorrecta1!",
+  "password_nueva": "{{passwordCambiada}}",
+  "confirmar_password": "{{passwordCambiada}}"
+}
+
+### 2f. (Esperar >= 60 s desde 1i) Pedir recuperación antes de cambiar password (200)
+# Copiar token de consola en @tokenRecuperacionInvalidadoPass
+POST {{baseUrl}}/api/auth/recuperar-password
+Content-Type: application/json
+
+{
+  "email": "{{emailPruebaNuevo}}"
+}
+
+### 2g. Cambio correcto (200) -> token_version=1, invalida recup pendiente, limpia cookie
+PUT {{baseUrl}}/api/auth/cambiar-password
+Content-Type: application/json
+
+{
+  "password_actual": "{{passwordInicial}}",
+  "password_nueva": "{{passwordCambiada}}",
+  "confirmar_password": "{{passwordCambiada}}"
+}
+
+### 2h. Comprobar que @tokenRecuperacionInvalidadoPass quedó invalidado (409)
+POST {{baseUrl}}/api/auth/restablecer-password
+Content-Type: application/json
+
+{
+  "token": "{{tokenRecuperacionInvalidadoPass}}",
+  "password_nueva": "{{passwordRestablecida}}",
+  "confirmar_password": "{{passwordRestablecida}}"
+}
+
+### 2i. Verificar revocación de @jwtAntiguo tras cambiar contraseña (401)
+# NOTA: REST Client guarda cookies en memoria entre peticiones. Si no devuelve el 401
+# esperado porque envía una cookie cacheada, lánzalo desde CMD en una sola línea:
+#   curl -i http://localhost:2000/api/auth/me -H "Cookie: nebritinder_token=PEGA_AQUI_JWT_ANTIGUO"
+GET {{baseUrl}}/api/auth/me
+Cookie: nebritinder_token={{jwtAntiguo}}
+
+### 2j. Login con contraseña antigua falla (401)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{emailPruebaNuevo}}",
+  "password": "{{passwordInicial}}"
+}
+
+### 2k. Login con contraseña nueva (200) -> copiar Set-Cookie en @jwtTrasCambio
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{emailPruebaNuevo}}",
+  "password": "{{passwordCambiada}}"
+}
+
+### =========================================================================
+### 3. RECUPERACIÓN Y RESTABLECIMIENTO (anti-enumeración)
+### =========================================================================
+
+### 3a. Email con formato inválido (400)
+POST {{baseUrl}}/api/auth/recuperar-password
+Content-Type: application/json
+
+{
+  "email": "no-es-un-email"
+}
+
+### 3b. (Esperar >= 60 s desde 2f) Pedir token para probar caducidad 410 (200 genérico)
+# Copiar token de consola en @tokenRecuperacionCaducado
+POST {{baseUrl}}/api/auth/recuperar-password
+Content-Type: application/json
+
+{
+  "email": "{{emailPruebaNuevo}}"
+}
+
+### 3c. Repetir antes de 60 s -> anti-enumeración: sigue devolviendo 200 (NO 429) y NO imprime token
+POST {{baseUrl}}/api/auth/recuperar-password
+Content-Type: application/json
+
+{
+  "email": "{{emailPruebaNuevo}}"
+}
+
+### 3d. Email inexistente -> 200 con exactamente el mismo mensaje
+POST {{baseUrl}}/api/auth/recuperar-password
+Content-Type: application/json
+
+{
+  "email": "{{emailInexistente}}"
+}
+
+### 3e. Cuenta inactiva (id 24 en dump) -> 200 con exactamente el mismo mensaje
+POST {{baseUrl}}/api/auth/recuperar-password
+Content-Type: application/json
+
+{
+  "email": "{{emailInactivo}}"
+}
+
+### 3f. Restablecer con formato inválido (400)
+POST {{baseUrl}}/api/auth/restablecer-password
+Content-Type: application/json
+
+{
+  "token": "no-valido",
+  "password_nueva": "{{passwordRestablecida}}",
+  "confirmar_password": "{{passwordRestablecida}}"
+}
+
+### 3g. Restablecer con contraseñas que no coinciden (400)
+POST {{baseUrl}}/api/auth/restablecer-password
+Content-Type: application/json
+
+{
+  "token": "{{tokenInexistente}}",
+  "password_nueva": "{{passwordRestablecida}}",
+  "confirmar_password": "DistintaPassword1!"
+}
+
+### 3h. Restablecer con token 64 hex inexistente (404)
+POST {{baseUrl}}/api/auth/restablecer-password
+Content-Type: application/json
+
+{
+  "token": "{{tokenInexistente}}",
+  "password_nueva": "{{passwordRestablecida}}",
+  "confirmar_password": "{{passwordRestablecida}}"
+}
+
+### 3i. Restablecer con token caducado (410 y pasa a estado='expirada')
+# NOTA: Hay un desfase horario entre UTC (Sequelize) y CET/CEST (MySQL en local).
+# Por eso se usa INTERVAL 1 DAY en lugar de 1 MINUTE para asegurar la caducidad
+# sin tocar la configuración global de zona horaria del proyecto.
+# ANTES de ejecutar, lanza en phpMyAdmin (nebritinder2):
+#   UPDATE recuperacion_password
+#   SET fecha_expiracion = DATE_SUB(NOW(), INTERVAL 1 DAY)
+#   WHERE id_usuario = (SELECT id_usuario FROM usuario WHERE email = 'auth.gundo.nuevo3@ejemplo.com')
+#     AND estado = 'pendiente';
+POST {{baseUrl}}/api/auth/restablecer-password
+Content-Type: application/json
+
+{
+  "token": "{{tokenRecuperacionCaducado}}",
+  "password_nueva": "{{passwordRestablecida}}",
+  "confirmar_password": "{{passwordRestablecida}}"
+}
+
+### 3j. (Esperar >= 60 s desde 3b) Solicitar nuevo token válido (200 genérico)
+# Copiar token de consola en @tokenRecuperacionValido
+POST {{baseUrl}}/api/auth/recuperar-password
+Content-Type: application/json
+
+{
+  "email": "{{emailPruebaNuevo}}"
+}
+
+### 3k. Restablecer correctamente (200) -> estado='usada', token_version=2, limpia cookie
+POST {{baseUrl}}/api/auth/restablecer-password
+Content-Type: application/json
+
+{
+  "token": "{{tokenRecuperacionValido}}",
+  "password_nueva": "{{passwordRestablecida}}",
+  "confirmar_password": "{{passwordRestablecida}}"
+}
+
+### 3l. Reutilizar token de recuperación ya usado (409)
+POST {{baseUrl}}/api/auth/restablecer-password
+Content-Type: application/json
+
+{
+  "token": "{{tokenRecuperacionValido}}",
+  "password_nueva": "{{passwordRestablecida}}",
+  "confirmar_password": "{{passwordRestablecida}}"
+}
+
+### 3m. Verificar revocación de @jwtTrasCambio tras restablecer (401)
+# NOTA: REST Client guarda cookies en memoria entre peticiones. Si no devuelve el 401
+# esperado porque envía una cookie cacheada, lánzalo desde CMD en una sola línea:
+#   curl -i http://localhost:2000/api/auth/me -H "Cookie: nebritinder_token=PEGA_AQUI_JWT_TRAS_CAMBIO"
+GET {{baseUrl}}/api/auth/me
+Cookie: nebritinder_token={{jwtTrasCambio}}
+
+### 3n. Login con la contraseña restablecida (200)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{emailPruebaNuevo}}",
+  "password": "{{passwordRestablecida}}"
+}
+
+### =========================================================================
+### 4. LIMPIEZA OPCIONAL (baja lógica del usuario de prueba)
+### =========================================================================
+
+### 4a. Baja lógica de la cuenta de prueba (200)
+DELETE {{baseUrl}}/api/usuarios/{{idUsuarioPrueba}}

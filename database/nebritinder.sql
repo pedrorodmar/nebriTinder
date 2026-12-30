@@ -77,7 +77,8 @@ CREATE TABLE `usuario` (
   `email_verificado` tinyint(1) NOT NULL,
   `estado_cuenta` enum('pendiente','activo','inactivo','suspendido','eliminado') NOT NULL,
   `rol` enum('usuario','administrador') NOT NULL,
-  `fecha_eliminacion` datetime DEFAULT NULL
+  `fecha_eliminacion` datetime DEFAULT NULL,
+  `token_version` int(10) UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ALTER TABLE `usuario`
   ADD PRIMARY KEY (`id_usuario`),
@@ -374,6 +375,33 @@ ALTER TABLE `verificacion_cuenta`
   MODIFY `id_verificacion` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=17;
 ALTER TABLE `verificacion_cuenta`
   ADD CONSTRAINT `fk_verificacion_cuenta_id_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`);
+
+-- Estructura de tabla para la tabla `recuperacion_password`
+CREATE TABLE `recuperacion_password` (
+  `id_recuperacion` bigint(20) UNSIGNED NOT NULL,
+  `id_usuario` int(10) UNSIGNED NOT NULL,
+  `token_hash` varchar(64) NOT NULL,
+  `fecha_emision` datetime NOT NULL,
+  `fecha_expiracion` datetime NOT NULL,
+  `fecha_uso` datetime DEFAULT NULL,
+  `estado` enum('pendiente','usada','expirada','invalidada') NOT NULL DEFAULT 'pendiente'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Índices de la tabla `recuperacion_password`
+ALTER TABLE `recuperacion_password`
+  ADD PRIMARY KEY (`id_recuperacion`),
+  ADD UNIQUE KEY `uq_recuperacion_password_token_hash` (`token_hash`),
+  ADD KEY `fk_recuperacion_password_id_usuario` (`id_usuario`);
+
+-- AUTO_INCREMENT de la tabla `recuperacion_password`
+ALTER TABLE `recuperacion_password`
+  MODIFY `id_recuperacion` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+-- Restricciones para la tabla `recuperacion_password`
+ALTER TABLE `recuperacion_password`
+  ADD CONSTRAINT `fk_recuperacion_password_id_usuario`
+  FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`)
+  ON DELETE RESTRICT ON UPDATE RESTRICT;
 
 -- Tabla activacion_servicio
 CREATE TABLE `activacion_servicio` (

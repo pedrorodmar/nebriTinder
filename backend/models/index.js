@@ -32,6 +32,7 @@ const VerificacionCuenta = require("./VerificacionCuenta")(sequelize);
 const ZonaMapa = require("./ZonaMapa")(sequelize);
 const ConsumoLikeDiario = require("./ConsumoLikeDiario")(sequelize);
 const PagoSuscripcion = require("./PagosSuscripcion")(sequelize);
+const RecuperacionPassword = require("./RecuperacionPassword")(sequelize);
 
 
 
@@ -82,7 +83,7 @@ VerificacionCuenta.belongsTo(Usuario, { foreignKey: "id_usuario", as: "usuario",
 ConsumoLikeDiario.belongsTo(Usuario, { foreignKey: "id_usuario", as: "usuario", targetKey: "id_usuario", onDelete: "RESTRICT", onUpdate: "RESTRICT" });
 PagoSuscripcion.belongsTo(Usuario, {foreignKey: "id_usuario",as: "usuario",targetKey: "id_usuario",onDelete: "RESTRICT",onUpdate: "RESTRICT"});
 PagoSuscripcion.belongsTo(Suscripcion, {foreignKey: "id_suscripcion",as: "suscripcion",targetKey: "id_suscripcion",onDelete: "RESTRICT",onUpdate: "RESTRICT"});
-
+RecuperacionPassword.belongsTo(Usuario, { foreignKey: "id_usuario", as: "usuario", targetKey: "id_usuario", onDelete: "RESTRICT", onUpdate: "RESTRICT" });
 
 
 module.exports = {
@@ -117,6 +118,6 @@ module.exports = {
     VerificacionCuenta,
     ZonaMapa,
     ConsumoLikeDiario,
-    ConsumoLikeDiario,
-    PagoSuscripcion
+    PagoSuscripcion,
+    RecuperacionPassword,
 };
