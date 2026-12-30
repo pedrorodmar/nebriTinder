@@ -10,7 +10,8 @@ module.exports = (sequelize) => sequelize.define("Usuario", {
     email_verificado: { type: DataTypes.BOOLEAN, allowNull: false },
     estado_cuenta: { type: DataTypes.ENUM("pendiente", "activo", "inactivo", "suspendido", "eliminado"), allowNull: false },
     rol: { type: DataTypes.ENUM("usuario", "administrador"), allowNull: false },
-    fecha_eliminacion: { type: DataTypes.DATE, allowNull: true }
+    fecha_eliminacion: { type: DataTypes.DATE, allowNull: true },
+    token_version: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 }  //AÑADIDO GUNDOO
 }, {
     tableName: "usuario",
     timestamps: false,

@@ -36,6 +36,25 @@ const verificarToken = async (req, res, next) => {
             });
         }
 
+        //GUNDOOO
+        // Compatibilidad con JWT previos al despliegue mientras la cuenta siga en versión 0;
+        // tras cualquier cambio/restablecimiento (versionBD > 0) quedan revocados.
+        
+        const versionBD = Number(usuario.token_version ?? 0);
+        const versionToken = datos.token_version === undefined
+            ? 0
+            : Number(datos.token_version);
+
+        if (
+            !Number.isSafeInteger(versionToken) ||
+            versionToken < 0 ||
+            versionToken !== versionBD
+        ) {
+            return res.status(401).json({
+                mensaje: "Sesión caducada o revocada. Vuelve a iniciar sesión"
+            });
+        }
+
         // Guardar los datos del usuario autenticado
         req.usuario = {
             ...datos,
