@@ -3,5 +3,6 @@ module.exports = {
     ...require("./matches"),
     ...require("./recomendaciones"),
     ...require("./consumoLikes"),
-    ...require("./bloqueos")
+    ...require("./bloqueos"),
+    ...require("./denuncias")
 };
