@@ -1,0 +1,114 @@
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.login-page__panel-izq {
+  min-width: 0;
+}
+
+.login-page__panel-der {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-panel-login);
+  padding: var(--espacio-4);
+  transition: background-color var(--transicion-rapida);
+}
+
+.login-page__barra-tema {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.login-page__contenedor-tarjeta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espacio-4) 0;
+}
+
+.login-page__marca-movil {
+  display: none;
+  margin-bottom: var(--espacio-4);
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-extrabold);
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.login-page__tarjeta {
+  width: 100%;
+  max-width: var(--login-card-width);
+  min-height: var(--login-card-height);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* 440px - 2px de borde - 70px de padding lateral = 368px exactos para controles */
+  padding: 36px 35px;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde-tarjeta-login);
+  border-radius: var(--radius-card);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.login-page__cabecera {
+  margin-bottom: var(--espacio-5);
+}
+
+.login-page__saludo {
+  margin: 0 0 6px;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-marca-inicio);
+}
+
+.login-page__titulo {
+  margin: 0 0 6px;
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--color-texto);
+}
+
+.login-page__subtitulo {
+  margin: 0;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-texto-secundario);
+}
+
+@media (max-width: 920px) {
+  .login-page {
+    grid-template-columns: 1fr;
+  }
+
+  .login-page__panel-izq {
+  min-width: 0;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+}
+
+  .login-page__marca-movil {
+    display: inline-block;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-page__tarjeta {
+    min-height: auto;
+    padding: 28px 20px;
+    border-radius: 18px;
+  }
+
+  .login-page__titulo {
+    font-size: 24px;
+  }
+}

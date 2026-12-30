@@ -1,0 +1,40 @@
+.ui-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  padding: 12px 16px;
+  border-radius: var(--radius-field);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+}
+
+.ui-toast--info {
+  background-color: var(--color-superficie-alt);
+  color: var(--color-texto);
+  border: 1px solid var(--color-borde);
+}
+
+.ui-toast--error {
+  background-color: var(--color-error-fondo);
+  color: var(--color-error);
+}
+
+.ui-toast--exito {
+  background-color: var(--color-exito-fondo);
+  color: var(--color-exito);
+}
+
+.ui-toast--aviso {
+  background-color: var(--color-aviso-fondo);
+  color: var(--color-aviso);
+}
+
+.ui-toast__cerrar {
+  border: none;
+  background-color: transparent;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}

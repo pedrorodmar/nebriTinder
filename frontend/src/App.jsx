@@ -1,17 +1,9 @@
-import Header from "./components/layout/Header.jsx";
-import Inicio from "./pages/Inicio.jsx";
+import { Outlet } from "react-router-dom";
 
-function App() {
+export default function App() {
   return (
     <div className="app-layout">
-      <div className="app-area">
-        <Header />
-        <main className="app-contenido">
-          <Inicio />
-        </main>
-      </div>
+      <Outlet />
     </div>
   );
 }
-
-export default App;

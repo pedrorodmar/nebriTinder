@@ -1,0 +1,54 @@
+.ui-input-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ui-input-grupo__label {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-texto);
+}
+
+.ui-input-grupo__obligatorio {
+  color: var(--color-marca-inicio);
+}
+
+.ui-input-grupo__campo {
+  width: 100%;
+  min-height: var(--login-input-height);
+  padding: 11px 14px;
+  border-radius: var(--radius-field);
+  border: 1px solid var(--color-borde);
+  background-color: var(--color-campo);
+  color: var(--color-texto);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  transition: border-color var(--transicion-rapida), background-color var(--transicion-rapida);
+}
+
+.ui-input-grupo__campo::placeholder {
+  color: var(--color-placeholder);
+  font-weight: var(--font-weight-regular);
+}
+
+.ui-input-grupo__campo:focus {
+  outline: none;
+  border-color: var(--color-marca-inicio);
+}
+
+.ui-input-grupo__campo:disabled,
+.ui-input-grupo__campo:read-only {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.ui-input-grupo__campo--error {
+  border-color: var(--color-error);
+}
+
+.ui-input-grupo__error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-error);
+}
