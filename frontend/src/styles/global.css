@@ -154,3 +154,59 @@ select:focus-visible {
     padding: 16px;
   }
 }
+
+
+
+/* ============================================
+   LAYOUT GENERAL - SIDEBAR + CONTENIDO
+   ============================================ */
+
+.app-area {
+  display: flex;
+  flex-direction: column;
+
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+
+.app-area .header {
+  width: 100%;
+}
+
+.app-contenido {
+  width: 100%;
+  flex: 1;
+}
+
+/* VISTA TEMPORAL DE NAVEGACION */
+
+.pagina-provisional {
+  max-width: 850px;
+  padding: 30px;
+
+  border: 1px solid var(--color-borde);
+  border-radius: 18px;
+
+  background: var(--color-superficie);
+}
+
+.pagina-provisional h2 {
+  margin-bottom: 12px;
+}
+
+.pagina-provisional p {
+  color: var(--color-texto-secundario);
+}
+
+/* ADAPTACION MOVIL */
+
+@media (max-width: 600px) {
+  .app-layout {
+    flex-direction: column;
+  }
+
+  .app-contenido {
+    padding: 16px;
+  }
+}
