@@ -1,0 +1,182 @@
+
+.sidebar {
+  /* Colores de marca del Figma */
+  --marca-rosa: #F71E54;
+  --marca-naranja: #FF6B3D;
+
+  width: 246px;
+  flex: 0 0 246px;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+
+  display: flex;
+  flex-direction: column;
+  padding: 26px 13px 18px;
+
+  background: var(--color-superficie);
+  border-right: 1px solid var(--color-borde);
+}
+
+/* LOGO */
+
+.sidebar-marca {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  padding: 4px 12px 45px;
+  color: var(--marca-rosa);
+}
+
+.sidebar-marca strong {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+/* ENLACES */
+
+.sidebar-navegacion {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.sidebar-enlace {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 13px;
+
+  border: 0;
+  border-radius: 10px;
+
+  background: transparent;
+  color: var(--color-texto-secundario);
+
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+
+  transition: background 0.2s, color 0.2s;
+}
+
+.sidebar-enlace:hover {
+  background: var(--color-superficie-suave);
+  color: var(--color-texto);
+}
+
+.sidebar-enlace.sidebar-activo {
+  color: #FFFFFF;
+  background: linear-gradient(
+    100deg,
+    var(--marca-rosa),
+    var(--marca-naranja)
+  );
+}
+
+.sidebar-enlace svg {
+  flex-shrink: 0;
+}
+
+/* ZONA INFERIOR */
+
+.sidebar-inferior {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-top: 15px;
+}
+
+.sidebar-tarjeta {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  width: 100%;
+  padding: 12px;
+
+  border-radius: 10px;
+  border: 1px solid var(--color-borde);
+
+  text-align: left;
+}
+
+.sidebar-tarjeta span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar-tarjeta strong {
+  font-size: 12px;
+}
+
+.sidebar-tarjeta small {
+  font-size: 10px;
+}
+
+.sidebar-privacidad {
+  background: var(--color-superficie-suave);
+  color: var(--color-texto);
+}
+
+.sidebar-hot-hour {
+  background: linear-gradient(
+    100deg,
+    var(--marca-naranja),
+    var(--marca-rosa)
+  );
+
+  border-color: transparent;
+  color: #FFFFFF;
+}
+
+.sidebar-seguridad {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 12px;
+  border-radius: 10px;
+
+  color: #18785F;
+  background: #E8F8F0;
+
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* TABLET */
+
+@media (max-width: 950px) {
+  .sidebar {
+    width: 76px;
+    flex-basis: 76px;
+    padding-inline: 10px;
+  }
+
+  .sidebar-marca {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .sidebar-marca strong,
+  .sidebar-enlace span,
+  .sidebar-inferior {
+    display: none;
+  }
+
+  .sidebar-enlace {
+    justify-content: center;
+    padding-inline: 0;
+  }
+}
+
+

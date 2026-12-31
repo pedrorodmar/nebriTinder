@@ -1,3 +1,8 @@
+
+/* ============================================
+   RESET GENERAL
+   ============================================ */
+
 *,
 *::before,
 *::after {
@@ -16,7 +21,10 @@ body {
   background-color: var(--color-fondo);
   color: var(--color-texto);
   line-height: 1.5;
-  transition: background-color var(--transicion-rapida), color var(--transicion-rapida);
+
+  transition:
+    background-color var(--transicion-rapida),
+    color var(--transicion-rapida);
 }
 
 a {
@@ -40,12 +48,96 @@ textarea {
   outline-offset: 2px;
 }
 
+/* ============================================
+   LAYOUT PRIVADO - SIDEBAR + CONTENIDO
+   ============================================ */
+
 .app-layout {
+  display: flex;
   min-height: 100vh;
+  width: 100%;
 }
+
+.app-area {
+  display: flex;
+  flex-direction: column;
+
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+
+/* ============================================
+   HEADER
+   ============================================ */
+
+.app-area .header {
+  width: 100%;
+}
+
+/* ============================================
+   CONTENIDO PRINCIPAL
+   ============================================ */
+
+.app-contenido {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 32px;
+}
+
+/* ============================================
+   PAGINAS PLACEHOLDER - ROUTER DEL EQUIPO
+   ============================================ */
 
 .pagina-placeholder {
   max-width: 600px;
   margin: 0 auto;
   padding: var(--espacio-6) var(--espacio-4);
+}
+
+/* ============================================
+   VISTA PROVISIONAL DE NAVEGACION
+   ============================================ */
+
+.pagina-provisional {
+  max-width: 850px;
+  padding: 30px;
+
+  border: 1px solid var(--color-borde);
+  border-radius: 18px;
+
+  background: var(--color-superficie);
+}
+
+.pagina-provisional h2 {
+  margin-bottom: 12px;
+}
+
+.pagina-provisional p {
+  color: var(--color-texto-secundario);
+}
+
+/* ============================================
+   ADAPTACION A TABLETS
+   ============================================ */
+
+@media (max-width: 768px) {
+  .app-contenido {
+    padding: 16px;
+  }
+}
+
+/* ============================================
+   ADAPTACION A MOVILES
+   ============================================ */
+
+@media (max-width: 600px) {
+  .app-layout {
+    flex-direction: column;
+  }
+
+  .app-contenido {
+    padding: 16px;
+  }
 }
