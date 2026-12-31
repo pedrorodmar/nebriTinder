@@ -2,6 +2,8 @@ const ciegasQueries = require("../queries/ciegas");
 const socialQueries = require("../queries/social");
 const perfilesQueries = require("../queries/perfiles");
 const premiumQueries = require("../queries/premium");
+const { calcularEdad, EDAD_MINIMA } = require("../utils/edad");
+
 
 // Usuarios esperando una conexión a ciegas
 const colaEspera = new Map();
@@ -13,6 +15,40 @@ const MINIMO_PREGUNTAS_REVELACION = 1;
 
 // Evitar emparejamientos simultáneos en el servidor local
 let procesando = false;
+
+
+// Obtener los datos públicos del participante revelado
+const obtenerPerfilRevelado = async (id_usuario, transaction) => {
+
+    // Obtener el perfil del participante
+    const perfil = await perfilesQueries.buscarPerfilPorUsuario(id_usuario, transaction);
+
+    if (!perfil) {
+        return null;
+    }
+
+    // Obtener la fotografía principal
+    const fotografia = await perfilesQueries.buscarFotografiaPrincipal(
+        perfil.id_perfil,
+        transaction
+    );
+
+    // Comprobar que la fotografía está aprobada y disponible
+    const fotografiaDisponible =
+        fotografia &&
+        fotografia.estado_moderacion === "aprobada" &&
+        fotografia.public_id;
+
+    // Preparar los datos para el frontend
+    return {
+        id_perfil: perfil.id_perfil,
+        id_usuario: perfil.id_usuario,
+        nombre: perfil.nombre,
+        fotografia_principal: fotografiaDisponible
+            ? `/api/fotografias/${fotografia.id_foto}/imagen`
+            : null
+    };
+};
 
 // Obtener las preguntas activas
 const obtenerPreguntas = async (req, res) => {
@@ -31,37 +67,22 @@ const obtenerPreguntas = async (req, res) => {
     }
 };
 
-const calcularEdad = (fecha_nacimiento) => {
-
-    const nacimiento = new Date(fecha_nacimiento);
-    const hoy = new Date();
-
-    let edad = hoy.getFullYear() - nacimiento.getUTCFullYear();
-
-    const mes = hoy.getMonth() - nacimiento.getUTCMonth();
-
-    if (
-        mes < 0 ||
-        (mes === 0 && hoy.getDate() < nacimiento.getUTCDate())
-    ) {
-        edad--;
-    }
-
-    return edad;
-};
-
+// Comprobar si un perfil cumple las preferencias del usuario
 const cumplePreferencias = (perfil, preferencias) => {
 
     const edad = calcularEdad(perfil.fecha_nacimiento);
 
-    if (!Number.isFinite(edad) || edad < 18) {
+    // Comprobar la edad mínima permitida
+    if (!Number.isFinite(edad) || edad < EDAD_MINIMA) {
         return false;
     }
 
+    // Permitir perfiles sin preferencias configuradas
     if (!preferencias) {
         return true;
     }
 
+    // Comprobar el rango de edad
     if (
         edad < preferencias.edad_minima ||
         edad > preferencias.edad_maxima
@@ -69,6 +90,7 @@ const cumplePreferencias = (perfil, preferencias) => {
         return false;
     }
 
+    // Comprobar el género buscado
     if (
         preferencias.genero_buscado !== "todos" &&
         preferencias.genero_buscado !== perfil.genero
@@ -1047,13 +1069,17 @@ const revelarIdentidad = async (req, res) => {
                 ? sesion.id_usuario2
                 : sesion.id_usuario1;
 
+            // Obtener los datos del participante tras la aceptación mutua
+            const perfil_revelado = await obtenerPerfilRevelado(id_usuario_revelado, transaction);
+
             return {
                 status: 200,
                 mensaje: "¡Ambos habéis aceptado! Se ha generado un match",
                 id_sesion: sesion.id_sesion,
                 revelada: true,
                 id_match: match.id_match,
-                id_usuario_revelado
+                id_usuario_revelado,
+                perfil_revelado
             };
         }
     );
@@ -1118,9 +1144,16 @@ const obtenerEstadoSesion = async (req, res) => {
                     datos.revelada = true;
                     datos.id_match = match.id_match;
 
+                    // Identificar al participante revelado
                     datos.id_usuario_revelado = esUsuario1
                         ? sesion.id_usuario2
                         : sesion.id_usuario1;
+
+                    // Obtener el nombre y la fotografía del participante
+                    datos.perfil_revelado = await obtenerPerfilRevelado(
+                        datos.id_usuario_revelado,
+                        transaction
+                    );
                 }
             }
 

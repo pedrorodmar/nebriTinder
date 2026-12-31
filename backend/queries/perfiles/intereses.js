@@ -20,7 +20,8 @@ const obtenerInteresesPerfil = async (id_perfil) => {
     return await PerfilInteres.findAll({
         where: { id_perfil },
         include: [{
-            model: Interes
+            model: Interes,
+            as: "interes"
         }]
     });
 };

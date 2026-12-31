@@ -1,4 +1,3 @@
-
 const { Sequelize } = require("sequelize");
 
 const sequelize = new Sequelize(
@@ -7,7 +6,8 @@ const sequelize = new Sequelize(
     process.env.DB_PASSWORD,
     {
         host: "localhost",
-        dialect: "mysql"
+        dialect: "mysql",
+        timezone: "+00:00"
     }
 );
 

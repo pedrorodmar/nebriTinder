@@ -1854,7 +1854,7 @@ Content-Type: application/json
 ########
 
 ### LOGIN ADMINISTRADOR
-POST {{baseUrl}}/api/auth/login
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
@@ -2053,7 +2053,7 @@ POST {{baseUrl}}/api/auth/logout
 #################
 
 ### LOGIN USUARIO AJENO A LA SESION
-POST {{baseUrl}}/api/auth/login
+POST {{baseUrl}}auth/login
 Content-Type: application/json
 
 {
@@ -2213,18 +2213,71 @@ GET {{baseUrl}}/api/minimapa/usuarios
 @idMatch = 13
 @idMatchNuevo = 14
 @idMatchReactivar = 14
+###ID_DEL_MATCH_ENTRE_15_Y_16
+@idMatchAnterior = 12
 @idSesion = 10
+@idPremium = 3
+@idMensajePendiente = 22
+
+@idMensajeSinLeerA = 28
+@idMensajeSinLeerB = 23
+@idMensajeLeido = 27
+@idMensajeNuevoA = 29
+@idMensajeNuevoB = 30
 
 @idA = 16
 @idB = 18
+@idC = 15
+@idD = 5
 @idPerfilA = 16
 @idPerfilB = 17
+@idPerfilD = 5
+
+###Fotografias 16
+@idFoto1 = 21
+@idFoto2 = 22
+@idFoto3 = 23
+@idFoto4 = 24
+@idFoto5 = 25
+@idFoto6 = 26
+
+@idInteresA = 9
+@idInteresB = 16
+@idInteresC = 15
+
+@idDenunciaA = 7
+@idDenunciaB = 8
 
 @emailUsuario1 = prueba16@ejemplo.com
 @passwordUsuario1 = NebriPrueba16!
 
 @emailUsuario2 = prueba-suspension@ejemplo.com
 @passwordUsuario2 = NebriSuspension18!
+
+@emailUsuario3 = prueba15@ejemplo.com
+@passwordUsuario3 = NebriPrueba15!
+
+
+### LOGIN ADMIN
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin@ejemplo.com",
+    "password": "NebriAdmin17!"
+}
+
+### LOGIN USUARIO 15
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{emailUsuario3}}",
+    "password": "{{passwordUsuario3}}"
+}
+
+### LOGOUT USUARIO 15
+POST {{baseUrl}}/auth/logout
 
 ### LOGIN USUARIO 16
 POST {{baseUrl}}/auth/login
@@ -2533,3 +2586,1198 @@ OPTIONS {{baseUrl}}/auth/login
 Origin: http://localhost:5173
 Access-Control-Request-Method: POST
 Access-Control-Request-Headers: content-type
+
+### Consultar mi configuración de privacidad
+GET {{baseUrl}}/privacidad
+
+##########################################################
+
+### Consultar mi configuración
+GET {{baseUrl}}/privacidad
+
+### Ocultar mi perfil
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": false,
+    "mostrar_en_descubrimiento": false
+}
+
+### Activar modo discreto
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": true,
+    "mostrar_en_descubrimiento": true
+}
+
+### Recuperar visibilidad normal
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": false,
+    "mostrar_en_descubrimiento": true
+}
+
+##############################
+
+### Consultar mi configuración de privacidad
+GET {{baseUrl}}/privacidad
+
+### Pausar mi perfil
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": false,
+    "mostrar_en_descubrimiento": false
+}
+
+### Obtener recomendaciones con el perfil pausado
+GET {{baseUrl}}/social/recomendaciones
+
+### Dar like con el perfil pausado
+POST {{baseUrl}}/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idB}}
+}
+
+### Dar dislike con el perfil pausado
+POST {{baseUrl}}/social/dislikes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idB}}
+}
+
+### Reactivar mi perfil
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": false,
+    "mostrar_en_descubrimiento": true
+}
+
+### Obtener recomendaciones con el perfil visible
+GET {{baseUrl}}/social/recomendaciones
+
+###############################################################
+
+### Consultar disponibilidad del modo discreto
+GET {{baseUrl}}/privacidad
+
+### Activar el modo discreto
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": true,
+    "mostrar_en_descubrimiento": false
+}
+
+### Comprobar recomendaciones antes del like
+GET {{baseUrl}}/social/recomendaciones
+
+### Bloquear al usuario 18
+POST {{baseUrl}}/seguridad/bloqueos
+Content-Type: application/json
+
+{
+    "id_bloqueado": {{idB}}
+}
+
+### Desbloquear al usuario 18
+DELETE {{baseUrl}}/seguridad/bloqueos/{{idA}}/{{idB}}
+
+### Consultar privacidad del usuario 16
+GET {{baseUrl}}/privacidad
+
+### Activar modo discreto
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": true,
+    "mostrar_en_descubrimiento": false
+}
+### Consultar mi plan
+GET {{baseUrl}}/suscripciones/mi-plan
+
+### Obtener planes
+GET {{baseUrl}}/planes
+
+### Contratar Premium en modo demo
+POST {{baseUrl}}/suscripciones/contratar-demo
+Content-Type: application/json
+
+{
+    "id_plan": {{idPremium}}
+}
+
+### Activar modo discreto
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": true,
+    "mostrar_en_descubrimiento": false
+}
+
+### Dar like al usuario 18 desde el modo discreto
+POST {{baseUrl}}/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idB}}
+}
+
+### Consultar recomendaciones después de recibir el like
+GET {{baseUrl}}/social/recomendaciones
+
+### Devolver el like al usuario 16
+POST {{baseUrl}}/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idA}}
+}
+
+### Obtener matches del usuario 18
+GET {{baseUrl}}/social/matches/{{idB}}
+
+### Consultar el perfil discreto del usuario 16
+GET {{baseUrl}}/perfiles/{{idPerfilA}}
+
+### Pausar completamente mi perfil
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": false,
+    "mostrar_en_descubrimiento": false
+}
+
+### Consultar el perfil pausado del usuario 16
+GET {{baseUrl}}/perfiles/{{idPerfilA}}
+
+### Consultar los matches del usuario 18
+GET {{baseUrl}}/social/matches/{{idB}}
+
+### Consultar un perfil pausado sin tener match
+GET {{baseUrl}}/perfiles/{{idPerfilA}}
+
+### CONSULTAR PERFIL PAUSADO SIN MATCH
+GET {{baseUrl}}/perfiles/{{idPerfilA}}
+### Deshacer match entre 15 y 16
+DELETE {{baseUrl}}/social/matches/{{idMatchAnterior}}
+
+###############################################################
+
+### Consultar intereses de un perfil pausado sin match
+GET {{baseUrl}}/intereses/perfil/{{idPerfilA}}
+
+################################################################
+
+### SUBIR FOTOGRAFÍA 1
+POST {{baseUrl}}/fotografias
+Content-Type: multipart/form-data; boundary=NebriTinderBoundary
+
+--NebriTinderBoundary
+Content-Disposition: form-data; name="fotografia"; filename="foto1.png"
+Content-Type: image/png
+
+< ./imagenes/foto1.png
+--NebriTinderBoundary--
+
+
+### SUBIR FOTOGRAFÍA 2
+POST {{baseUrl}}/fotografias
+Content-Type: multipart/form-data; boundary=NebriTinderBoundary
+
+--NebriTinderBoundary
+Content-Disposition: form-data; name="fotografia"; filename="foto2.png"
+Content-Type: image/png
+
+< ./imagenes/foto2.png
+--NebriTinderBoundary--
+
+
+### SUBIR FOTOGRAFÍA 3
+POST {{baseUrl}}/fotografias
+Content-Type: multipart/form-data; boundary=NebriTinderBoundary
+
+--NebriTinderBoundary
+Content-Disposition: form-data; name="fotografia"; filename="foto3.png"
+Content-Type: image/png
+
+< ./imagenes/foto3.png
+--NebriTinderBoundary--
+
+### SUBIR FOTOGRAFÍA SIN ARCHIVO
+POST {{baseUrl}}/fotografias
+Content-Type: application/json
+
+{}
+
+### SUBIR ARCHIVO NO PERMITIDO
+POST {{baseUrl}}/fotografias
+Content-Type: multipart/form-data; boundary=NebriTinderBoundary
+
+--NebriTinderBoundary
+Content-Disposition: form-data; name="fotografia"; filename="prueba.txt"
+Content-Type: text/plain
+
+< ./imagenes/prueba.txt
+--NebriTinderBoundary--
+
+### SUBIR ARCHIVO CON FORMATO FALSO
+POST {{baseUrl}}/fotografias
+Content-Type: multipart/form-data; boundary=NebriTinderBoundary
+
+--NebriTinderBoundary
+Content-Disposition: form-data; name="fotografia"; filename="prueba.png"
+Content-Type: image/png
+
+< ./imagenes/prueba.txt
+--NebriTinderBoundary--
+
+### CONSULTAR MIS FOTOGRAFÍAS
+GET {{baseUrl}}/fotografias/perfil/{{idPerfilA}}
+
+
+### APROBAR FOTOGRAFÍA 1
+PUT {{baseUrl}}/admin/fotografias/{{idFoto1}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "aprobada"
+}
+
+### APROBAR FOTOGRAFÍA 2
+PUT {{baseUrl}}/admin/fotografias/{{idFoto2}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "aprobada"
+}
+
+### APROBAR FOTOGRAFÍA 3
+PUT {{baseUrl}}/admin/fotografias/{{idFoto3}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "aprobada"
+}
+
+### RECHAZAR FOTOGRAFÍA 4
+PUT {{baseUrl}}/admin/fotografias/{{idFoto4}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "rechazada"
+}
+
+### VISUALIZAR FOTOGRAFÍA PROPIA APROBADA
+GET {{baseUrl}}/fotografias/{{idFoto1}}/imagen
+
+### VISUALIZAR FOTOGRAFÍA
+GET {{baseUrl}}/fotografias/28/imagen
+
+### VISUALIZAR FOTOGRAFÍA PROPIA RECHAZADA
+GET {{baseUrl}}/fotografias/{{idFoto4}}/imagen
+
+### VISUALIZAR FOTOGRAFÍA PROPIA PENDIENTE
+GET {{baseUrl}}/fotografias/{{idFoto1}}/imagen
+
+### VISUALIZAR FOTOGRAFÍA APROBADA CON MATCH
+GET {{baseUrl}}/fotografias/{{idFoto1}}/imagen
+
+### VISUALIZAR FOTOGRAFÍA RECHAZADA CON MATCH
+GET {{baseUrl}}/fotografias/{{idFoto4}}/imagen
+
+### VISUALIZAR FOTOGRAFÍA PENDIENTE CON MATCH
+GET {{baseUrl}}/fotografias/{{idFoto5}}/imagen
+
+### VISUALIZAR FOTOGRAFÍA DE PERFIL PAUSADO SIN MATCH
+GET {{baseUrl}}/fotografias/{{idFoto1}}/imagen
+
+### ESTABLECER FOTOGRAFÍA PRINCIPAL
+PATCH {{baseUrl}}/fotografias/{{idFoto1}}/principal
+
+### CAMBIAR FOTOGRAFÍA PRINCIPAL
+PATCH {{baseUrl}}/fotografias/{{idFoto2}}/principal
+
+### ESTABLECER FOTOGRAFÍA RECHAZADA COMO PRINCIPAL
+PATCH {{baseUrl}}/fotografias/{{idFoto4}}/principal
+
+### ESTABLECER FOTOGRAFÍA PENDIENTE COMO PRINCIPAL
+PATCH {{baseUrl}}/fotografias/{{idFoto5}}/principal
+
+### MODIFICAR FOTOGRAFÍA PRINCIPAL DE OTRO USUARIO
+PATCH {{baseUrl}}/fotografias/{{idFoto3}}/principal
+
+### COMPROBAR USUARIO AUTENTICADO
+GET {{baseUrl}}/auth/me
+
+### RECHAZAR FOTOGRAFÍA PRINCIPAL
+PUT {{baseUrl}}/admin/fotografias/{{idFoto2}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "rechazada"
+}
+
+### APROBAR FOTOGRAFÍA SECUNDARIA
+PUT {{baseUrl}}/admin/fotografias/{{idFoto5}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "aprobada"
+}
+
+### VOLVER A APROBAR LA ANTIGUA PRINCIPAL
+PUT {{baseUrl}}/admin/fotografias/{{idFoto2}}
+Content-Type: application/json
+
+{
+    "estado_moderacion": "aprobada"
+}
+
+### ELIMINAR FOTOGRAFÍA AJENA
+DELETE {{baseUrl}}/fotografias/{{idFoto1}}
+
+### ELIMINAR FOTOGRAFÍA RECHAZADA
+DELETE {{baseUrl}}/fotografias/{{idFoto3}}
+
+
+### SUBIR NUEVA FOTOGRAFÍA TRAS ELIMINAR
+POST {{baseUrl}}/fotografias
+Content-Type: multipart/form-data; boundary=NebriTinderBoundary
+
+--NebriTinderBoundary
+Content-Disposition: form-data; name="fotografia"; filename="foto1.png"
+Content-Type: image/png
+
+< ./imagenes/foto1.png
+--NebriTinderBoundary--
+
+####################################
+
+### ADMIN - VISUALIZAR FOTOGRAFÍA PENDIENTE
+GET {{baseUrl}}/admin/fotografias/{{idFoto6}}/imagen
+
+### ADMIN - VISUALIZAR FOTOGRAFÍA APROBADA
+GET {{baseUrl}}/admin/fotografias/{{idFoto5}}/imagen
+
+### ADMIN - VISUALIZAR FOTOGRAFÍA INEXISTENTE
+GET {{baseUrl}}/admin/fotografias/999999/imagen
+
+##########usuario 16
+
+### USUARIO NORMAL - INTENTAR VISUALIZAR DESDE ADMINISTRACIÓN
+GET {{baseUrl}}/admin/fotografias/{{idFoto6}}/imagen
+
+### REACTIVAR DESCUBRIMIENTO DEL USUARIO 16
+PUT {{baseUrl}}/privacidad
+Content-Type: application/json
+
+{
+    "solicita_modo_discreto": false,
+    "mostrar_en_descubrimiento": true
+}
+
+### OBTENER RECOMENDACIONES CON FOTOGRAFÍAS
+GET {{baseUrl}}/social/recomendaciones
+
+### VISUALIZAR FOTOGRAFÍA DE DESCUBRIMIENTO
+GET {{baseUrl}}/fotografias/{{idFoto2}}/imagen
+
+###############################################################3
+
+### OBTENER MATCHES CON INFORMACIÓN DEL PERFIL
+GET {{baseUrl}}/social/matches/{{idB}}
+
+### OBTENER MATCHES DESDE EL OTRO USUARIO
+GET {{baseUrl}}/social/matches/{{idA}}
+
+### OBTENER MATCHES CON RESUMEN DE CONVERSACIONES
+GET {{baseUrl}}/social/matches/{{idA}}
+
+### MARCAR MENSAJE COMO LEÍDO
+PUT {{baseUrl}}/mensajes/{{idMensajePendiente}}/leer
+### COMPROBAR ACTUALIZACIÓN DE MENSAJES SIN LEER
+GET {{baseUrl}}/social/matches/{{idA}}
+
+##############################################################
+
+### ENVIAR MENSAJE 1
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatchNuevo}},
+    "contenido": "Buenas Pedro"
+}
+
+### ENVIAR MENSAJE 2
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatchNuevo}},
+    "contenido": "¿Qué tal llevas el backend?"
+}
+
+### ENVIAR MENSAJE 3
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatchNuevo}},
+    "contenido": "GAS GAS GAS"
+}
+
+### CONSULTAR MENSAJES PENDIENTES
+GET {{baseUrl}}/social/matches/{{idA}}
+
+### MARCAR CONVERSACIÓN COMPLETA COMO LEÍDA
+PATCH {{baseUrl}}/mensajes/match/{{idMatchNuevo}}/leer
+
+### REPETIR LECTURA DE CONVERSACIÓN
+PATCH {{baseUrl}}/mensajes/match/{{idMatchNuevo}}/leer
+
+### MARCAR CONVERSACIÓN AJENA COMO LEÍDA
+PATCH {{baseUrl}}/mensajes/match/{{idMatchNuevo}}/leer
+
+########################################################
+### CONSULTAR SESIÓN A CIEGAS AJENA
+GET {{baseUrl}}/ciegas/sesiones/{{idSesion}}/estado
+
+### 28.2.1 - Consultar perfil original del usuario 16
+GET {{baseUrl}}/perfiles/{{idPerfilA}}
+
+### 28.2.10 - Actualizar perfil correctamente
+PUT {{baseUrl}}/perfiles/{{idPerfilA}}
+Content-Type: application/json
+
+{
+    "nombre": "PedroPrueba",
+    "ciudad": "Barcelona",
+    "descripcion": "Probando la actualización del perfil"
+}
+
+### 28.2.11 - Actualizar sin enviar descripción
+PUT {{baseUrl}}/perfiles/{{idPerfilA}}
+Content-Type: application/json
+
+{
+    "nombre": "PedroPrueba2",
+    "ciudad": "Valencia"
+}
+### 28.2.12 - Eliminar espacios al principio y al final
+PUT {{baseUrl}}/perfiles/{{idPerfilA}}
+Content-Type: application/json
+
+{
+    "nombre": "     PedroPrueba     ",
+    "ciudad": "     Madrid     ",
+    "descripcion": "     Descripción de prueba     "
+}
+
+### 28.2.13 - Intentar modificar campos protegidos
+PUT {{baseUrl}}/perfiles/{{idPerfilA}}
+Content-Type: application/json
+
+{
+    "nombre": "Demo16",
+    "ciudad": "Madrid",
+    "id_usuario": 18,
+    "id_perfil": 17,
+    "fecha_nacimiento": "2015-01-01",
+    "genero": "masculino",
+    "tipo_relacion": "Casado",
+    "rol": "administrador"
+}
+
+### 28.2.14 - Vaciar descripción voluntariamente
+PUT {{baseUrl}}/perfiles/{{idPerfilA}}
+Content-Type: application/json
+
+{
+    "nombre": "Demo16",
+    "ciudad": "Madrid",
+    "descripcion": ""
+}
+### 28.2.15 - Restaurar perfil original del usuario 16
+PUT {{baseUrl}}/perfiles/{{idPerfilA}}
+Content-Type: application/json
+
+{
+    "nombre": "Demo16",
+    "ciudad": "Madrid",
+    "descripcion": "Me gusta viajar, el cine, la música y conocer gente nueva."
+}
+
+### 28.2.16 - Comprobar perfil restaurado
+GET {{baseUrl}}/perfiles/{{idPerfilA}}
+
+### 28.3.1 - Obtener preferencias originales del usuario 16
+GET {{baseUrl}}/preferencias
+
+### 28.3.2 - Edad mínima inferior a la permitida
+PUT {{baseUrl}}/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 16,
+    "edad_maxima": 30,
+    "genero_buscado": "todos"
+}
+
+### 28.3.3 - Edad máxima superior a la permitida
+PUT {{baseUrl}}/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 18,
+    "edad_maxima": 130,
+    "genero_buscado": "todos"
+}
+
+### 28.3.4 - Edad mínima superior a la máxima
+PUT {{baseUrl}}/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 40,
+    "edad_maxima": 25,
+    "genero_buscado": "todos"
+}
+
+### 28.3.5 - Edad decimal
+PUT {{baseUrl}}/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 18.5,
+    "edad_maxima": 30,
+    "genero_buscado": "todos"
+}
+
+### 28.3.6 - Género no permitido
+PUT {{baseUrl}}/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 18,
+    "edad_maxima": 30,
+    "genero_buscado": "inventado"
+}
+
+### 28.3.7 - Distancia negativa
+PUT {{baseUrl}}/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 18,
+    "edad_maxima": 30,
+    "distancia_maxima_km": -10,
+    "genero_buscado": "todos"
+}
+
+### 28.3.8 - Petición sin datos
+PUT {{baseUrl}}/preferencias
+Content-Type: application/json
+
+{}
+
+### 28.3.9 - Intentar crear preferencias duplicadas
+POST {{baseUrl}}/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 18,
+    "edad_maxima": 30,
+    "genero_buscado": "todos"
+}
+
+### 28.3.10 - Actualizar preferencias correctamente
+PUT {{baseUrl}}/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 20,
+    "edad_maxima": 35,
+    "distancia_maxima_km": 25,
+    "genero_buscado": "femenino"
+}
+
+### 28.3.11 - Actualizar sin enviar distancia
+PUT {{baseUrl}}/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 21,
+    "edad_maxima": 40,
+    "genero_buscado": "masculino"
+}
+
+### 28.3.12 - Intentar suplantar al usuario 18
+PUT {{baseUrl}}/preferencias
+Content-Type: application/json
+
+{
+    "id_usuario": 18,
+    "id_preferencia": 18,
+    "edad_minima": 22,
+    "edad_maxima": 40,
+    "genero_buscado": "todos"
+}
+
+### 28.3.13 - Restaurar preferencias originales del usuario 16
+PUT {{baseUrl}}/preferencias
+Content-Type: application/json
+
+{
+    "edad_minima": 18,
+    "edad_maxima": 60,
+    "distancia_maxima_km": null,
+    "genero_buscado": "todos"
+}
+
+### 28.3.14 - Comprobar preferencias restauradas
+GET {{baseUrl}}/preferencias
+
+### 28.4.1 - Obtener catálogo de intereses
+GET {{baseUrl}}/intereses
+
+### 28.4.2 - Obtener intereses del usuario 16
+GET {{baseUrl}}/intereses/perfil/{{idPerfilA}}
+
+### 28.4.3 - Obtener intereses del usuario 18
+GET {{baseUrl}}/intereses/perfil/{{idPerfilB}}
+
+### 28.4.4 - Añadir fotografía al usuario 16
+POST {{baseUrl}}/intereses
+Content-Type: application/json
+
+{
+    "id_interes": {{idInteresA}}
+}
+### 28.4.5 - Añadir museos al usuario 16
+POST {{baseUrl}}/intereses
+Content-Type: application/json
+
+{
+    "id_interes": {{idInteresB}}
+}
+### 28.4.6 - Intentar añadir fotografía nuevamente
+POST {{baseUrl}}/intereses
+Content-Type: application/json
+
+{
+    "id_interes": {{idInteresA}}
+}
+
+### 28.4.7 - Intentar añadir un interés inexistente
+POST {{baseUrl}}/intereses
+Content-Type: application/json
+
+{
+    "id_interes": 999999
+}
+
+### 28.4.8 - Identificador negativo
+POST {{baseUrl}}/intereses
+Content-Type: application/json
+
+{
+    "id_interes": -5
+}
+
+### 28.4.9 - Identificador booleano
+POST {{baseUrl}}/intereses
+Content-Type: application/json
+
+{
+    "id_interes": true
+}
+
+### 28.4.10 - Petición sin identificador
+POST {{baseUrl}}/intereses
+Content-Type: application/json
+
+{}
+
+### 28.4.11 - Intentar añadir yoga al usuario 18
+POST {{baseUrl}}/intereses
+Content-Type: application/json
+
+{
+    "id_usuario": {{idB}},
+    "id_perfil": {{idPerfilB}},
+    "id_interes": {{idInteresC}}
+}
+
+### 28.4.12 - Consultar intereses del usuario 16
+GET {{baseUrl}}/intereses/perfil/{{idPerfilA}}
+
+### 28.4.13 - Consultar intereses del usuario 18
+GET {{baseUrl}}/intereses/perfil/{{idPerfilB}}
+
+### 28.4.15 - Consultar intereses de otro perfil
+GET {{baseUrl}}/intereses/perfil/{{idPerfilA}}
+
+### 28.4.16 - Intentar eliminar fotografía del usuario 16
+DELETE {{baseUrl}}/intereses/{{idInteresA}}
+Content-Type: application/json
+
+{
+    "id_perfil": {{idPerfilA}}
+}
+
+### 28.4.17 - Comprobar intereses del usuario 16
+GET {{baseUrl}}/intereses/perfil/{{idPerfilA}}
+
+### 28.4.23 - Consultar intereses propios con perfil pausado
+GET {{baseUrl}}/intereses/perfil/{{idPerfilA}}
+
+### 28.4.25 - Consultar perfil pausado con match activo
+GET {{baseUrl}}/perfiles/{{idPerfilA}}
+### 28.4.26 - Consultar intereses de perfil pausado con match activo
+GET {{baseUrl}}/intereses/perfil/{{idPerfilA}}
+
+### 28.4.29 - Eliminar fotografía
+DELETE {{baseUrl}}/intereses/{{idInteresA}}
+
+### 28.4.30 - Eliminar interés ya eliminado
+DELETE {{baseUrl}}/intereses/{{idInteresA}}
+
+### 28.4.31 - Eliminar interés con ID negativo
+DELETE {{baseUrl}}/intereses/-1
+
+### 28.4.32 - Eliminar museos
+DELETE {{baseUrl}}/intereses/{{idInteresB}}
+
+### 28.4.33 - Eliminar yoga
+DELETE {{baseUrl}}/intereses/{{idInteresC}}
+
+### 28.4.34 - Comprobar intereses del usuario 16
+GET {{baseUrl}}/intereses/perfil/{{idPerfilA}}
+
+### 28.4.35 - Comprobar intereses del usuario 18
+GET {{baseUrl}}/intereses/perfil/{{idPerfilB}}
+
+### 28.5.1 - Intentar denunciarse a uno mismo
+POST {{baseUrl}}/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": {{idA}},
+    "motivo": "Comportamiento inapropiado",
+    "descripcion": "Prueba de autodenuncia"
+}
+### 28.5.2 - Denunciar usuario inexistente
+POST {{baseUrl}}/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": 999999,
+    "motivo": "Comportamiento inapropiado",
+    "descripcion": "Prueba de usuario inexistente"
+}
+
+### 28.5.3 - Intentar denunciar en nombre de otro usuario
+POST {{baseUrl}}/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciante": 5,
+    "id_denunciado": {{idB}},
+    "motivo": "Comportamiento inapropiado",
+    "descripcion": "Prueba de suplantación"
+}
+
+### 28.5.4 - Motivo vacío
+POST {{baseUrl}}/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": {{idB}},
+    "motivo": "     ",
+    "descripcion": "Prueba de motivo vacío"
+}
+
+### 28.5.5 - Motivo demasiado largo
+POST {{baseUrl}}/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": {{idB}},
+    "motivo": "12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901",
+    "descripcion": "Prueba de longitud máxima"
+}
+
+### 28.5.6 - Descripción vacía
+POST {{baseUrl}}/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": {{idB}},
+    "motivo": "Spam",
+    "descripcion": "    "
+}
+
+### 28.5.7 - Identificador booleano
+POST {{baseUrl}}/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": true,
+    "motivo": "Spam",
+    "descripcion": "Prueba de identificador incorrecto"
+}
+
+### 28.5.8 - Denuncia sin datos
+POST {{baseUrl}}/seguridad/denuncias
+Content-Type: application/json
+
+{}
+
+### 28.5.9 - Registrar denuncia del usuario 16 al 18
+POST {{baseUrl}}/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": {{idB}},
+    "motivo": "Spam",
+    "descripcion": "PRUEBA. El usuario envía mensajes publicitarios repetidamente."
+}
+
+### 28.5.10 - Denuncia duplicada
+POST {{baseUrl}}/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": {{idB}},
+    "motivo": "Spam",
+    "descripcion": "Otra descripción diferente para el mismo motivo."
+}
+
+### 28.5.11 - Manipular estado y administrador
+POST {{baseUrl}}/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": {{idB}},
+    "motivo": "Comportamiento inapropiado",
+    "descripcion": "PRUEBA. Validación de campos administrativos.",
+    "estado": "aceptada",
+    "id_administrador": 1,
+    "fecha_denuncia": "2020-01-01"
+}
+
+### 28.5.13 - Gestionar denuncia sin permisos
+PUT {{baseUrl}}/admin/denuncias/{{idDenunciaA}}
+Content-Type: application/json
+
+{
+    "estado": "aceptada"
+}
+### 28.5.14 - Consultar denuncias como administrador
+GET {{baseUrl}}/admin/denuncias
+
+### 28.5.15 - Estado de denuncia incorrecto
+PUT {{baseUrl}}/admin/denuncias/{{idDenunciaA}}
+Content-Type: application/json
+
+{
+    "estado": "inventado"
+}
+
+### 28.5.16 - Gestionar denuncia inexistente
+PUT {{baseUrl}}/admin/denuncias/999999
+Content-Type: application/json
+
+{
+    "estado": "en_revision"
+}
+### 28.5.17 - Pasar denuncia 7 a revisión
+PUT {{baseUrl}}/admin/denuncias/{{idDenunciaA}}
+Content-Type: application/json
+
+{
+    "estado": "en_revision"
+}
+
+### 28.5.18 - Repetir estado de revisión
+PUT {{baseUrl}}/admin/denuncias/{{idDenunciaA}}
+Content-Type: application/json
+
+{
+    "estado": "en_revision"
+}
+
+### 28.5.19 - Repetir denuncia en revisión
+POST {{baseUrl}}/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": {{idB}},
+    "motivo": "Spam",
+    "descripcion": "PRUEBA. Denuncia repetida durante la revisión."
+}
+
+
+### 28.5.20 - Aceptar denuncia 7
+PUT {{baseUrl}}/admin/denuncias/{{idDenunciaA}}
+Content-Type: application/json
+
+{
+    "estado": "aceptada"
+}
+
+### 28.5.21 - Rechazar denuncia 8
+PUT {{baseUrl}}/admin/denuncias/{{idDenunciaB}}
+Content-Type: application/json
+
+{
+    "estado": "rechazada"
+}
+
+### 28.5.22 - Intentar modificar denuncia aceptada
+PUT {{baseUrl}}/admin/denuncias/{{idDenunciaA}}
+Content-Type: application/json
+
+{
+    "estado": "rechazada"
+}
+
+### 28.5.23 - Intentar reabrir denuncia rechazada
+PUT {{baseUrl}}/admin/denuncias/{{idDenunciaB}}
+Content-Type: application/json
+
+{
+    "estado": "en_revision"
+}
+
+### 28.5.25 - Nueva denuncia tras resolución anterior
+POST {{baseUrl}}/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": {{idB}},
+    "motivo": "Spam",
+    "descripcion": "PRUEBA. Nueva incidencia posterior a la resolución anterior."
+}
+
+### 28.5.26 - Consultar perfil de Lorena antes del bloqueo
+GET {{baseUrl}}/perfiles/{{idPerfilD}}
+
+### 28.5.27 - Consultar intereses antes del bloqueo
+GET {{baseUrl}}/intereses/perfil/{{idPerfilD}}
+
+### 28.5.28 - Bloquear al usuario 5
+POST {{baseUrl}}/seguridad/bloqueos
+Content-Type: application/json
+
+{
+    "id_bloqueado": {{idD}}
+}
+
+### 28.5.29 - Consultar perfil bloqueado
+GET {{baseUrl}}/perfiles/{{idPerfilD}}
+
+### 28.5.30 - Consultar intereses de usuario bloqueado
+GET {{baseUrl}}/intereses/perfil/{{idPerfilD}}
+
+### 28.5.31 - Dar like a un usuario bloqueado
+POST {{baseUrl}}/social/likes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idD}}
+}
+
+### 28.5.32 - Dar dislike a un usuario bloqueado
+POST {{baseUrl}}/social/dislikes
+Content-Type: application/json
+
+{
+    "id_receptor": {{idD}}
+}
+
+### 28.5.33 - Denunciar a un usuario bloqueado
+POST {{baseUrl}}/seguridad/denuncias
+Content-Type: application/json
+
+{
+    "id_denunciado": {{idD}},
+    "motivo": "Prueba de denuncia con bloqueo",
+    "descripcion": "PRUEBA. Comprobar que se permite denunciar a un usuario previamente bloqueado."
+}
+
+### 28.5.34 - Consultar mis usuarios bloqueados
+GET {{baseUrl}}/seguridad/bloqueos
+
+### 28.5.35 - Desbloquear al usuario 5
+DELETE {{baseUrl}}/seguridad/bloqueos/{{idA}}/{{idD}}
+
+### 28.5.36 - Consultar perfil después del desbloqueo
+GET {{baseUrl}}/perfiles/{{idPerfilD}}
+
+### 28.5.37 - Consultar intereses después del desbloqueo
+GET {{baseUrl}}/intereses/perfil/{{idPerfilD}}
+
+### 28.6.1 - Enviar mensaje vacío
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatchNuevo}},
+    "contenido": ""
+}
+
+### 28.6.2 - Mensaje con espacios
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatchNuevo}},
+    "contenido": "           "
+}
+
+### 28.6.3 - Contenido numérico
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatchNuevo}},
+    "contenido": 12345
+}
+
+### 28.6.4 - Identificador de match incorrecto
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": true,
+    "contenido": "Prueba de identificador incorrecto"
+}
+
+### 28.6.5 - Intentar enviar mensaje como usuario 18
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatchNuevo}},
+    "id_emisor": {{idB}},
+    "contenido": "Intentando suplantar al usuario 18"
+}
+
+### 28.6.6 - Enviar petición vacía
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{}
+
+### 28.6.7 - Enviar mensaje a match inexistente
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": 999999,
+    "contenido": "Este mensaje no debería guardarse"
+}
+
+### 28.6.8 - Enviar mensaje con emojis
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatchNuevo}},
+    "contenido": "     GAS GAS GASSS 🚀🔥     "
+}
+
+### 28.6.9 - Intentar manipular fechas del mensaje
+POST {{baseUrl}}/mensajes
+Content-Type: application/json
+
+{
+    "id_match": {{idMatchNuevo}},
+    "contenido": "Prueba de protección de fechas",
+    "fecha_envio": "2020-01-01 10:00:00",
+    "fecha_lectura": "2020-01-01 10:01:00"
+}
+
+### 28.6.10 - Consultar matches del usuario 16
+GET {{baseUrl}}/social/matches/{{idA}}
+
+### 28.6.11 - Marcar mensaje propio como leído
+PUT {{baseUrl}}/mensajes/{{idMensajeNuevoB}}/leer
+### 28.6.12 - Marcar mensaje inexistente
+PUT {{baseUrl}}/mensajes/999999/leer
+### 28.6.13 - Identificador de mensaje incorrecto
+PUT {{baseUrl}}/mensajes/-1/leer
+### 28.6.14 - Volver a marcar un mensaje leído
+PUT {{baseUrl}}/mensajes/{{idMensajeLeido}}/leer
+
+### 28.6.15 - Marcar mensaje recibido como leído
+PUT {{baseUrl}}/mensajes/{{idMensajeSinLeerA}}/leer
+
+### 28.6.16 - Comprobar conservación de la primera lectura
+PUT {{baseUrl}}/mensajes/{{idMensajeSinLeerA}}/leer
+
+### 28.6.17 - Comprobar contador del usuario 16
+GET {{baseUrl}}/social/matches/{{idA}}
+
+### 28.6.19 - Consultar contador del usuario 18
+GET {{baseUrl}}/social/matches/{{idB}}
+
+### 28.6.20 - Marcar conversación completa como leída
+PATCH {{baseUrl}}/mensajes/match/{{idMatchNuevo}}/leer
+
+### 28.6.21 - Volver a marcar conversación como leída
+PATCH {{baseUrl}}/mensajes/match/{{idMatchNuevo}}/leer
+
+### 28.6.22 - Comprobar contador final del usuario 18
+GET {{baseUrl}}/social/matches/{{idB}}
+
+### 28.6.24 - Obtener los tres últimos mensajes
+GET {{baseUrl}}/mensajes/{{idMatchNuevo}}?limite=3
+
+### 28.6.25 - Obtener segunda página de mensajes
+GET {{baseUrl}}/mensajes/{{idMatchNuevo}}?limite=3&antes_de=28
+
+### 28.6.26 - Obtener última página de mensajes
+GET {{baseUrl}}/mensajes/{{idMatchNuevo}}?limite=3&antes_de=25
+
+### 28.6.27 - Solicitar mensajes anteriores al primero
+GET {{baseUrl}}/mensajes/{{idMatchNuevo}}?limite=3&antes_de=22
+
+### 28.6.28 - Obtener mensajes sin parámetros
+GET {{baseUrl}}/mensajes/{{idMatchNuevo}}
+
+### 28.6.29 - Límite negativo
+GET {{baseUrl}}/mensajes/{{idMatchNuevo}}?limite=-5
+
+### 28.6.30 - Superar límite máximo
+GET {{baseUrl}}/mensajes/{{idMatchNuevo}}?limite=101
+
+### 28.6.31 - Límite decimal
+GET {{baseUrl}}/mensajes/{{idMatchNuevo}}?limite=2.5
+
+### 28.6.32 - Cursor inexistente
+GET {{baseUrl}}/mensajes/{{idMatchNuevo}}?limite=3&antes_de=999999
+
+### 28.6.33 - Cursor negativo
+GET {{baseUrl}}/mensajes/{{idMatchNuevo}}?limite=3&antes_de=-1
+
+### 28.6.34 - Obtener únicamente el último mensaje
+GET {{baseUrl}}/mensajes/{{idMatchNuevo}}?limite=1

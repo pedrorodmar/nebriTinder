@@ -5,6 +5,7 @@ const { DataTypes } = require("sequelize");
 module.exports = (sequelize) => sequelize.define("Fotografia", {
     id_foto: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, primaryKey: true, autoIncrement: true },
     id_perfil: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    public_id: { type: DataTypes.STRING(255), allowNull: true, unique: true },
     url_foto: { type: DataTypes.STRING(500), allowNull: false },
     es_principal: { type: DataTypes.BOOLEAN, allowNull: false },
     fecha_subida: { type: DataTypes.DATE, allowNull: false },

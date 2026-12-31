@@ -1,35 +1,17 @@
 const socialQueries = require("../queries/social");
 const perfilesQueries = require("../queries/perfiles");
 const premiumQueries = require("../queries/premium");
+const { obtenerEstadoPrivacidad, puedeVerPerfilDescubrimiento } = require("../utils/privacidad");
+const { obtenerMapaFotografias } = require("../utils/fotografia");
+const mensajesQueries = require("../queries/mensajes");
+const { calcularEdad, EDAD_MINIMA } = require("../utils/edad");
+
 
 // Días de ocultación tras retirar un like
 const DIAS_OCULTACION = 7;
 
 // Multiplicador del límite diario de likes durante Hot Hour
 const MULTIPLICADOR_LIKES_HOT_HOUR = 2;
-
-// Calcular la edad a partir de la fecha de nacimiento
-const calcularEdad = (fecha_nacimiento) => {
-    const hoy = new Date();
-    const nacimiento = new Date(fecha_nacimiento);
-
-    let edad = hoy.getFullYear() - nacimiento.getUTCFullYear();
-
-    const diferenciaMeses =
-        hoy.getMonth() - nacimiento.getUTCMonth();
-
-    if (
-        diferenciaMeses < 0 ||
-        (
-            diferenciaMeses === 0 &&
-            hoy.getDate() < nacimiento.getUTCDate()
-        )
-    ) {
-        edad--;
-    }
-
-    return edad;
-};
 
 // Dar like a otro usuario
 const darLike = async (req, res) => {
@@ -105,6 +87,26 @@ const darLike = async (req, res) => {
                         return {
                             status: 403,
                             mensaje: "No puedes dar like a este usuario"
+                        };
+                    }
+
+                    // Comprobar si el emisor puede realizar interacciones
+                    const privacidad = await obtenerEstadoPrivacidad(id_emisor, transaction);
+
+                    if (!privacidad.puedeExplorar) {
+                        return {
+                            status: 403,
+                            mensaje: "No puedes realizar interacciones con el perfil pausado"
+                        };
+                    }
+
+                    // Comprobar la privacidad del receptor
+                    const puedeInteractuar = await puedeVerPerfilDescubrimiento(id_emisor, id_receptor, transaction);
+
+                    if (!puedeInteractuar) {
+                        return {
+                            status: 403,
+                            mensaje: "Este perfil no está disponible para interacciones"
                         };
                     }
 
@@ -207,7 +209,6 @@ const darLike = async (req, res) => {
 
                         const id_usuario2 = Math.max(id_emisor, id_receptor);
 
-                        // Comprobar si ya existe un match
                        // Obtener, reactivar o crear el match
                         const match = await socialQueries.obtenerOCrearMatch(id_usuario1, id_usuario2, transaction);
 
@@ -291,7 +292,106 @@ const obtenerMatches = async (req, res) => {
             return !usuariosBloqueados.has(otroUsuario);
         });
 
-        return res.status(200).json(matchesFiltrados);
+        // Obtener los identificadores de los otros usuarios
+        const idsUsuarios = matchesFiltrados.map(match => {
+
+            return Number(match.id_usuario1) === Number(id)
+                ? Number(match.id_usuario2)
+                : Number(match.id_usuario1);
+        });
+
+        // Obtener los perfiles de los usuarios activos
+        const perfiles = await perfilesQueries.obtenerPerfilesPorUsuarios(idsUsuarios);
+
+        // Relacionar cada usuario con su perfil
+        const mapaPerfiles = new Map();
+
+        for (const perfil of perfiles) {
+            mapaPerfiles.set(Number(perfil.id_usuario), perfil);
+        }
+
+        // Obtener los identificadores de los perfiles
+        const idsPerfiles = perfiles.map(perfil => perfil.id_perfil);
+
+        // Obtener las fotografías principales
+        const mapaFotografias = await obtenerMapaFotografias(idsPerfiles);
+
+        // Obtener los identificadores de los matches
+        const idsMatches = matchesFiltrados.map(match => match.id_match);
+
+        // Obtener el resumen de las conversaciones
+        const conversaciones = await mensajesQueries.obtenerResumenConversaciones(idsMatches, id);
+
+        // Relacionar cada match con su conversación
+        const mapaConversaciones = new Map();
+
+        for (const conversacion of conversaciones) {
+            mapaConversaciones.set(String(conversacion.id_match), conversacion);
+        }
+
+        // Preparar los matches para el frontend
+        const resultado = [];
+
+        for (const match of matchesFiltrados) {
+
+            // Identificar al otro participante
+            const id_otro_usuario = Number(match.id_usuario1) === Number(id)
+                ? Number(match.id_usuario2)
+                : Number(match.id_usuario1);
+
+            // Obtener el perfil correspondiente
+            const perfil = mapaPerfiles.get(id_otro_usuario);
+
+            // Excluir usuarios sin perfil disponible
+            if (!perfil) {
+                continue;
+            }
+
+            // Obtener el resumen de la conversación
+            const conversacion = mapaConversaciones.get(String(match.id_match));
+
+            // Incorporar los datos del usuario y su conversación
+            resultado.push({
+                ...match.toJSON(),
+
+                usuario: {
+                    id_usuario: perfil.id_usuario,
+                    id_perfil: perfil.id_perfil,
+                    nombre: perfil.nombre,
+                    fotografia_principal: mapaFotografias.get(Number(perfil.id_perfil)) ?? null
+                },
+
+                ultimo_mensaje: conversacion?.id_mensaje != null
+                    ? {
+                        id_mensaje: conversacion.id_mensaje,
+                        contenido: conversacion.contenido,
+                        id_emisor: conversacion.id_emisor,
+                        fecha_envio: conversacion.fecha_envio
+                    }
+                    : null,
+
+                mensajes_sin_leer: Number(conversacion?.mensajes_sin_leer ?? 0)
+            });
+        }
+
+        // Ordenar conversaciones por actividad más reciente
+        resultado.sort((a, b) => {
+
+            const fechaA = new Date(
+                a.ultimo_mensaje?.fecha_envio ?? a.fecha_match
+            );
+
+            const fechaB = new Date(
+                b.ultimo_mensaje?.fecha_envio ?? b.fecha_match
+            );
+
+            return fechaB.getTime() - fechaA.getTime();
+        });
+
+        // Evitar almacenar información privada en caché
+        res.set("Cache-Control", "no-store");
+
+        return res.status(200).json(resultado);
 
     } catch (error) {
         console.error("Error al obtener matches:", error);
@@ -364,6 +464,26 @@ const darDislike = async (req, res) => {
                 return {
                     status: 409,
                     mensaje: "Debes deshacer el match antes de dar dislike"
+                };
+            }
+
+            // Comprobar si el emisor puede realizar interacciones
+            const privacidad = await obtenerEstadoPrivacidad(id_emisor, transaction);
+
+            if (!privacidad.puedeExplorar) {
+                return {
+                    status: 403,
+                    mensaje: "No puedes realizar interacciones con el perfil pausado"
+                };
+            }
+
+            // Comprobar la privacidad del receptor
+            const puedeInteractuar = await puedeVerPerfilDescubrimiento(id_emisor, id_receptor, transaction);
+
+            if (!puedeInteractuar) {
+                return {
+                    status: 403,
+                    mensaje: "Este perfil no está disponible para interacciones"
                 };
             }
 
@@ -667,6 +787,15 @@ const obtenerRecomendaciones = async (req, res) => {
         // Obtener el usuario autenticado
         const id_usuario = req.usuario.id_usuario;
 
+        // Comprobar si el usuario puede acceder al descubrimiento
+        const privacidad = await obtenerEstadoPrivacidad(id_usuario);
+
+        if (!privacidad.puedeExplorar) {
+            return res.status(403).json({
+                mensaje: "Debes activar el descubrimiento o el modo discreto para explorar perfiles"
+            });
+        }
+
         // Obtener los filtros avanzados solicitados
         const { ciudad, tipo_relacion, id_interes } = req.query;
 
@@ -788,42 +917,62 @@ const obtenerRecomendaciones = async (req, res) => {
             usuario => usuario.id_usuario
         );
 
-        // 5. Comprobar la configuración de privacidad
-        const configuraciones =
-            await socialQueries.obtenerConfiguracionesVisibles(
-                idsActivos
-            );
+        // 5. Obtener los usuarios visibles públicamente
+        const configuraciones = await socialQueries.obtenerConfiguracionesVisibles(idsActivos);
 
-        const idsVisibles = configuraciones.map(
-            configuracion => configuracion.id_usuario
+        const idsVisibles = new Set(
+            configuraciones.map(configuracion => Number(configuracion.id_usuario))
         );
+
+        // Obtener los likes recibidos de posibles candidatos
+        const likesRecibidos = await socialQueries.obtenerLikesRecibidos(id_usuario, idsActivos);
+
+        // Incorporar los perfiles discretos autorizados
+        for (const like of likesRecibidos) {
+
+            const id_emisor = Number(like.id_emisor);
+
+            if (idsVisibles.has(id_emisor)) {
+                continue;
+            }
+
+            const puedeVer = await puedeVerPerfilDescubrimiento(id_usuario, id_emisor);
+
+            if (puedeVer) {
+                idsVisibles.add(id_emisor);
+            }
+        }
 
         // 6. Obtener los perfiles disponibles
-        const perfiles = await socialQueries.obtenerPerfilesVisibles(
-            idsVisibles
-        );
+        const perfiles = await socialQueries.obtenerPerfilesVisibles([...idsVisibles]);
 
-        // 7. Aplicar las preferencias del usuario
-        let perfilesRecomendados = perfiles;
+        // 7. Aplicar restricciones de edad y preferencias
+        let perfilesRecomendados = perfiles.filter(perfil => {
 
-        if (preferencias) {
-            perfilesRecomendados = perfiles.filter(perfil => {
+            const edad = calcularEdad(perfil.fecha_nacimiento);
 
-                const edad = calcularEdad(perfil.fecha_nacimiento);
-            
-                // Comprobar el rango de edad
-                const cumpleEdad =
-                    edad >= preferencias.edad_minima &&
-                    edad <= preferencias.edad_maxima;
+            // Impedir recomendar perfiles de menores de edad
+            if (!Number.isFinite(edad) || edad < EDAD_MINIMA) {
+                return false;
+            }
 
-                // Comprobar el género buscado
-                const cumpleGenero =
-                    preferencias.genero_buscado === "todos" ||
-                    perfil.genero === preferencias.genero_buscado;
+            // Permitir perfiles válidos si no existen preferencias
+            if (!preferencias) {
+                return true;
+            }
 
-                return cumpleEdad && cumpleGenero;
-            });
-        }
+            // Comprobar el rango de edad
+            const cumpleEdad =
+                edad >= preferencias.edad_minima &&
+                edad <= preferencias.edad_maxima;
+
+            // Comprobar el género buscado
+            const cumpleGenero =
+                preferencias.genero_buscado === "todos" ||
+                perfil.genero === preferencias.genero_buscado;
+
+            return cumpleEdad && cumpleGenero;
+        });
 
         // 8. Aplicar los filtros avanzados solicitados
         // Filtrar por ciudad
@@ -891,19 +1040,33 @@ const obtenerRecomendaciones = async (req, res) => {
         // Colocar primero los perfiles con Hot Hour activo
         perfilesRecomendados = [...perfilesHotHour, ...perfilesNormales];
 
-        // 10. Preparar los datos para el frontend
+        // 10. Obtener los identificadores de los perfiles recomendados
+        const idsPerfiles = perfilesRecomendados.map(perfil => perfil.id_perfil);
+
+        // 11. Obtener las fotografías principales en una única consulta
+        const mapaFotografias = await obtenerMapaFotografias(idsPerfiles);
+
+        // 12. Preparar los datos para el frontend
         const resultado = perfilesRecomendados.map(perfil => {
+
             const datos = perfil.toJSON();
 
+            // Calcular la edad del usuario
             datos.edad = calcularEdad(datos.fecha_nacimiento);
 
-            // No mostrar la fecha de nacimiento completa
+            // Incorporar la fotografía principal
+            datos.fotografia_principal = mapaFotografias.get(Number(datos.id_perfil)) ?? null;
+
+            // Evitar mostrar la fecha de nacimiento completa
             delete datos.fecha_nacimiento;
 
             return datos;
         });
 
-return res.status(200).json(resultado);
+        // Evitar almacenar recomendaciones privadas en caché
+        res.set("Cache-Control", "no-store");
+
+        return res.status(200).json(resultado);
 
     } catch (error) {
         console.error("Error al obtener recomendaciones:", error);

@@ -1,8 +1,8 @@
 -- NebriTinder: unificación de nebritinder2 y nebritinder_limpia
 -- Importar en una base nueva. No elimina ni modifica las originales.
 -- Si ya existe nebritinder_unificada, utilizar otra base vacía (cambiar CREATE DATABASE y USE).
-CREATE DATABASE `nebritinder_unificada` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `nebritinder_unificada`;
+CREATE DATABASE `nebritinder2` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `nebritinder2`;
 SET NAMES utf8mb4;
 SET SQL_MODE = 'STRICT_TRANS_TABLES,NO_AUTO_VALUE_ON_ZERO';
 SET time_zone = '+00:00';
@@ -77,7 +77,8 @@ CREATE TABLE `usuario` (
   `email_verificado` tinyint(1) NOT NULL,
   `estado_cuenta` enum('pendiente','activo','inactivo','suspendido','eliminado') NOT NULL,
   `rol` enum('usuario','administrador') NOT NULL,
-  `fecha_eliminacion` datetime DEFAULT NULL
+  `fecha_eliminacion` datetime DEFAULT NULL,
+  `token_version` int(10) UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ALTER TABLE `usuario`
   ADD PRIMARY KEY (`id_usuario`),
@@ -375,6 +376,33 @@ ALTER TABLE `verificacion_cuenta`
 ALTER TABLE `verificacion_cuenta`
   ADD CONSTRAINT `fk_verificacion_cuenta_id_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`);
 
+-- Estructura de tabla para la tabla `recuperacion_password`
+CREATE TABLE `recuperacion_password` (
+  `id_recuperacion` bigint(20) UNSIGNED NOT NULL,
+  `id_usuario` int(10) UNSIGNED NOT NULL,
+  `token_hash` varchar(64) NOT NULL,
+  `fecha_emision` datetime NOT NULL,
+  `fecha_expiracion` datetime NOT NULL,
+  `fecha_uso` datetime DEFAULT NULL,
+  `estado` enum('pendiente','usada','expirada','invalidada') NOT NULL DEFAULT 'pendiente'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Índices de la tabla `recuperacion_password`
+ALTER TABLE `recuperacion_password`
+  ADD PRIMARY KEY (`id_recuperacion`),
+  ADD UNIQUE KEY `uq_recuperacion_password_token_hash` (`token_hash`),
+  ADD KEY `fk_recuperacion_password_id_usuario` (`id_usuario`);
+
+-- AUTO_INCREMENT de la tabla `recuperacion_password`
+ALTER TABLE `recuperacion_password`
+  MODIFY `id_recuperacion` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+-- Restricciones para la tabla `recuperacion_password`
+ALTER TABLE `recuperacion_password`
+  ADD CONSTRAINT `fk_recuperacion_password_id_usuario`
+  FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`)
+  ON DELETE RESTRICT ON UPDATE RESTRICT;
+
 -- Tabla activacion_servicio
 CREATE TABLE `activacion_servicio` (
   `id_activacion` bigint(20) UNSIGNED NOT NULL,
@@ -407,13 +435,15 @@ CREATE TABLE `fotografia` (
   `id_foto` int(10) UNSIGNED NOT NULL,
   `id_perfil` int(10) UNSIGNED NOT NULL,
   `url_foto` varchar(500) NOT NULL,
+  `public_id` varchar(255) DEFAULT NULL,
   `es_principal` tinyint(1) NOT NULL,
   `fecha_subida` datetime NOT NULL,
   `estado_moderacion` enum('pendiente','aprobada','rechazada') NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ALTER TABLE `fotografia`
   ADD PRIMARY KEY (`id_foto`),
-  ADD KEY `fk_fotografia_id_perfil` (`id_perfil`);
+  ADD KEY `fk_fotografia_id_perfil` (`id_perfil`),
+  ADD UNIQUE KEY `uq_fotografia_public_id` (`public_id`);
 ALTER TABLE `fotografia`
   MODIFY `id_foto` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
 ALTER TABLE `fotografia`

@@ -1,5 +1,5 @@
 const perfilesQueries = require("../queries/perfiles");
-const socialQueries = require("../queries/social");
+const { puedeConsultarPerfil } = require("../utils/privacidad");
 
 // Obtener todos los intereses disponibles
 const obtenerIntereses = async (req, res) => {
@@ -21,10 +21,12 @@ const obtenerIntereses = async (req, res) => {
 // Obtener los intereses asociados a un perfil
 const obtenerInteresesPerfil = async (req, res) => {
     try {
-        const id_perfil = Number(req.params.id_perfil);
-        const id_usuario = req.usuario.id_usuario;
 
-        // Validar el ID del perfil
+        // Obtener los identificadores
+        const id_perfil = Number(req.params.id_perfil);
+        const id_usuario = Number(req.usuario.id_usuario);
+
+        // Validar el identificador del perfil
         if (!Number.isSafeInteger(id_perfil) || id_perfil <= 0) {
             return res.status(400).json({
                 mensaje: "ID de perfil no válido"
@@ -32,7 +34,9 @@ const obtenerInteresesPerfil = async (req, res) => {
         }
 
         // Comprobar que el perfil existe
-        const perfil = await perfilesQueries.buscarPerfilPorId(id_perfil);
+        const perfil = await perfilesQueries.buscarPerfilPorId(
+            id_perfil
+        );
 
         if (!perfil) {
             return res.status(404).json({
@@ -40,36 +44,25 @@ const obtenerInteresesPerfil = async (req, res) => {
             });
         }
 
-        // Comprobar permisos si estamos consultando un perfil ajeno
-        if (perfil.id_usuario !== id_usuario) {
+        // Obtener el propietario del perfil
+        const id_titular = Number(perfil.id_usuario);
 
-            const usuario = await socialQueries.buscarUsuario(
-                perfil.id_usuario
-            );
+        // Comprobar la privacidad de los perfiles ajenos
+        if (id_usuario !== id_titular) {
 
-            const bloqueo = await socialQueries.buscarBloqueo(
+            const puedeConsultar = await puedeConsultarPerfil(
                 id_usuario,
-                perfil.id_usuario
+                id_titular
             );
 
-            const configuraciones =
-                await socialQueries.obtenerConfiguracionesVisibles(
-                    [perfil.id_usuario]
-                );
-
-            if (
-                !usuario ||
-                usuario.estado_cuenta !== "activo" ||
-                bloqueo ||
-                configuraciones.length === 0
-            ) {
+            if (!puedeConsultar) {
                 return res.status(403).json({
                     mensaje: "No puedes consultar los intereses de este perfil"
                 });
             }
         }
 
-        // Obtener los intereses asociados
+        // Obtener los intereses asociados al perfil
         const intereses = await perfilesQueries.obtenerInteresesPerfil(
             id_perfil
         );
@@ -77,6 +70,7 @@ const obtenerInteresesPerfil = async (req, res) => {
         return res.status(200).json(intereses);
 
     } catch (error) {
+
         console.error("Error al obtener intereses del perfil:", error);
 
         return res.status(500).json({
@@ -88,8 +82,9 @@ const obtenerInteresesPerfil = async (req, res) => {
 // Añadir un interés al perfil del usuario autenticado
 const agregarInteres = async (req, res) => {
     try {
-        const id_usuario = req.usuario.id_usuario;
-        const id_interes = Number(req.body.id_interes);
+        // Obtener el usuario autenticado y el interés recibido
+        const id_usuario = Number(req.usuario.id_usuario);
+        const id_interes = req.body?.id_interes;
 
         // Validar el identificador
         if (!Number.isSafeInteger(id_interes) || id_interes <= 0) {

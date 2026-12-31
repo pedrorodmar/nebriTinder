@@ -1,140 +1,160 @@
-
-
-/* ============================================
-   TEMA 1: PERLA & CIRUELA
-   Tema principal de NebriTinder
-   ============================================ */
-
-:root,
-:root[data-theme="perla"] {
-
-  /* Fondo general de la aplicación */
-  --color-fondo: #F9F6F7;
-
-  /* Fondo de tarjetas, Sidebar y ventanas */
-  --color-superficie: #FFFFFF;
-
-  /* Fondo suave para elementos destacados */
-  --color-superficie-suave: #EBDCE9;
-
-  /* Color principal: ciruela */
-  --color-principal: #6A1B5A;
-
-  /* Color del texto principal */
-  --color-texto: #30182B;
-
-  /* Color del texto secundario */
-  --color-texto-secundario: #705D6D;
-
-  /* Color para elementos de acento */
-  --color-acento: #6A1B5A;
-}
-
-/* ============================================
-   TEMA 2: LAVANDA SUAVE
-   Alternativa clara
-   ============================================ */
-
-:root[data-theme="lavanda"] {
-
-  --color-fondo: #FAF8FC;
-
-  --color-superficie: #FFFFFF;
-
-  --color-superficie-suave: #E4D7F8;
-
-  --color-principal: #6D3DC5;
-
-  --color-texto: #302344;
-
-  --color-texto-secundario: #6D627A;
-
-  --color-acento: #6D3DC5;
-}
-
-/* ============================================
-   TEMA 3: OSCURO COMÚN
-   Modo oscuro de NebriTinder
-   ============================================ */
-
-:root[data-theme="oscuro"] {
-
-  --color-fondo: #100E20;
-
-  --color-superficie: #211A38;
-
-  --color-superficie-suave: #35264E;
-
-  --color-principal: #A78BFA;
-
-  --color-texto: #F5F3FF;
-
-  --color-texto-secundario: #C4B5DB;
-
-  --color-acento: #A78BFA;
-}
-
-/* ============================================
-   TEMA 4: DISCRETO
-   Modo de privacidad
-   ============================================ */
-
-:root[data-theme="discreto"] {
-
-  --color-fondo: #0E1120;
-
-  --color-superficie: #1A1F30;
-
-  --color-superficie-suave: #2A2440;
-
-  --color-principal: #D6B97A;
-
-  --color-texto: #F1E2BE;
-
-  --color-texto-secundario: #B9BAC9;
-
-  --color-acento: #D6B97A;
-}
-
-/* ============================================
-   TEMA 5: HOT HOUR
-   Estilo especial rojo / vino
-   ============================================ */
-
-:root[data-theme="hot-hour"] {
-
-  --color-fondo: #241C2D;
-
-  --color-superficie: #302637;
-
-  /* La paleta no incluye otro fondo suave */
-  --color-superficie-suave: #302637;
-
-  /* Rojo vino principal */
-  --color-principal: #CB3C45;
-
-  --color-texto: #FFF3E7;
-
-  --color-texto-secundario: #D4BBC3;
-
-  /* Rojo vivo para elementos destacados */
-  --color-acento: #F64A4A;
-}
-
-/* ============================================
-   VARIABLES COMUNES
-   ============================================ */
-
 :root {
+  /* ===== Paleta recuperada de Figma ===== */
+  --color-pulse-coral: #F71E54;
+  --color-mandarina: #FF5722;
+  --color-magenta-electrico: #C20A70;
+  --color-pizarra: #1E2430;
+  --color-nieve: #F8F9FB;
+  --color-negro: #000000;
+  --color-coral-suave: #FFF0F4;
+  --color-oscuro-profundo: #151A23;
+  --color-gris-suave: #E6E9EF;
+  --color-blanco: #FFFFFF;
 
-  /* Bordes y compatibilidad con el CSS anterior */
-  --color-borde: var(--color-superficie-suave);
+  /* Colores semánticos recuperados para Login */
+  --color-text-primary: #1E2430;
+  --color-text-secondary: #64748B;
+  --color-text-placeholder: #94A3B8;
+  --color-border-light: #E6E9EF;
+  --color-field-light: #F8F9FB;
 
-  /* Alias temporal para componentes existentes */
-  --color-blanco: var(--color-superficie);
+  /* ===== Degradados (colores recuperados; ángulo 100deg provisional) ===== */
+  --gradient-primary: linear-gradient(100deg, #C20A70, #F71E54, #FF5722);
+  --gradient-hot-hour: linear-gradient(100deg, #FF5722, #F71E54);
+  --gradient-hover-bright: linear-gradient(100deg, #D80E7E, #FF2E63, #FF6D3B);
+  --gradient-gold: linear-gradient(100deg, #FDE047, #F59E0B, #B45309);
+  --gradient-bars: linear-gradient(100deg, #FF416C, #8A2387, #FF7B00);
+  --gradient-fire: linear-gradient(100deg, #FACC15, #F97316, #DC2626);
+  --gradient-purple: linear-gradient(100deg, #0E0B16, #3B0764, #7C3AED);
+  --gradient-purple-light: linear-gradient(100deg, #A858F7, #6D28D9, #18122B);
 
-  
-  --fuente-principal: "Inter", Arial, Helvetica, sans-serif;
+  /* Alias de marca */
+  --color-marca-inicio: var(--color-pulse-coral);
+  --color-marca-fin: var(--color-mandarina);
+  --gradiente-marca: var(--gradient-primary);
+  --color-marca-texto: var(--color-blanco);
 
-  font-family: var(--fuente-principal);
+  /* Estados semánticos (provisionales hasta recuperar de Figma) */
+  --color-error: #c62828;
+  --color-error-fondo: rgba(198, 40, 40, 0.12);
+  --color-exito: #1e7e4f;
+  --color-exito-fondo: rgba(30, 126, 79, 0.12);
+  --color-aviso: #b7791f;
+  --color-aviso-fondo: rgba(183, 121, 31, 0.14);
+
+  /* ===== Tipografía (Plus Jakarta Sans cargada en index.html) ===== */
+  --font-family-base: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-size-label: 11px;
+  --font-size-body: 14px;
+  --font-size-card-title: 18px;
+  --font-size-heading: 28px;
+  /* Pesos 500 y 700 recuperados; 400, 600 y 800 de soporte */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+
+  /* ===== Geometría recuperada de Frame 01 - Login (1440 x 900) ===== */
+  --login-frame-width: 1440px;
+  --login-frame-height: 900px;
+  --login-panel-width: 720px;
+  --login-card-width: 440px;
+  --login-card-height: 560px;
+  --login-control-width: 368px;
+  --login-input-height: 46px;
+  --login-button-height: 48px;
+
+  /* ===== Radios recuperados (Login) ===== */
+  --radius-card: 24px;
+  --radius-field: 12px;
+  --radius-button: 12px;
+  --radio-pill: 999px;
+
+  /* Sombra provisional de la tarjeta Login (#1E24300F -> verificar en Figma) */
+  --shadow-login-card: 0 16px 40px rgb(30 36 48 / 6%);
+
+  /* Espaciado y transición */
+  --espacio-1: 4px;
+  --espacio-2: 8px;
+  --espacio-3: 12px;
+  --espacio-4: 16px;
+  --espacio-5: 24px;
+  --espacio-6: 32px;
+  --transicion-rapida: 0.18s ease;
+}
+
+/* Tema claro principal (colores recuperados de Figma) */
+:root,
+[data-theme="perla"] {
+  --color-fondo: var(--color-nieve);
+  --color-superficie: var(--color-blanco);
+  --color-superficie-alt: var(--color-field-light);
+  --color-campo: var(--color-field-light);
+  --color-panel-login: var(--color-blanco);
+  --color-borde: var(--color-border-light);
+  --color-borde-tarjeta-login: transparent;
+  --color-texto: var(--color-text-primary);
+  --color-texto-secundario: var(--color-text-secondary);
+  --color-placeholder: var(--color-text-placeholder);
+  --sombra-tarjeta: var(--shadow-login-card);
+}
+
+/* Tema oscuro (fondo #151A23 y superficie #1E2430 recuperados; resto provisional) */
+[data-theme="oscuro"] {
+  --color-fondo: var(--color-oscuro-profundo);
+  --color-superficie: var(--color-pizarra);
+  --color-superficie-alt: #272f3e;
+  --color-campo: var(--color-oscuro-profundo);
+  --color-panel-login: var(--color-oscuro-profundo);
+  --color-borde: #323b4e;
+  --color-borde-tarjeta-login: #323b4e;
+  --color-texto: #f3f5f8;
+  --color-texto-secundario: #a3aec2;
+  --color-placeholder: #7a869c;
+  --sombra-tarjeta: 0 16px 40px rgb(0 0 0 / 35%);
+}
+
+/* Temas adicionales provisionales (pendientes de confirmar en Figma) */
+[data-theme="lavanda"] {
+  --color-fondo: #f5f2fb;
+  --color-superficie: var(--color-blanco);
+  --color-superficie-alt: #ebe5f7;
+  --color-campo: #f5f2fb;
+  --color-panel-login: var(--color-blanco);
+  --color-borde: #d5c9ee;
+  --color-borde-tarjeta-login: transparent;
+  --color-texto: #231a33;
+  --color-texto-secundario: #61537c;
+  --color-placeholder: #8d7ea8;
+  --sombra-tarjeta: 0 16px 40px rgb(56 36 98 / 9%);
+}
+
+/* Solo visual: NO sustituye al Modo Discreto real (autorizado en PUT /api/privacidad) */
+[data-theme="discreto"] {
+  --color-fondo: #1c1f24;
+  --color-superficie: #252930;
+  --color-superficie-alt: #2f343d;
+  --color-campo: #1c1f24;
+  --color-panel-login: #1c1f24;
+  --color-borde: #3f4652;
+  --color-borde-tarjeta-login: #3f4652;
+  --color-texto: #e6e8ec;
+  --color-texto-secundario: #9ba2ae;
+  --color-placeholder: #757d8a;
+  --sombra-tarjeta: 0 16px 40px rgb(0 0 0 / 35%);
+}
+
+[data-theme="hot-hour"] {
+  --color-fondo: #1a1014;
+  --color-superficie: #28161d;
+  --color-superficie-alt: #351d26;
+  --color-campo: #1a1014;
+  --color-panel-login: #1a1014;
+  --color-borde: #522a39;
+  --color-borde-tarjeta-login: #522a39;
+  --color-texto: #fff2f5;
+  --color-texto-secundario: #d7aeb9;
+  --color-placeholder: #a47985;
+  --sombra-tarjeta: 0 16px 40px rgb(247 30 84 / 22%);
 }

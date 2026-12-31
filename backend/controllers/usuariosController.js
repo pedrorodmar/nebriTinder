@@ -1,5 +1,10 @@
-const { Usuario } = require("../models");
+const { sequelize, Usuario } = require("../models");
 const bcrypt = require("bcryptjs");
+const {
+    invalidarVerificacionesEmailPendientes,
+    invalidarTokensRecuperacionPendientes
+} = require("../queries/auth");
+const { obtenerOpcionesCookieSesion } = require("../utils/tokensAuth");
 
 // Obtener todos los usuarios
 
@@ -18,7 +23,7 @@ const obtenerUsuarios = async (req, res) => {
         }
 
         // Solo los administradores pueden consultar todos los usuarios 
-        if (usuarioAutenticado.rol !== "admin") {
+        if (usuarioAutenticado.rol !== "administrador") {
             return res.status(403).json({
                 mensaje: "No tienes permisos de administrador"
             });
@@ -180,40 +185,21 @@ const crearUsuario = async (req, res) => {
 // PUT - Actualizar usuario
 const actualizarUsuario = async (req, res) => {
     try {
-        // Obtener el ID recibido por la URL
         const id = Number(req.params.id);
 
-        // Validar el ID
         if (!Number.isSafeInteger(id) || id <= 0) {
             return res.status(400).json({
                 mensaje: "ID de usuario no válido"
             });
         }
 
-        // Comprobar que modifica su propia cuenta
         if (id !== req.usuario.id_usuario) {
             return res.status(403).json({
                 mensaje: "No puedes modificar otro usuario"
             });
         }
 
-        // Buscar al usuario en MySQL
-        const usuario = await Usuario.findByPk(id);
-
-        if (!usuario) {
-            return res.status(404).json({
-                mensaje: "Usuario no encontrado"
-            });
-        }
-
-        if (usuario.estado_cuenta !== "activo") {
-            return res.status(403).json({
-                mensaje: "La cuenta no está activa"
-            });
-        }
-
-        // Obtener y validar el nuevo email
-        const { email } = req.body;
+        const { email } = req.body || {};
 
         if (
             typeof email !== "string" ||
@@ -226,38 +212,81 @@ const actualizarUsuario = async (req, res) => {
 
         const emailLimpio = email.trim().toLowerCase();
 
-        // Comprobar si el email pertenece a otro usuario
-        const usuarioExistente = await Usuario.findOne({
-            where: { email: emailLimpio }
-        });
-
-        if (usuarioExistente && usuarioExistente.id_usuario !== id) {
-            return res.status(409).json({
-                mensaje: "Ese email ya está registrado"
+        const resultado = await sequelize.transaction(async (transaction) => {
+            const usuario = await Usuario.findByPk(id, {
+                transaction,
+                lock: transaction.LOCK.UPDATE
             });
-        }
 
-        // Actualizar los datos en MySQL
-        if (usuario.email !== emailLimpio) {
-            await usuario.update({
-                email: emailLimpio,
-                email_verificado: false
-            });
-        }
-
-        return res.status(200).json({
-            mensaje: "Usuario actualizado correctamente",
-            usuario: {
-                id_usuario: usuario.id_usuario,
-                email: usuario.email,
-                rol: usuario.rol,
-                estado_cuenta: usuario.estado_cuenta,
-                email_verificado: usuario.email_verificado
+            if (!usuario) {
+                return {
+                    status: 404,
+                    mensaje: "Usuario no encontrado"
+                };
             }
+
+            if (usuario.estado_cuenta !== "activo") {
+                return {
+                    status: 403,
+                    mensaje: "La cuenta no está activa"
+                };
+            }
+
+            const usuarioExistente = await Usuario.findOne({
+                where: { email: emailLimpio },
+                transaction
+            });
+
+            if (usuarioExistente && usuarioExistente.id_usuario !== id) {
+                return {
+                    status: 409,
+                    mensaje: "Ese email ya está registrado"
+                };
+            }
+
+            if (usuario.email !== emailLimpio) {
+                const ahora = new Date();
+
+                await usuario.update({
+                    email: emailLimpio,
+                    email_verificado: false
+                }, { transaction });
+
+                // Invalidar verificaciones y tokens de recuperación pendientes del email anterior
+                await invalidarVerificacionesEmailPendientes(
+                    usuario.id_usuario,
+                    ahora,
+                    transaction
+                );
+
+                await invalidarTokensRecuperacionPendientes(
+                    usuario.id_usuario,
+                    ahora,
+                    transaction
+                );
+            }
+
+            return {
+                status: 200,
+                datos: {
+                    mensaje: "Usuario actualizado correctamente",
+                    usuario: {
+                        id_usuario: usuario.id_usuario,
+                        email: usuario.email,
+                        rol: usuario.rol,
+                        estado_cuenta: usuario.estado_cuenta,
+                        email_verificado: usuario.email_verificado
+                    }
+                }
+            };
         });
+
+        return res.status(resultado.status).json(
+            resultado.datos || { mensaje: resultado.mensaje }
+        );
 
     } catch (error) {
-        console.error("Error al actualizar usuario:", error);
+        console.error("Error al actualizar usuario:", error.message);
 
         if (error.name === "SequelizeUniqueConstraintError") {
             return res.status(409).json({
@@ -314,11 +343,7 @@ const eliminarUsuario = async (req, res) => {
         });
 
         // Limpiar la cookie de sesión
-        res.clearCookie("nebritinder_token", {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            path: "/"
-        });
+        res.clearCookie("nebritinder_token", obtenerOpcionesCookieSesion());
 
         return res.status(200).json({
             mensaje: "Cuenta desactivada correctamente"
@@ -332,8 +357,6 @@ const eliminarUsuario = async (req, res) => {
         });
     }
 };
-
-
 
 module.exports = {
     obtenerUsuarios,

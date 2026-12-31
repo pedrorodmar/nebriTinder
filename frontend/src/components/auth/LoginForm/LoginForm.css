@@ -1,0 +1,61 @@
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+.login-form__opciones {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -4px;
+}
+
+.login-form__olvide {
+  font-size: 0.82rem;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-marca-inicio);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.login-form__botones {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: var(--espacio-1);
+}
+
+.login-form__flecha {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.login-form .login-form__btn-registro {
+  background-color: var(--color-superficie);
+  border-color: var(--color-borde);
+  color: var(--color-texto);
+}
+
+.login-form .login-form__btn-registro:not(:disabled):hover {
+  background-color: var(--color-superficie-alt);
+}
+
+.login-form__seguridad {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: var(--espacio-3) 0 0;
+  padding-top: var(--espacio-4);
+  border-top: 1px solid var(--color-borde);
+  font-size: 0.78rem;
+  color: var(--color-texto-secundario);
+  text-align: center;
+}
+
+.login-form__seguridad-icono {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--color-marca-inicio);
+}

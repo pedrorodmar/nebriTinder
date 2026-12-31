@@ -23,11 +23,11 @@ const marcarNotificacionComoLeida = async (notificacion) => {
     });
 };
 
- // Crear una nueva notificacion en la base de datos
-const crearNotificacionEnBD = async (datos) => {
-    return await Notificacion.create(datos);
+// Crear una nueva notificacion en la base de datos (con transacción opcional)  //GUNDO
+const crearNotificacionEnBD = async (datos, transaction) => {
+    const opciones = transaction ? { transaction } : undefined;
+    return await Notificacion.create(datos, opciones);
 };
-
 
 
 module.exports = {

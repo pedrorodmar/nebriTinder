@@ -1,6 +1,6 @@
 const { crearNotificacionEnBD } = require("../queries/notificaciones");
 
-const crearNotificacion= async (idUsuario, tipo, datos) =>{
+const crearNotificacion= async (idUsuario, tipo, datos, transaction) =>{
 
     //Obtenemos el contenido de la notificacion
     const contenido = typeof datos === "string"
@@ -39,7 +39,7 @@ const crearNotificacion= async (idUsuario, tipo, datos) =>{
         contenido: contenido.trim(),
         fecha_creacion: new Date(),
         leida: false
-    });
+    }, transaction);
 }
 
 

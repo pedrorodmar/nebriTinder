@@ -1,0 +1,29 @@
+.ui-loading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-3);
+  color: var(--color-texto-secundario);
+  font-size: var(--font-size-body);
+}
+
+.ui-loading--pantalla {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.ui-loading__spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--color-borde);
+  border-top-color: var(--color-marca-inicio);
+  border-radius: 50%;
+  animation: ui-loading-girar 0.7s linear infinite;
+}
+
+@keyframes ui-loading-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
