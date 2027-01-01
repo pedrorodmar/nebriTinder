@@ -1,0 +1,118 @@
+.profile-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  padding: 20px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-borde);
+  background-color: var(--color-superficie);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.profile-preview__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.profile-preview__punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #22c55e;
+  flex-shrink: 0;
+}
+
+.profile-preview__etiqueta {
+  font-size: 0.72rem;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+}
+
+.profile-preview__foto-caja {
+  position: relative;
+  width: 100%;
+  min-height: 290px;
+  aspect-ratio: 4 / 4.2;
+  border-radius: 16px;
+  overflow: hidden;
+  background-color: var(--color-oscuro-profundo);
+}
+
+.profile-preview__foto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.profile-preview__placeholder {
+  width: 100%;
+  height: 100%;
+  padding: var(--espacio-5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background:
+    radial-gradient(circle at 80% 15%, rgba(247, 30, 84, 0.25) 0%, transparent 55%),
+    linear-gradient(160deg, #1e2430 0%, #151a23 100%);
+}
+
+.profile-preview__placeholder-texto {
+  max-width: 210px;
+  font-size: 0.88rem;
+  font-weight: var(--font-weight-medium);
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.profile-preview__overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 48px 16px 16px;
+  background: linear-gradient(180deg, rgba(15, 20, 30, 0) 0%, rgba(15, 20, 30, 0.88) 100%);
+  color: var(--color-blanco);
+}
+
+.profile-preview__nombre-fila {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.profile-preview__nombre {
+  font-size: 1.35rem;
+  font-weight: var(--font-weight-extrabold);
+  line-height: 1.15;
+}
+
+.profile-preview__verificado {
+  flex-shrink: 0;
+}
+
+.profile-preview__ubicacion {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.profile-preview__ubicacion span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-preview__chips,
+.profile-preview__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
