@@ -1,6 +1,8 @@
 const perfilesQueries = require("../queries/perfiles");
 const socialQueries = require("../queries/social");
 const { puedeConsultarPerfil } = require("../utils/privacidad");
+const { validarFechaNacimiento } = require("../utils/edad");
+const { validarCamposPerfil } = require("../utils/validarPerfil");
 
 // Obtener los perfiles disponibles
 const obtenerPerfiles = async (req, res) => {
@@ -74,12 +76,10 @@ const obtenerPerfilPorId = async (req, res) => {
         // Comprobar permisos si se consulta un perfil ajeno
         if (id_usuario !== id_titular) {
 
-            const usuario = await socialQueries.buscarUsuario(id_titular);
-
-            const bloqueo = await socialQueries.buscarBloqueo(id_usuario, id_titular);
-
-            // Comprobar si el usuario puede consultar el perfil
-            const puedeConsultar = await puedeConsultarPerfil(Number(req.usuario.id_usuario), Number(id_titular));
+            const puedeConsultar = await puedeConsultarPerfil(
+                id_usuario,
+                id_titular
+            );
 
             if (!puedeConsultar) {
                 return res.status(403).json({
@@ -103,10 +103,23 @@ const obtenerPerfilPorId = async (req, res) => {
 // Crear perfil
 const crearPerfil = async (req, res) => {
     try {
-        // Obtener el ID del usuario autenticado mediante JWT
-        const id_usuario = req.usuario.id_usuario;
 
-        // Obtener los datos del perfil
+        // Obtener el ID del usuario autenticado mediante JWT
+        const id_usuario = Number(req.usuario.id_usuario);
+
+        // Obtener los datos recibidos
+        const datosPerfil = req.body ?? {};
+
+        // Validar los campos del perfil
+        const errorPerfil = validarCamposPerfil(datosPerfil, true);
+
+        if (errorPerfil) {
+            return res.status(400).json({
+                mensaje: errorPerfil
+            });
+        }
+
+        // Obtener los campos permitidos
         const {
             nombre,
             fecha_nacimiento,
@@ -114,33 +127,14 @@ const crearPerfil = async (req, res) => {
             descripcion,
             ciudad,
             tipo_relacion
-        } = req.body;
+        } = datosPerfil;
 
-        // Comprobar los campos obligatorios
-        if (
-            typeof nombre !== "string" || !nombre.trim() ||
-            typeof fecha_nacimiento !== "string" ||
-            typeof genero !== "string" || !genero.trim() ||
-            typeof ciudad !== "string" || !ciudad.trim() ||
-            typeof tipo_relacion !== "string" || !tipo_relacion.trim() ||
-            (descripcion !== undefined &&
-            typeof descripcion !== "string")
-        ) {
+        // Validar fecha de nacimiento y edad
+        const errorFecha = validarFechaNacimiento(fecha_nacimiento);
+
+        if (errorFecha) {
             return res.status(400).json({
-                mensaje: "Datos del perfil incorrectos o incompletos"
-            });
-        }
-
-        // Comprobar que la fecha es válida
-        const fecha = new Date(fecha_nacimiento);
-
-        if (
-            !/^\d{4}-\d{2}-\d{2}$/.test(fecha_nacimiento) ||
-            Number.isNaN(fecha.getTime()) ||
-            fecha.toISOString().slice(0, 10) !== fecha_nacimiento
-        ) {
-            return res.status(400).json({
-                mensaje: "Fecha de nacimiento no válida"
+                mensaje: errorFecha
             });
         }
 
@@ -153,10 +147,9 @@ const crearPerfil = async (req, res) => {
             });
         }
 
-        // Comprobar que no tenga ya un perfil
-        const perfilExistente = await perfilesQueries.buscarPerfilPorUsuario(
-            id_usuario
-        );
+        // Comprobar que el usuario no tenga ya un perfil
+        const perfilExistente =
+            await perfilesQueries.buscarPerfilPorUsuario(id_usuario);
 
         if (perfilExistente) {
             return res.status(409).json({
@@ -170,7 +163,7 @@ const crearPerfil = async (req, res) => {
             nombre: nombre.trim(),
             fecha_nacimiento,
             genero: genero.trim(),
-            descripcion: descripcion ?? "",
+            descripcion: descripcion?.trim() ?? "",
             ciudad: ciudad.trim(),
             tipo_relacion: tipo_relacion.trim()
         });
@@ -181,6 +174,7 @@ const crearPerfil = async (req, res) => {
         });
 
     } catch (error) {
+
         if (error.name === "SequelizeUniqueConstraintError") {
             return res.status(409).json({
                 mensaje: "El usuario ya tiene un perfil"
@@ -198,16 +192,19 @@ const crearPerfil = async (req, res) => {
 // Actualizar perfil
 const actualizarPerfil = async (req, res) => {
     try {
-        // ID del perfil que queremos modificar
-        const id = Number(req.params.id);
 
-        if (!Number.isInteger(id) || id <= 0) {
+        // Obtener los identificadores
+        const id = Number(req.params.id);
+        const id_usuario = Number(req.usuario.id_usuario);
+
+        // Validar el identificador del perfil
+        if (!Number.isSafeInteger(id) || id <= 0) {
             return res.status(400).json({
                 mensaje: "ID de perfil no válido"
             });
         }
 
-        // Buscar el perfil en MySQL mediante Sequelize
+        // Buscar el perfil en MySQL
         const perfil = await perfilesQueries.buscarPerfilPorId(id);
 
         if (!perfil) {
@@ -216,44 +213,52 @@ const actualizarPerfil = async (req, res) => {
             });
         }
 
-        // Comprobar que el perfil pertenece al usuario autenticado
-        if (perfil.id_usuario !== req.usuario.id_usuario) {
+        // Comprobar que pertenece al usuario autenticado
+        if (Number(perfil.id_usuario) !== id_usuario) {
             return res.status(403).json({
                 mensaje: "No tienes permiso para modificar este perfil"
             });
         }
 
-        const { nombre, ciudad, descripcion } = req.body;
+        // Obtener los datos recibidos
+        const datosPerfil = req.body ?? {};
 
-        // Validar los datos
-        if (
-            typeof nombre !== "string" ||
-            typeof ciudad !== "string" ||
-            !nombre.trim() ||
-            !ciudad.trim() ||
-            (descripcion !== undefined && typeof descripcion !== "string")
-        ) {
+        // Validar los campos editables
+        const errorPerfil = validarCamposPerfil(datosPerfil, false);
+
+        if (errorPerfil) {
             return res.status(400).json({
-                mensaje: "Nombre y ciudad son obligatorios"
+                mensaje: errorPerfil
             });
         }
 
-        // Actualizar los campos permitidos en MySQL
+        // Obtener exclusivamente los campos permitidos
+        const { nombre, ciudad, descripcion } = datosPerfil;
+
+        // Preparar los datos que se van a actualizar
+        const datosActualizar = {
+            nombre: nombre.trim(),
+            ciudad: ciudad.trim()
+        };
+
+        // Conservar la descripción anterior si no se recibe
+        if (descripcion !== undefined) {
+            datosActualizar.descripcion = descripcion.trim();
+        }
+
+        // Actualizar el perfil en MySQL
         await perfilesQueries.actualizarPerfil(
             perfil,
-            {
-                nombre: nombre.trim(),
-                ciudad: ciudad.trim(),
-                descripcion: descripcion ?? ""
-            }
+            datosActualizar
         );
 
-        return res.json({
+        return res.status(200).json({
             mensaje: "Perfil actualizado correctamente",
             perfil
         });
 
     } catch (error) {
+
         console.error("Error al actualizar perfil:", error);
 
         return res.status(500).json({
@@ -261,7 +266,6 @@ const actualizarPerfil = async (req, res) => {
         });
     }
 };
-
 
 // Eliminar perfil
 const eliminarPerfil = async (req, res) => {

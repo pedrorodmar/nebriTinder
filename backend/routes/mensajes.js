@@ -8,6 +8,12 @@ const verificarToken = require("../middlewares/verificarToken");
 // Proteger todas las rutas de mensajes
 router.use(verificarToken);
 
+// Evitar almacenar conversaciones privadas en caché
+router.use((req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+});
+
 // Enviar mensaje
 router.post("/", mensajesController.enviarMensaje);
 

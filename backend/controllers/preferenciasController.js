@@ -1,33 +1,41 @@
 const perfilesQueries = require("../queries/perfiles");
+const { EDAD_MINIMA } = require("../utils/edad");
 
 const GENEROS_VALIDOS = ["masculino", "femenino", "todos"];
 
 // Validar los datos de las preferencias
 const validarPreferencias = (datos) => {
+
     const {
         edad_minima,
         edad_maxima,
         distancia_maxima_km,
         genero_buscado
-    } = datos;
+    } = datos ?? {};
 
-    // Comprobar que las edades son válidas
+    // Comprobar que las edades son números enteros
     if (
-        !Number.isInteger(edad_minima) ||
-        !Number.isInteger(edad_maxima) ||
-        edad_minima < 18 ||
-        edad_maxima > 120 ||
-        edad_minima > edad_maxima
+        !Number.isSafeInteger(edad_minima) ||
+        !Number.isSafeInteger(edad_maxima)
     ) {
-        return "Rango de edades no válido";
+        return "Las edades deben ser números enteros";
     }
 
-    // Comprobar la distancia si se ha indicado
+    // Comprobar los límites de edad permitidos
+    if (edad_minima < EDAD_MINIMA || edad_maxima > 120) {
+        return `Las edades deben estar entre ${EDAD_MINIMA} y 120 años`;
+    }
+
+    // Comprobar la coherencia del rango de edades
+    if (edad_minima > edad_maxima) {
+        return "La edad mínima no puede superar la edad máxima";
+    }
+
+    // Comprobar la distancia máxima si se ha indicado
     if (
-        distancia_maxima_km !== undefined &&
-        distancia_maxima_km !== null &&
+        distancia_maxima_km != null &&
         (
-            !Number.isInteger(distancia_maxima_km) ||
+            !Number.isSafeInteger(distancia_maxima_km) ||
             distancia_maxima_km <= 0 ||
             distancia_maxima_km > 65535
         )
@@ -75,12 +83,13 @@ const crearPreferencias = async (req, res) => {
     try {
         const id_usuario = req.usuario.id_usuario;
 
+        // Obtener los datos recibidos
         const {
             edad_minima,
             edad_maxima,
             distancia_maxima_km,
             genero_buscado
-        } = req.body;
+        } = req.body ?? {};
 
         // Validar los datos
         const errorValidacion = validarPreferencias(req.body);
@@ -167,15 +176,22 @@ const actualizarPreferencias = async (req, res) => {
             });
         }
 
-        // Actualizar las preferencias
+        // Preparar los datos que se van a actualizar
+        const datosActualizar = {
+            edad_minima,
+            edad_maxima,
+            genero_buscado
+        };
+
+        // Actualizar la distancia únicamente si se ha recibido
+        if (distancia_maxima_km !== undefined) {
+            datosActualizar.distancia_maxima_km = distancia_maxima_km;
+        }
+
+        // Actualizar las preferencias en MySQL
         await perfilesQueries.actualizarPreferencias(
             preferencias,
-            {
-                edad_minima,
-                edad_maxima,
-                distancia_maxima_km: distancia_maxima_km ?? null,
-                genero_buscado
-            }
+            datosActualizar
         );
 
         return res.status(200).json({
