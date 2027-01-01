@@ -50,7 +50,11 @@ export function LoginPage() {
         </div>
 
         <div className="login-page__contenedor-tarjeta">
-          <span className="login-page__marca-movil">NebriTinder</span>
+          <img
+            src={logoNebri}
+            alt="NebriTinder"
+            className="login-page__logo"
+          />
 
           <div className="login-page__tarjeta">
             <header className="login-page__cabecera">

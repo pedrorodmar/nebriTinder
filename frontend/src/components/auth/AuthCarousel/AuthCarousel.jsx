@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import logoNebri from "../../../assets/logos/LogoNebri.svg";
 import "./AuthCarousel.css";
 
 const ETIQUETAS_DEFECTO = [
@@ -62,18 +61,6 @@ function IconoEtiqueta({ tipo }) {
   );
 }
 
-function LogoNebriTinder() {
-  return (
-    <div className="auth-carousel__logo">
-      <img
-        src={logoNebri}
-        alt="NebriTinder"
-        className="auth-carousel__logo-img"
-      />
-    </div>
-  );
-}
-
 export function AuthCarousel({
   slides = [],
   intervaloMs = 5500,
@@ -117,24 +104,28 @@ export function AuthCarousel({
           {slides.map((slide, index) => {
             const clasesImagen = [
               "auth-carousel__imagen",
-              index === indiceActivo ? "auth-carousel__imagen--activa" : "",
               slide.ajuste === "contain"
                 ? "auth-carousel__imagen--contain"
                 : "auth-carousel__imagen--cover",
-              `auth-carousel__imagen--pos-${slide.posicion || "top"}`,
-              slide.espacioLogo ? "auth-carousel__imagen--espacio-logo" : "",
+              `auth-carousel__imagen--pos-${slide.posicion || "center"}`,
             ]
               .filter(Boolean)
               .join(" ");
 
             return (
-              <img
+              <div
                 key={`${slide.src}-${index}`}
-                src={slide.src}
-                alt={slide.alt || ""}
+                className={`auth-carousel__slide ${
+                  index === indiceActivo ? "auth-carousel__slide--activa" : ""
+                }`}
                 aria-hidden={index !== indiceActivo}
-                className={clasesImagen}
-              />
+              >
+                <img
+                  src={slide.src}
+                  alt={slide.alt || ""}
+                  className={clasesImagen}
+                />
+              </div>
             );
           })}
         </div>
@@ -177,11 +168,6 @@ export function AuthCarousel({
       )}
 
       <div className="auth-carousel__contenido">
-        {/* Logo fijo arriba a la izquierda en todas las diapositivas */}
-        <header className="auth-carousel__cabecera">
-          <LogoNebriTinder />
-        </header>
-
         {!todosSoloImagen && (
           <div
             className={`auth-carousel__hero ${

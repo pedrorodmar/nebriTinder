@@ -14,6 +14,12 @@
   color: var(--color-marca-inicio);
 }
 
+.ui-input-grupo__contenedor {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
 .ui-input-grupo__campo {
   width: 100%;
   min-height: var(--login-input-height);
@@ -25,6 +31,17 @@
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-medium);
   transition: border-color var(--transicion-rapida), background-color var(--transicion-rapida);
+}
+
+/* Deja hueco a la derecha para el botón del ojo en campos de contraseña */
+.ui-input-grupo__campo--con-icono {
+  padding-right: 46px;
+}
+
+/* Evita el icono nativo duplicado en Edge / navegadores Chromium en Windows */
+.ui-input-grupo__campo::-ms-reveal,
+.ui-input-grupo__campo::-ms-clear {
+  display: none;
 }
 
 .ui-input-grupo__campo::placeholder {
@@ -47,8 +64,82 @@
   border-color: var(--color-error);
 }
 
+.ui-input-grupo__toggle-password {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background-color: transparent;
+  color: var(--color-placeholder);
+  cursor: pointer;
+}
+
+.ui-input-grupo__toggle-password:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ui-input-grupo__icono-ojo {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.ui-input-grupo__ojo-contorno {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scaleY(0.92);
+  transition: transform 0.22s ease;
+}
+
+.ui-input-grupo__ojo-pupila {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.45;
+  transform: scale(0.75);
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+
+/* 26 cubre la diagonal de (3,3) a (21,21) (~25.46) */
+.ui-input-grupo__ojo-tachado {
+  stroke-dasharray: 26;
+  stroke-dashoffset: 0;
+  opacity: 1;
+  transition: stroke-dashoffset 0.24s ease, opacity 0.18s ease;
+}
+
+.ui-input-grupo__icono-ojo--abierto .ui-input-grupo__ojo-contorno {
+  transform: scaleY(1);
+}
+
+.ui-input-grupo__icono-ojo--abierto .ui-input-grupo__ojo-pupila {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.ui-input-grupo__icono-ojo--abierto .ui-input-grupo__ojo-tachado {
+  stroke-dashoffset: 26;
+  opacity: 0;
+}
+
 .ui-input-grupo__error {
   margin: 0;
   font-size: 0.85rem;
   color: var(--color-error);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-input-grupo__ojo-contorno,
+  .ui-input-grupo__ojo-pupila,
+  .ui-input-grupo__ojo-tachado {
+    transition: none;
+  }
 }

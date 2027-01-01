@@ -25,9 +25,19 @@
   margin-top: var(--espacio-1);
 }
 
-.login-form__flecha {
-  font-size: 1.2rem;
+.login-form__btn-texto {
+  display: inline-flex;
+  align-items: center;
   line-height: 1;
+}
+
+.login-form__flecha {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  /* Compensa el espacio inferior reservado para descendentes en Plus Jakarta Sans */
+  transform: translateY(1.5px);
 }
 
 .login-form .login-form__btn-registro {

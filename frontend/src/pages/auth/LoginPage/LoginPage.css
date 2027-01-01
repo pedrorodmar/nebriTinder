@@ -31,15 +31,14 @@
   padding: var(--espacio-4) 0;
 }
 
-.login-page__marca-movil {
-  display: none;
-  margin-bottom: var(--espacio-4);
-  font-size: 1.5rem;
-  font-weight: var(--font-weight-extrabold);
-  background: var(--gradient-primary);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.login-page__logo {
+  display: block;
+  width: min(560px, 92%);
+  height: auto;
+  max-height: clamp(90px, 18vh, 190px);
+  object-fit: contain;
+  object-position: center bottom;
+  margin-bottom: 16px;
 }
 
 .login-page__tarjeta {
@@ -90,18 +89,16 @@
   }
 
   .login-page__panel-izq {
-  min-width: 0;
-  height: 100vh;
-  position: sticky;
-  top: 0;
-}
-
-  .login-page__marca-movil {
-    display: inline-block;
+    display: none;
   }
 }
 
 @media (max-width: 480px) {
+  .login-page__logo {
+    width: min(320px, 88%);
+    margin-bottom: 12px;
+  }
+
   .login-page__tarjeta {
     min-height: auto;
     padding: 28px 20px;
